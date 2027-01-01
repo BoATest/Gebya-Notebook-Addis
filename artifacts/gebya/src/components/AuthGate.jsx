@@ -53,6 +53,7 @@ export default function AuthGate({ onAuthenticated, onSkip, shopPhone = '', lang
       joinShop: 'Join Shop',
       invalidInvite: 'This code is invalid or has expired',
       inviteJoined: 'You have joined the shop! Signing you in...',
+      signInFirst: 'Please sign in first, then enter the code',
     },
     am: {
       title: 'ወደ ጌባያ ይግቡ',
@@ -78,6 +79,7 @@ export default function AuthGate({ onAuthenticated, onSkip, shopPhone = '', lang
       joinShop: 'ሱቁን ይቀላቀሉ',
       invalidInvite: 'ኮዱ ልክ አይደለም ወይም ጊዜው አልፏል',
       inviteJoined: 'ሱቁን ተቀላቅለዋል! እያስገባንዎት ነው...',
+      signInFirst: 'በመጀመሪያ ይግቡ ከዚያ ኮዱን ይጠቀሙ',
     },
   }[lang];
 
@@ -124,7 +126,7 @@ export default function AuthGate({ onAuthenticated, onSkip, shopPhone = '', lang
       if (!res.ok) throw new Error(data.error || t.invalidInvite);
       if (data.requires_auth) {
         // Staff needs to login first
-        setError(lang === 'am' ? 'በመጀመሪያ ይግቡ ከዚያ ኮዱን ይጠቀሙ' : 'Please sign in first, then enter the code');
+        setError(t.signInFirst);
         return;
       }
       if (data.joined || data.already_member) {

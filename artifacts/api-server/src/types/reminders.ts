@@ -165,6 +165,7 @@ export interface EligibleCustomer {
 
   /** Optional: customer phone number for SMS fallback */
   phoneNumber?: string;
+
 }
 
 /**
@@ -221,6 +222,9 @@ export interface QueuedReminder {
 
   /** Optional: customer phone number for SMS fallback */
   phoneNumber?: string;
+
+  /** Optional: signed /pay link appended to Telegram messages (D2) */
+  payUrl?: string;
 }
 
 /**

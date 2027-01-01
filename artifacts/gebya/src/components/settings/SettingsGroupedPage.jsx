@@ -25,6 +25,58 @@ import AboutPanel from './grouped/AboutPanel';
 import { GROUPED_LABELS as G } from './groupedLabels';
 import { APP_VERSION_LABEL } from '../../utils/appVersion';
 
+// All user-facing copy owned by this screen, in one place per language (P9).
+export const COPY = {
+  am: {
+    badgeEmpty: 'ባዶ',
+    itemsSaved: (n) => `${n} እቃዎች ተቀምጠዋል`,
+    addToGetStarted: 'ለመጀመር ይጨምሩ',
+    recurringEmpty: 'ባዶ',
+    monthlyBills: (n) => `${n} ወርሃዊ ወጪ`,
+    recurringEmptySub: 'ኪራይ፣ ኢንተርኔት፣ ወዘተ',
+    setupChannel: 'አንድ መንገድ ያዋቅሩ',
+    noName: 'ስም የለም',
+    statusSet: 'ተዋቅሯል',
+    statusPartial: 'ይጨምሩ',
+    overdueThreshold: 'የዘገዬ ጊዜ',
+    alertsSubtitle: 'የማስጠንቂያ ምርጫ',
+    remindersSubtitle: 'ራስ-ሰር ማስታወቂያ',
+    backupSubtitle: (n) => `${n} መዝገብ · ምትኬ እና ውጤት`,
+    appearanceSubtitle: 'ጨለማ/ብርሃን ሁነታ፣ መጠኖችን ደብቅ',
+    languageShort: 'አማ',
+    languageLabel: 'ቋንቋ',
+    englishSelected: 'English selected',
+    englishSwitch: 'Switch to English',
+    amharicSelected: 'አማር\u{200c}ኛ በመረጡት',
+    amharicSwitch: 'Switch to አማር\u{200c}ኛ',
+    helpSubtitle: 'ጥያቄዎችን ያግኙ፡ ችግር ያመልክቱ',
+  },
+  en: {
+    badgeEmpty: 'Empty',
+    itemsSaved: (n) => `${n} saved items`,
+    addToGetStarted: 'Add to get started',
+    recurringEmpty: 'None',
+    monthlyBills: (n) => `${n} monthly bills`,
+    recurringEmptySub: 'Rent, internet, electricity, etc.',
+    setupChannel: 'Set up a payment channel',
+    noName: 'No name',
+    statusSet: 'Set',
+    statusPartial: 'Partial',
+    overdueThreshold: 'Overdue threshold',
+    alertsSubtitle: 'Notification preferences',
+    remindersSubtitle: 'AUTO REMINDERS',
+    backupSubtitle: (n) => `${n} entries · backup & export`,
+    appearanceSubtitle: 'Dark/light mode, hide amounts',
+    languageShort: 'EN',
+    languageLabel: 'Language',
+    englishSelected: 'English selected',
+    englishSwitch: 'Switch to English',
+    amharicSelected: 'Amharic selected',
+    amharicSwitch: 'Switch to Amharic',
+    helpSubtitle: 'Get answers, report a problem',
+  },
+};
+
 /**
  * R2.3 grouped Settings page — the flag-ON replacement for the legacy
  * Shop/Money/Data tabs (src/utils/featureFlags.js, DEFAULT OFF).
@@ -91,6 +143,7 @@ export default function SettingsGroupedPage({
   unlockTaps,
 }) {
   const { lang, toggleLang, t } = useLang();
+  const c = COPY[lang] || COPY.en;
   const { openCards, toggleCard, openCard } = useAccordion();
   const [signOutOpen, setSignOutOpen] = useState(false);
   const authUser = useAuthStore((s) => s.user);
@@ -107,19 +160,19 @@ export default function SettingsGroupedPage({
     (c) => c.enabled && (c.usePhoneFromShop || c.phone || c.account),
   ).length;
 
-  const itemsBadge = activeItems.length > 0 ? `${activeItems.length}` : (lang === 'am' ? 'ባዶ' : 'Empty');
+  const itemsBadge = activeItems.length > 0 ? `${activeItems.length}` : c.badgeEmpty;
   const itemsSub = activeItems.length > 0
-    ? (lang === 'am' ? `${activeItems.length} እቃዎች ተቀምጠዋል` : `${activeItems.length} saved items`)
-    : (lang === 'am' ? 'ለመጀመር ይጨምሩ' : 'Add to get started');
+    ? c.itemsSaved(activeItems.length)
+    : c.addToGetStarted;
 
-  const recurringBadge = recurringCount > 0 ? `${recurringCount}` : (lang === 'am' ? 'ባዶ' : 'None');
+  const recurringBadge = recurringCount > 0 ? `${recurringCount}` : c.recurringEmpty;
   const recurringSub = recurringCount > 0
-    ? (lang === 'am' ? `${recurringCount} ወርሃዊ ወጪ` : `${recurringCount} monthly bills`)
-    : (lang === 'am' ? 'ኪራይ፣ ኢንተርኔት፣ ወዘተ' : 'Rent, internet, electricity, etc.');
+    ? c.monthlyBills(recurringCount)
+    : c.recurringEmptySub;
 
   const channelsSub = channelsConfigured > 0
     ? `${channelsConfigured} ${L(G.chrome.configured)}`
-    : (lang === 'am' ? 'አንድ መንገድ ያዋቅሩ' : 'Set up a payment channel');
+    : c.setupChannel;
 
   const handleSignOutConfirm = async () => {
     setSignOutOpen(false);
@@ -164,8 +217,8 @@ export default function SettingsGroupedPage({
         id="profile"
         icon="🏪"
         title={L(G.rows.profile)}
-        subtitle={`${shopProfile?.name || (lang === 'am' ? 'ስም የለም' : 'No name')}${shopProfile?.phone ? ` · ${shopProfile.phone}` : ''}`}
-        badge={shopProfile?.name && shopProfile?.phone ? (lang === 'am' ? 'ተዋቅሯል' : 'Set') : (lang === 'am' ? 'ይጨምሩ' : 'Partial')}
+        subtitle={`${shopProfile?.name || c.noName}${shopProfile?.phone ? ` · ${shopProfile.phone}` : ''}`}
+        badge={shopProfile?.name && shopProfile?.phone ? c.statusSet : c.statusPartial}
         badgeTone={shopProfile?.name && shopProfile?.phone ? 'ok' : 'warn'}
         open={openCards.has('profile')}
         onToggle={() => toggleCard('profile')}
@@ -210,7 +263,7 @@ export default function SettingsGroupedPage({
         id="dubie-rules"
         icon="⚖️"
         title={L(G.rows.dubieRules)}
-        subtitle={lang === 'am' ? 'የዘገዬ ጊዜ' : 'Overdue threshold'}
+        subtitle={c.overdueThreshold}
         badgeTone="neutral"
         open={openCards.has('dubie-rules')}
         onToggle={() => toggleCard('dubie-rules')}
@@ -253,7 +306,7 @@ export default function SettingsGroupedPage({
         id="alerts"
         icon="🔔"
         title={L(G.rows.alerts)}
-        subtitle={lang === 'am' ? 'የማስጠንቂያ ምርጫ' : 'Notification preferences'}
+        subtitle={c.alertsSubtitle}
         badgeTone="neutral"
         open={openCards.has('alerts')}
         onToggle={() => toggleCard('alerts')}
@@ -265,7 +318,7 @@ export default function SettingsGroupedPage({
         id="reminders"
         icon="⏰"
         title={L(G.rows.remindCustomers)}
-        subtitle={lang === 'am' ? 'ራስ-ሰር ማስታወቂያ' : 'AUTO REMINDERS'}
+        subtitle={c.remindersSubtitle}
         badgeTone="neutral"
         open={openCards.has('reminders')}
         onToggle={() => toggleCard('reminders')}
@@ -277,10 +330,8 @@ export default function SettingsGroupedPage({
         id="backup-sync"
         icon="📦"
         title={L(G.rows.backupSync)}
-        subtitle={lang === 'am'
-          ? `${totalEntries} መዝገብ · ምትኬ እና ውጤት`
-          : `${totalEntries} entries · backup & export`}
-        badge={totalEntries > 0 ? `${totalEntries}` : (lang === 'am' ? 'ባዶ' : 'Empty')}
+        subtitle={c.backupSubtitle(totalEntries)}
+        badge={totalEntries > 0 ? `${totalEntries}` : c.badgeEmpty}
         badgeTone={totalEntries > 0 ? 'ok' : 'neutral'}
         open={openCards.has('backup-sync')}
         onToggle={() => toggleCard('backup-sync')}
@@ -314,7 +365,7 @@ export default function SettingsGroupedPage({
         id="appearance"
         icon="🎨"
         title={L(G.rows.appearance)}
-        subtitle={lang === 'am' ? 'ጨለማ/ብርሃን ሁነታ፣ መጠኖችን ደብቅ' : 'Dark/light mode, hide amounts'}
+        subtitle={c.appearanceSubtitle}
         badgeTone="neutral"
         open={openCards.has('appearance')}
         onToggle={() => toggleCard('appearance')}
@@ -326,18 +377,18 @@ export default function SettingsGroupedPage({
         id="language"
         icon="🌐"
         title={L(G.rows.language)}
-        subtitle={lang === 'am' ? 'አማ' : 'EN'}
+        subtitle={c.languageShort}
         badgeTone="neutral"
         open={openCards.has('language')}
         onToggle={() => toggleCard('language')}
       >
         <div className="px-4 pb-3">
-          <div className="lang-toggle" role="group" aria-label={lang === 'am' ? 'ቋንቋ' : 'Language'}>
+          <div className="lang-toggle" role="group" aria-label={c.languageLabel}>
             <button
               type="button"
               onClick={() => lang !== 'en' && toggleLang()}
               className={`lang-toggle__btn ${lang === 'en' ? 'lang-toggle__btn--active' : 'lang-toggle__btn--inactive'}`}
-              aria-label={lang === 'en' ? 'English selected' : 'Switch to English'}
+              aria-label={lang === 'en' ? c.englishSelected : c.englishSwitch}
             >
               EN
             </button>
@@ -345,7 +396,7 @@ export default function SettingsGroupedPage({
               type="button"
               onClick={() => lang !== 'am' && toggleLang()}
               className={`lang-toggle__btn ${lang === 'am' ? 'lang-toggle__btn--active' : 'lang-toggle__btn--inactive'}`}
-              aria-label={lang === 'am' ? 'አማር\u{200c}ኛ በመረጡት' : 'Switch to አማር\u{200c}ኛ'}
+              aria-label={lang === 'am' ? c.amharicSelected : c.amharicSwitch}
             >
               አማ
             </button>
@@ -357,7 +408,7 @@ export default function SettingsGroupedPage({
         id="help"
         icon="❓"
         title={L(G.rows.help)}
-        subtitle={lang === 'am' ? 'ጥያቄዎችን ያግኙ፡ ችግር ያመልክቱ' : 'Get answers, report a problem'}
+        subtitle={c.helpSubtitle}
         badgeTone="neutral"
         open={openCards.has('help')}
         onToggle={() => toggleCard('help')}

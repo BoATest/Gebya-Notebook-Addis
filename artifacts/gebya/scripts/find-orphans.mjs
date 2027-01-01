@@ -32,7 +32,14 @@ const contents = new Map();
 for (const f of allFiles) {
   try { contents.set(f, readFileSync(f, 'utf8')); } catch { contents.set(f, ''); }
 }
-try { contents.set(join(ROOT, 'index.html'), readFileSync(join(ROOT, 'index.html'), 'utf8')); } catch {}
+// Read every root HTML entry (index.html, bank.html, …) so scripts mounted
+// from multi-page entries are recognized as referenced.
+try {
+  for (const name of readdirSync(ROOT)) {
+    if (!name.endsWith('.html')) continue;
+    try { contents.set(join(ROOT, name), readFileSync(join(ROOT, name), 'utf8')); } catch {}
+  }
+} catch {}
 
 // Collect every import-like reference string across the codebase.
 // Two explicit forms (a single regex with an optional cross-line from-clause
@@ -54,6 +61,14 @@ for (const text of contents.values()) {
   while ((m = IMPORT_FROM_RE.exec(text))) allRefs.add(m[1]);
   while ((m = IMPORT_BARE_RE.exec(text))) allRefs.add(m[1]);
   while ((m = LAZY_RE.exec(text))) allRefs.add(m[1]);
+}
+
+// Multi-page HTML entries mount scripts via <script src="...">, not imports.
+const SCRIPT_SRC_RE = /<script[^>]*\bsrc=['"]([^'"]+)['"]/g;
+for (const [file, text] of contents) {
+  if (!file.endsWith('.html')) continue;
+  let m;
+  while ((m = SCRIPT_SRC_RE.exec(text))) allRefs.add(m[1].replace(/^\/+/, ''));
 }
 
 const orphans = [];

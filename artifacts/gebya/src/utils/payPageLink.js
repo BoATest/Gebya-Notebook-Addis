@@ -59,4 +59,33 @@ export function buildPayPageMessage({ shopName, amount, lang = 'en' }) {
   return `Hello! You can pay your balance${whoPart} here: ${amt} birr.`;
 }
 
+/**
+ * Map the server response from GET /api/pay?token=… into the param shape
+ * PayPage renders. Pure so it can be unit-tested without a DOM.
+ * @param {object} data
+ * @returns {object|null}
+ */
+export function mapPayTokenResponse(data) {
+  if (!data || typeof data !== 'object') return null;
+  const channels = data.channels && typeof data.channels === 'object' ? data.channels : {};
+  const enabled = Array.isArray(channels.enabled) ? channels.enabled.join(',') : '';
+  const amount = data.amount != null && Number.isFinite(Number(data.amount)) ? String(data.amount) : '';
+  return {
+    to: String(data.shopName || ''),
+    amount,
+    from: '',
+    ref: '',
+    phone: String(data.shopPhone || ''),
+    tg: String(data.shopTelegram || ''),
+    tb: String(channels.tb || ''),
+    cbe_p: String(channels.cbePhone || ''),
+    cbe_a: String(channels.cbeAccount || ''),
+    aw_p: String(channels.awashPhone || ''),
+    bk_n: String(channels.bankName || ''),
+    bk_a: String(channels.bankAccount || ''),
+    enabled,
+    lang: data.lang === 'am' ? 'am' : 'en',
+  };
+}
+
 export default buildPayPageLink;

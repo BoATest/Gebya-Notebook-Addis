@@ -1,6 +1,6 @@
 # P9 — i18n Consolidation Plan
 
-Status: **planned, not started** (the batch only rewrote the two worst screens).
+Status: **in progress.** First M1/M2 slice converted three screens to co-located `COPY` objects (PartialPaymentSheet, TodayBusiness, SettingsGroupedPage) and fixed the one remaining inline string in AuthGate. Added `pnpm --filter @workspace/gebya run i18n:progress` (informational) — inline `lang === 'am'` occurrences are now 996 across 93 files (down from 1,058 before this slice).
 
 ## Problem
 
@@ -25,8 +25,8 @@ Existing reference material: `docs/AMHARIC_TRANSLATION_INVENTORY.md`, `docs/TRAN
 | Milestone | Scope | Done when |
 | --- | --- | --- |
 | M0 | This batch: `AuthRequiredPrompt`, `PasswordSettings` rewritten; `plans/` docs. | Merged + native sign-off on those two screens. |
-| M1 | Convert the 5 highest-traffic screens to `COPY` objects (auth/join, sale sheet, expense sheet, credit payment, settings root). | No inline `lang === 'am'` in those files; reviewer approved. |
-| M2 | Convert remaining `components/settings/*` and `components/shell/*`; add `scripts/i18n-progress.mjs` reporting remaining count. | Progress number tracked per PR; lint green. |
+| M1 | Convert the 5 highest-traffic screens to `COPY` objects (auth/join, sale sheet, expense sheet, credit payment, settings root). | No inline `lang === 'am'` in those files; reviewer approved. Partial: credit payment (`PartialPaymentSheet`) and settings root (`SettingsGroupedPage`) done; `TodayBusiness` done; `AuthGate` inline string moved into its existing dictionary; sale/expense sheets and native review remain. |
+| M2 | Convert remaining `components/settings/*` and `components/shell/*`; add `scripts/i18n-progress.mjs` reporting remaining count. | Progress number tracked per PR; lint green. `scripts/i18n-progress.mjs` added (`i18n:progress`, `--json`, `--all`); `SettingsGroupedPage` converted, other settings panels pending. |
 | M3 | Converge on `src/labels/` + `dictionaries.js` only; remove leftover duplicate strings. | Remaining inline ternaries are only non-user-facing/dev logs. |
 
 ## Notes / constraints

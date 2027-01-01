@@ -4,6 +4,48 @@ import { usePrivacy } from '../context/PrivacyContext';
 import { fmt } from '../utils/numformat';
 import MoneyFlowBar from './MoneyFlowBar';
 
+// Screen copy kept in one place per language for native review (P9).
+export const COPY = {
+  am: {
+    todaySalesSuffix: ' · የዛሬ ሽያጭ',
+    totalSales: (staffCount) => `ዛሬ ጠቅላላ ሽያጭ${staffCount > 0 ? ` (${staffCount + 1} ሰው)` : ''}`,
+    cash: '💵 ጥሬ ገንዘብ',
+    digital: '📱 ዲጂታል',
+    expenses: '📤 ወጪ',
+    collections: '💰 የዕዳ መሰብሰብ',
+    partialPayments: 'ከፊል ክፍያዎች',
+    receivedCash: '💵 በጥሬ የተቀበለ',
+    receivedBankWallet: '📱 በባንክ/ዋሌት የተቀበለ',
+    stillOwed: '↩ ገና ያልተከፈለ (ዱቤ)',
+    cashYouShouldHave: '💵 ሊኖርህ የሚገባ ገንዘብ',
+    cashInHandRow: '↓ በእጅህ ያለ ገንዘብ',
+    difference: '📊 ልዩነት',
+    cashICounted: 'የቆጠርኩት ጥሬ ገንዘብ',
+    cashInHandLabel: 'በእጅህ ያለ ገንዘብ',
+    check: 'አረጋግጥ',
+    close: 'ዝጋ',
+  },
+  en: {
+    todaySalesSuffix: " · today's sales",
+    totalSales: (staffCount) => `Total sales${staffCount > 0 ? ` (you + ${staffCount} staff)` : ''}`,
+    cash: '💵 Cash',
+    digital: '📱 Digital',
+    expenses: '📤 Expenses',
+    collections: '💰 Collections',
+    partialPayments: 'Partial payments',
+    receivedCash: '💵 Received · cash',
+    receivedBankWallet: '📱 Received · bank/wallet',
+    stillOwed: '↩ Still owed (Dubie)',
+    cashYouShouldHave: '💵 Cash you should have',
+    cashInHandRow: '↓ Cash in hand',
+    difference: '📊 Difference',
+    cashICounted: 'Cash I counted',
+    cashInHandLabel: 'Cash in hand',
+    check: 'Check',
+    close: 'Close',
+  },
+};
+
 export default function TodayBusiness({
   metrics,
   closingState,
@@ -15,6 +57,7 @@ export default function TodayBusiness({
   cashYouShouldHave: cashYouShouldHaveProp,
 }) {
   const { hidden } = usePrivacy();
+  const c = COPY[lang] || COPY.en;
   const [expanded, setExpanded] = useState(false);
   const [cashInput, setCashInput] = useState('');
 
@@ -59,10 +102,8 @@ export default function TodayBusiness({
           </p>
           <p style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', marginTop: 2 }}>
             {personName
-              ? `${personName}${lang === 'am' ? ' · የዛሬ ሽያጭ' : " · today's sales"}`
-              : (lang === 'am'
-                ? `ዛሬ ጠቅላላ ሽያጭ${staffCount > 0 ? ` (${staffCount + 1} ሰው)` : ''}`
-                : `Total sales${staffCount > 0 ? ` (you + ${staffCount} staff)` : ''}`)}
+              ? `${personName}${c.todaySalesSuffix}`
+              : c.totalSales(staffCount)}
           </p>
         </div>
         {expanded ? <ChevronUp className="w-4 h-4" style={{ color: 'var(--color-text-soft)' }} /> : <ChevronDown className="w-4 h-4" style={{ color: 'var(--color-text-soft)' }} />}
@@ -83,10 +124,10 @@ export default function TodayBusiness({
 
       {expanded && (
         <div style={{ padding: '0 16px 14px', borderTop: '1px solid var(--color-bg-hover)', paddingTop: 10 }}>
-          <Row label={lang === 'am' ? '💵 ጥሬ ገንዘብ' : '💵 Cash'} value={cashExpected} hidden={hidden} />
-          <Row label={lang === 'am' ? '📱 ዲጂታል' : '📱 Digital'} value={digital} hidden={hidden} />
-          <Row label={lang === 'am' ? '📤 ወጪ' : '📤 Expenses'} value={expenses} hidden={hidden} color='var(--color-danger)' />
-          <Row label={lang === 'am' ? '💰 የዕዳ መሰብሰብ' : '💰 Collections'} value={collections} hidden={hidden} />
+          <Row label={c.cash} value={cashExpected} hidden={hidden} />
+          <Row label={c.digital} value={digital} hidden={hidden} />
+          <Row label={c.expenses} value={expenses} hidden={hidden} color='var(--color-danger)' />
+          <Row label={c.collections} value={collections} hidden={hidden} />
           {m.partialCount > 0 && (
             <>
               <div style={{ height: 1, background: 'var(--color-bg-disabled)', margin: '6px 0' }} />
@@ -94,20 +135,20 @@ export default function TodayBusiness({
                 fontSize: 10, fontWeight: 900, color: 'var(--color-text-soft)',
                 textTransform: 'uppercase', letterSpacing: '0.06em', padding: '4px 0 2px',
               }}>
-                ½ {lang === 'am' ? 'ከፊል ክፍያዎች' : 'Partial payments'} ({m.partialCount})
+                ½ {c.partialPayments} ({m.partialCount})
               </p>
-              <Row label={lang === 'am' ? '💵 በጥሬ የተቀበለ' : '💵 Received · cash'} value={m.partialReceivedCash || 0} hidden={hidden} color='var(--color-success)' />
-              <Row label={lang === 'am' ? '📱 በባንክ/ዋሌት የተቀበለ' : '📱 Received · bank/wallet'} value={m.partialReceivedTransfer || 0} hidden={hidden} color='var(--color-accent-amber)' />
-              <Row label={lang === 'am' ? '↩ ገና ያልተከፈለ (ዱቤ)' : '↩ Still owed (Dubie)'} value={m.partialRemaining || 0} hidden={hidden} color='var(--color-accent-amber)' />
+              <Row label={c.receivedCash} value={m.partialReceivedCash || 0} hidden={hidden} color='var(--color-success)' />
+              <Row label={c.receivedBankWallet} value={m.partialReceivedTransfer || 0} hidden={hidden} color='var(--color-accent-amber)' />
+              <Row label={c.stillOwed} value={m.partialRemaining || 0} hidden={hidden} color='var(--color-accent-amber)' />
             </>
           )}
           <div style={{ height: 1, background: 'var(--color-bg-disabled)', margin: '6px 0' }} />
-          <Row label={lang === 'am' ? '💵 ሊኖርህ የሚገባ ገንዘብ' : '💵 Cash you should have'} value={cashYouShouldHave} hidden={hidden} bold />
+          <Row label={c.cashYouShouldHave} value={cashYouShouldHave} hidden={hidden} bold />
           {showClosing && closingState.done && (
             <>
-              <Row label={lang === 'am' ? '↓ በእጅህ ያለ ገንዘብ' : '↓ Cash in hand'} value={closingState.cashInHand || 0} hidden={hidden} />
+              <Row label={c.cashInHandRow} value={closingState.cashInHand || 0} hidden={hidden} />
               <Row
-                label={lang === 'am' ? '📊 ልዩነት' : '📊 Difference'}
+                label={c.difference}
                 value={diff}
                 hidden={hidden}
                 color={diff === 0 ? 'var(--color-success)' : diff > 0 ? 'var(--color-accent-amber)' : 'var(--color-danger)'}
@@ -118,9 +159,7 @@ export default function TodayBusiness({
           {showClosing && !closingState.done && (
             <div style={{ marginTop: 8 }}>
               <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-muted)', display: 'block', marginBottom: 4 }}>
-                {selfCheck
-                  ? (lang === 'am' ? 'የቆጠርኩት ጥሬ ገንዘብ' : 'Cash I counted')
-                  : (lang === 'am' ? 'በእጅህ ያለ ገንዘብ' : 'Cash in hand')}
+                {selfCheck ? c.cashICounted : c.cashInHandLabel}
               </label>
               <div style={{ display: 'flex', gap: 6 }}>
                 <input
@@ -146,9 +185,7 @@ export default function TodayBusiness({
                     fontSize: 12, fontWeight: 800, cursor: 'pointer',
                   }}
                 >
-                  {selfCheck
-                    ? (lang === 'am' ? 'አረጋግጥ' : 'Check')
-                    : (lang === 'am' ? 'ዝጋ' : 'Close')}
+                  {selfCheck ? c.check : c.close}
                 </button>
               </div>
             </div>
