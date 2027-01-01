@@ -28,7 +28,7 @@ router.use(syncRateLimiter);
 interface ConflictRecord { table: string; localId: number; serverRecord: any; }
 interface MutationRecord { action: "CREATE" | "UPDATE" | "DELETE"; entityType: string; entityId: string; details?: string; }
 
-async function pushTable(
+export async function pushTable(
   key: string, table: any, conflictTarget: any[], deviceId: string, rows: any[],
   mapper: (row: any) => any, localIdCol: any, deviceIdCol: any,
   syncVersionCol: any, updatedAtCol: any, businessId: number, actorStaffMemberId: number | null,
@@ -63,10 +63,19 @@ async function pushTable(
         // record this row belongs to) so edits like an owner's settlement review
         // re-key to the original server row instead of creating a duplicate.
         const data = mapper({ ...row, device_id: row.device_id || deviceId });
-        data.businessId = data.businessId ?? businessId;
+        // Tenant isolation: the authenticated business context is authoritative.
+        // Never trust a client-supplied businessId, and scope every lookup/update
+        // by businessId so a device linked to multiple shops cannot collide with
+        // or overwrite another shop's local_id sequence.
+        data.businessId = businessId;
         const incomingVersion = data.syncVersion || 1;
         const incomingUpdatedAt = data.updatedAt || 0;
-        const existing = await d.select().from(table).where(and(eq(deviceIdCol, deviceId), eq(localIdCol, data.localId))).limit(1);
+        const rowScope = () => and(
+          eq(deviceIdCol, deviceId),
+          eq(localIdCol, data.localId),
+          eq(table.businessId, businessId),
+        );
+        const existing = await d.select().from(table).where(rowScope()).limit(1);
 
         if (existing.length === 0) {
           await d.insert(table).values({ ...data, syncVersion: 1 });
@@ -84,12 +93,12 @@ async function pushTable(
           const reconcileNote = isSettlementReconcile && data.reconciliationNote ? data.reconciliationNote : null;
 
           if (incomingVersion > storedVersion) {
-            await d.update(table).set({ ...data, syncVersion: incomingVersion + 1 }).where(and(eq(deviceIdCol, deviceId), eq(localIdCol, data.localId)));
+            await d.update(table).set({ ...data, syncVersion: incomingVersion + 1 }).where(rowScope());
             chunkCount++;
             const detail = reconcileNote ? `settlement reconciled: ${reconcileNote}` : undefined;
             chunkMutations.push({ action: isSoftDelete ? "DELETE" : "UPDATE", entityType: key, entityId: String(data.localId), details: detail });
           } else if (incomingVersion === storedVersion && incomingUpdatedAt > storedUpdatedAt) {
-            await d.update(table).set({ ...data, syncVersion: storedVersion + 1 }).where(and(eq(deviceIdCol, deviceId), eq(localIdCol, data.localId)));
+            await d.update(table).set({ ...data, syncVersion: storedVersion + 1 }).where(rowScope());
             chunkCount++;
             const detail = reconcileNote ? `settlement reconciled: ${reconcileNote}` : undefined;
             chunkMutations.push({ action: isSoftDelete ? "DELETE" : "UPDATE", entityType: key, entityId: String(data.localId), details: detail });
@@ -336,11 +345,14 @@ router.post("/push",
       }
       const mapper = key === "settings" ? mapSetting : mapAnalytics;
       const table = key === "settings" ? settings : analytics;
-      const conflictCols = key === "settings" ? [settings.deviceId, settings.key] : [analytics.deviceId, analytics.key];
+      const conflictCols = key === "settings"
+        ? [settings.businessId, settings.deviceId, settings.key]
+        : [analytics.businessId, analytics.deviceId, analytics.key];
       let count = 0;
       for (const row of capped) {
         const data: any = mapper(row, device_id);
-        data.businessId = data.businessId ?? businessId;
+        // The server-side business context wins over any client-supplied value.
+        data.businessId = businessId;
         await tx.insert(table).values(data).onConflictDoUpdate({ target: conflictCols, set: data });
         count++;
       }

@@ -132,7 +132,7 @@ Production is two Vercel projects (frontend + API). Rollback steps for code, the
 - **i18n is fragmented** across ~1000 inline ternaries; there is no single dictionary for most screens.
 - **Backup snapshots (`/api/backup/*`) are per user, not per business**, and are limited to 10 snapshots of up to 10 MB each. They are optional-path and not part of the sync flow.
 - **Device approval/revocation endpoints are legacy** (`/api/devices/:device_id/*`); unassigned devices (`shop_id` NULL) can only be acted on by the user who registered them.
-- **Database migrations `0007_money_numeric` / `0008_perf_indexes`** must be applied with the procedure in `MIGRATION_PLAN_NUMERIC_MONEY.md`; do not run pre-numeric code against a numeric database.
+- **Database migrations `0007_money_numeric` / `0008_perf_indexes`** must be applied with the procedure in `MIGRATION_PLAN_NUMERIC_MONEY.md`; do not run pre-numeric code against a numeric database. Migration `lib/db/drizzle/0009_tenant_scoped_unique_keys.sql` widens sync uniqueness to include `business_id` and must be applied in a `SYNC_MAINTENANCE=1` window before deploying API code that targets the new conflict keys (see ADR 0002).
 - **First-run surface is large** (~97 components on the Today tab bundle). See `plans/launch-readiness-batch.md` for the proposed narrowing.
 
 ## Documentation index
@@ -149,6 +149,11 @@ Production is two Vercel projects (frontend + API). Rollback steps for code, the
 | [`plans/pilot-kit.md`](./plans/pilot-kit.md) | Current | First-cohort pilot runbook and activation metrics. |
 | [`AGENTS.md`](./AGENTS.md) | Current | Working conventions and commands for coding agents. |
 | `MIGRATION_PLAN_NUMERIC_MONEY.md` | Reference | Money column migration + rollback (§4). |
+| [`docs/security/permission-matrix.md`](./docs/security/permission-matrix.md) | Current | Executable server permission/tenant rules and test mapping. |
+| [`docs/security/threat-model.md`](./docs/security/threat-model.md) | Current | Threat model for auth, invites, sync, sharing, and operations. |
+| [`docs/runbooks/`](./docs/runbooks/) | Current | Incident response, observability, backup/restore runbooks. |
+| [`docs/adr/`](./docs/adr/) | Current | Architecture decision records (session revocation, tenant-scoped sync keys, conflict model). |
+| [`plans/production-readiness-template.md`](./plans/production-readiness-template.md) | Current | Production-readiness checklist for features and PRs. |
 | `docs/` | Reference | Design specs, R2 permission matrix, translation inventory, admin toolkit. |
 | `.github/workflows/ci.yml` | Reference | The exact CI gates. |
 | Everything else in the repo root (`AUDIT_*`, `*_SUMMARY.md`, `CREATE_PR_NOW.md`, `replit.md`, …) | Superseded | Historical snapshots from earlier sessions; do not trust for current behavior. |

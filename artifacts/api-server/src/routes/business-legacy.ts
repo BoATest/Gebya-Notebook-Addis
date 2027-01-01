@@ -175,17 +175,15 @@ router.get("/shops/join/:code/verify", async (req: Request, res: Response) => {
 // POST /api/shops/join — staff joins via join code
 // ---------------------------------------------------------------------------
 router.post("/shops/join", async (req: Request, res: Response) => {
-  const { join_code, display_name, phone, device_label, role: requestedRole, auto_approve } = req.body || {};
+  const { join_code, display_name, phone, auto_approve } = req.body || {};
   if (!join_code || typeof join_code !== "string") {
     res.status(400).json({ error: "join_code is required" });
     return;
   }
 
-  let userId = getUserIdFromRequest(req);
-  if (!userId) {
-    userId = await ensureUser(phone);
-  }
-
+  // Validate the code BEFORE creating or resolving any user. This keeps
+  // invalid codes from having side effects (user rows) and avoids touching
+  // account state before the caller proves they hold a valid shop code.
   const cleanCode = join_code.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
   const codeHash = crypto.createHmac('sha256', JOIN_CODE_SIGNING_KEY).update(cleanCode).digest("hex");
 
@@ -219,6 +217,22 @@ router.post("/shops/join", async (req: Request, res: Response) => {
   }
   const shop = bizRows[0];
 
+  let userId = getUserIdFromRequest(req);
+  if (!userId) {
+    // Account-takeover guard (same contract as POST /shops): joining a shop is
+    // public, but naming a phone that already belongs to an account must NEVER
+    // mint a staff token for that account. Existing users must authenticate.
+    const existingUserId = await findUserIdByPhone(phone);
+    if (existingUserId !== null) {
+      res.status(409).json({
+        error: "This phone number is already registered. Please sign in instead.",
+        code: "PHONE_ALREADY_REGISTERED",
+      });
+      return;
+    }
+    userId = await ensureUser(phone);
+  }
+
   const existing = await requireDb()
     .select({ id: businessMembers.id })
     .from(businessMembers)
@@ -230,11 +244,12 @@ router.post("/shops/join", async (req: Request, res: Response) => {
     return;
   }
 
-  // Role from invite (owner can't be invited), but client can request a role (default cashier)
+  // The server is the source of truth for role: a client may not ask for a
+  // higher role than the invite grants. "owner" can never be minted through
+  // the staff join flow; legacy owner-role invites degrade to trusted_staff.
+  const ALLOWED_STAFF_ROLES = ["cashier", "viewer", "manager", "trusted_staff"];
   const inviteRole = invite.role === "owner" ? "trusted_staff" : invite.role;
-  const role = requestedRole && ["cashier", "viewer", "manager", "trusted_staff"].includes(requestedRole)
-    ? requestedRole
-    : inviteRole;
+  const role = ALLOWED_STAFF_ROLES.includes(inviteRole) ? inviteRole : "cashier";
 
   await requireDb().insert(businessMembers).values({
     businessId: shop.id,
@@ -648,13 +663,20 @@ router.post("/staff/:staff_id/deactivate", async (req: Request, res: Response) =
   }
 
   const targetRows = await requireDb()
-    .select({ id: businessMembers.id })
+    .select({ id: businessMembers.id, role: businessMembers.role })
     .from(businessMembers)
     .where(and(eq(businessMembers.businessId, member.businessId), eq(businessMembers.userId, targetUserId)))
     .limit(1);
 
   if (!targetRows.length) {
     res.status(404).json({ error: "Staff not found." });
+    return;
+  }
+
+  // Role hierarchy: managers may deactivate staff only — never an owner or a
+  // peer manager. Only owners can manage owner/manager accounts.
+  if (member.role === "manager" && (targetRows[0].role === "owner" || targetRows[0].role === "manager")) {
+    res.status(403).json({ error: "Managers can only deactivate staff members." });
     return;
   }
 
@@ -689,13 +711,20 @@ router.post("/staff/:staff_id/reactivate", async (req: Request, res: Response) =
   }
 
   const targetRows = await requireDb()
-    .select({ id: businessMembers.id })
+    .select({ id: businessMembers.id, role: businessMembers.role })
     .from(businessMembers)
     .where(and(eq(businessMembers.businessId, member.businessId), eq(businessMembers.userId, targetUserId)))
     .limit(1);
 
   if (!targetRows.length) {
     res.status(404).json({ error: "Staff not found." });
+    return;
+  }
+
+  // Same hierarchy rule as deactivate: a manager cannot reactivate or alter an
+  // owner/manager account.
+  if (member.role === "manager" && (targetRows[0].role === "owner" || targetRows[0].role === "manager")) {
+    res.status(403).json({ error: "Managers can only reactivate staff members." });
     return;
   }
 

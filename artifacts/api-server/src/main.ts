@@ -10,6 +10,7 @@ import router from "./routes/index.js";
 import { ensureSchema } from "./ensureSchema.js";
 import { warmDb } from "@workspace/db";
 import { scrubUrl } from "./lib/secure.js";
+import { requireActiveSession } from "./middlewares/requireActiveSession.js";
 
 const app: Express = express();
 // Trust the first proxy hop (Vercel) so req.ip reflects the real client IP
@@ -159,6 +160,11 @@ app.get("/", (_req, res) => {
 app.get("/api/healthz", (_req, res) => {
   res.status(200).json({ status: "ok" });
 });
+
+// ---- SESSION REVOCATION GATE ----
+// Every protected request checks revoked_tokens once; public auth/health/pay
+// routes are skipped inside the middleware. Mounted before the API router.
+app.use(requireActiveSession);
 
 // ---- ROUTES ----
 // Bring the live DB schema in line with the code (idempotent, once per container)

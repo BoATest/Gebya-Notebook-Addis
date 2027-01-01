@@ -35,6 +35,7 @@ export async function findValidInvite(tx: any, token: string) {
       id: invites.id,
       businessId: invites.businessId,
       role: invites.role,
+      phoneNumber: invites.phoneNumber,
       invitedByUserId: invites.invitedByUserId,
       staffName: invites.staffName,
       acceptedAt: invites.acceptedAt,

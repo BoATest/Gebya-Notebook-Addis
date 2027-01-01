@@ -277,6 +277,21 @@ router.post("/join/:token", async (req, res) => {
       };
     }
 
+    // Phone binding (same rule as /invites/:inviteId/accept): possessing the
+    // link is not enough if the caller is signed in as a different phone.
+    // Without this check any authenticated account that obtained/guessed a
+    // forwarded invite token could join in the invite's role.
+    const callerRows = await tx
+      .select({ phone: users.phoneNumber })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    const callerPhone = callerRows[0]?.phone ? normalizePhone(callerRows[0].phone) : null;
+    const invPhone = invite.phoneNumber ? normalizePhone(invite.phoneNumber) : null;
+    if (!callerPhone || !invPhone || callerPhone !== invPhone) {
+      return { kind: "not_for_you" as const };
+    }
+
     const existingMembership = await tx
       .select({ businessId: businessMembers.businessId })
       .from(businessMembers)
@@ -314,6 +329,7 @@ router.post("/join/:token", async (req, res) => {
 
   switch (result.kind) {
     case "not_found":
+    case "not_for_you":
       return res.status(404).json({ error: "Invite not found" });
     case "already_used":
       return res.status(410).json({ error: "Invite already used" });
