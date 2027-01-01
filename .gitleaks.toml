@@ -1,0 +1,18 @@
+# Gitleaks configuration. Extends the upstream default rules.
+title = "Gebya gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known non-secret test fixture plus one deleted historical audit file whose real credentials must be rotated (see docs/security/known-exposed-credentials.md)"
+paths = [
+  # Unit-test fixture uses a fake JWT secret placeholder (auth-boot.test.ts).
+  '''^artifacts/api-server/src/tests/auth-boot\.test\.ts$''',
+  # Deleted audit plan (commit 682b0c06) quoted values from a local .env:
+  # SMS_ETHIOPIA_API_KEY and VAPID_PRIVATE_KEY. The file is not in HEAD.
+  # This allowlist only unblocks scanning of NEW leaks; it is not a fix.
+  # Remove this path after those credentials are rotated and, if desired,
+  # history is rewritten/purged.
+  '''^\.mimocode/plans/1784469814689-witty-meadow\.md$''',
+]

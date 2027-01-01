@@ -1,31 +1,54 @@
 name: Backup Supabase
 
 on:
+  schedule:
+    # Daily at 02:17 UTC.
+    - cron: "17 2 * * *"
   workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: backup-supabase
+  cancel-in-progress: false
 
 jobs:
   backup:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install PostgreSQL 17 Client
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y wget gnupg
-          sudo sh -c 'echo "deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
-          wget --quiet -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo apt-key add -
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client-17
+      - name: Install PostgreSQL 17 client
+        run: .github/scripts/install-pg17-client.sh
 
       - name: Create backup
+        env:
+          SUPABASE_BACKUP_URL: ${{ secrets.SUPABASE_BACKUP_URL }}
         run: |
-          /usr/lib/postgresql/17/bin/pg_dump "${{ secrets.SUPABASE_BACKUP_URL }}" -f gebya-backup.sql
+          set -euo pipefail
+          if [ -z "${SUPABASE_BACKUP_URL:-}" ]; then
+            echo "::error::SUPABASE_BACKUP_URL secret is not configured"
+            exit 1
+          fi
+          # Application tables live in `public`. Supabase-managed schemas
+          # (auth, storage, extensions, graphql) need Supabase-provisioned
+          # extensions and are covered by the provider's PITR; keeping the
+          # portable backup to `public` makes it restorable in stock Postgres.
+          /usr/lib/postgresql/17/bin/pg_dump \
+            --no-owner --no-privileges --format=plain \
+            --schema=public \
+            "$SUPABASE_BACKUP_URL" -f gebya-backup.sql
+          test -s gebya-backup.sql
+          ls -lh gebya-backup.sql
 
       - name: Upload backup artifact
         uses: actions/upload-artifact@v4
         with:
           name: gebya-backup
           path: gebya-backup.sql
-          retention-days: 3
+          retention-days: 30
+          if-no-files-found: error
