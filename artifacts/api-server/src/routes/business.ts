@@ -392,6 +392,22 @@ router.patch("/members/:userId/permissions", requireRole("owner", "manager"), as
   }
 
   const { role, permissions: existingPermissions } = targetRows[0];
+
+  // Role hierarchy: managers may only tune staff (trusted_staff / cashier /
+  // viewer) permissions. They may not edit owners or peer managers — only an
+  // owner can change a manager's permissions.
+  const callerRows = await requireDb()
+    .select({ role: businessMembers.role })
+    .from(businessMembers)
+    .where(and(eq(businessMembers.businessId, businessId), eq(businessMembers.userId, ownerId), eq(businessMembers.active, true)))
+    .limit(1);
+  const callerRole = callerRows[0]?.role;
+  if (!callerRole) {
+    return res.status(403).json({ error: "No business found" });
+  }
+  if (callerRole !== "owner" && (role === "owner" || role === "manager")) {
+    return res.status(403).json({ error: "Only the owner can change permissions for owners and managers" });
+  }
   const current = resolvePermissions(role, existingPermissions);
   const incoming = req.body as Record<string, unknown>;
 

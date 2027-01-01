@@ -41,7 +41,7 @@ Mobile-first PWA for Ethiopian small shop owners. Serves at path `/`.
 - History view with per-day/week summaries; edited entries tagged with "edited" label
 - Ethiopian calendar date display (e.g. "8 መጥቅ 2019")
 - Voice input via Web Speech API (Amharic locale, fallback graceful)
-- 100% offline — all data in IndexedDB via Dexie.js v3 schema, no backend needed
+- Offline-first — all data lives in IndexedDB (Dexie, currently schema v28) and the app works with no network; optional cloud sync, auth, staff and Telegram reminders are served by `artifacts/api-server` (see root `README.md`)
 - **Quick Profit Calculator**: Calculator icon in action bar opens modal — enter cost/sell price, shows live profit + margin %
 - **Top Products Leaderboard**: Top 3 sold items today shown with trophy icons between action bar and entries
 - **7-Day Sales Sparkline**: Pure CSS bar chart for last 7 days above entries, today's bar highlighted
@@ -103,12 +103,12 @@ Every package extends `tsconfig.base.json` which sets `composite: true`. The roo
 
 ### `artifacts/api-server` (`@workspace/api-server`)
 
-Express 5 API server (not used by Gebya MVP — Gebya is fully client-side).
+Express 5 API server used by Gebya for auth (OTP/Google/password), cloud sync (`/api/sync/*`), business/staff/members, reminders, notifications, admin and bank analytics. Bundled to the committed `dist/index.mjs`; see the root `README.md` and `REVERT.md`.
 
 ### `artifacts/gebya` (`@workspace/gebya`)
 
-The primary artifact. React + Vite PWA. No backend dependency. All data stored in IndexedDB.
+The primary artifact. React + Vite PWA. Local-first: all data is stored in IndexedDB and the app works offline; it talks to `artifacts/api-server` when the user signs in for sync, staff features and reminders. See the root `README.md`.
 
 ### `lib/db` (`@workspace/db`)
 
-Database layer using Drizzle ORM with PostgreSQL (used by api-server, not by gebya).
+Database layer using Drizzle ORM with PostgreSQL (used by api-server).

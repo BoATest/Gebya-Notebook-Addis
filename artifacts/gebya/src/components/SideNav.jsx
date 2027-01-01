@@ -1,5 +1,6 @@
 import { BookOpen, CreditCard, BarChart3, Users, MoreHorizontal } from 'lucide-react';
 import { useLang } from '../context/LangContext';
+import { getVisibleTabIds } from '../utils/navigationTabs';
 
 const TABS = [
   { id: 'today', label: { en: 'Today', am: 'የዛሬ' }, icon: BookOpen },
@@ -22,9 +23,10 @@ function NavBadge({ count, color }) {
   );
 }
 
-export default function SideNav({ activeTab, onTabChange, creditMetrics, unreadNotifCount, showStaffTab }) {
+export default function SideNav({ activeTab, onTabChange, creditMetrics, unreadNotifCount, showStaffTab, canViewReports = true }) {
   const { lang } = useLang();
-  const items = TABS.filter((t) => t.id !== 'staff' || showStaffTab);
+  const visibleIds = getVisibleTabIds({ showStaffTab, canViewReports });
+  const items = TABS.filter((t) => visibleIds.includes(t.id));
 
   return (
     <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen lg:border-r" style={{ background: 'var(--color-surface)', borderColor: 'var(--color-border)' }}>
