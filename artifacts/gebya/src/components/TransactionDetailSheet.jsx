@@ -214,7 +214,7 @@ function TransactionDetailSheet({ transaction, type = 'customer', lang: langProp
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Wallet className="w-4 h-4" style={{ color: 'var(--color-text)' }} />
                   <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--color-text)' }}>
-                    {currentLang === 'am' ? 'ቀሪ ቀሪ' : 'Balance After'}
+                    {currentLang === 'am' ? 'ከዚህ ግቤት በኋላ ያለ ቀሪ ሂሳብ' : 'Balance After'}
                   </span>
                 </div>
                 <span style={{

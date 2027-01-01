@@ -7,9 +7,8 @@
  *
  *   1. BYTE-IDENTITY — every module entry's { en, am } matches the exact inline
  *      bytes it replaced. Verified against the pre-refactor fixture (05fa092).
- *   2. TERNARY-FREE consumer (cumulative) — TransactionForm.jsx must hit ZERO
- *      `lang === 'am'` selections. 3a removed 14 sites; 80 remain for 3b/3c/3d.
- *      This guard reports the count — it only hits 0 when ALL batches land.
+ *   2. TERNARY-FREE consumer — TransactionForm.jsx has zero `lang === 'am'`
+ *      selections after the P9 conversion moved the remaining copy into COPY.
  *   3. Rule 6 — entries with interpolation are functions taking a single
  *      named-object param; byte-tested against the inline template output.
  *
@@ -82,10 +81,10 @@ describe('Batch 3a labels — byte-identity vs pre-refactor fixture', () => {
   });
 });
 
-describe('TransactionForm.jsx — Batch 3a ternary remainder', () => {
-    it('3a removed 14 sites; 81 remain for 3b/3c/3d', () => {
+describe('TransactionForm.jsx — P9 inline ternary removal', () => {
+  it('has zero inline lang === am ternaries', () => {
     const src = readFileSync(resolve(ROOT, 'src/components/TransactionForm.jsx'), 'utf8');
     const hits = src.match(/lang\s*===\s*['"]am['"]/g) || [];
-    expect(hits.length, `3a removed 14; ${hits.length} remain`).toBe(81);
+    expect(hits.length, `${hits.length} inline lang ternaries remain`).toBe(0);
   });
 });

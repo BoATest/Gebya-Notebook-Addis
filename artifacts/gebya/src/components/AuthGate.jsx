@@ -56,7 +56,7 @@ export default function AuthGate({ onAuthenticated, onSkip, shopPhone = '', lang
       signInFirst: 'Please sign in first, then enter the code',
     },
     am: {
-      title: 'ወደ ጌባያ ይግቡ',
+      title: 'ወደ ገበያ ይግቡ',
       subtitle: 'መረጃዎን በሁሉም መሳሪያዎች ላይ ለማቀነስ የሱቅዎን ስልክ ቁጥር ያስገቡ',
       phoneLabel: 'ስልክ ቁጥር',
       phonePlaceholder: '+251 9XX XXX XXX',
