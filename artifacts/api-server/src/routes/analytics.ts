@@ -40,6 +40,9 @@ const router = Router();
 router.post("/share", async (req, res) => {
   const ctx = await requireDeviceContext(req);
   if (!ctx) return res.status(401).json({ error: "Unauthorized" });
+  // Bank-data sharing exposes shop financials/PII; only the owner may grant,
+  // list, or revoke a share. Staff and managers are denied server-side.
+  if (ctx.role !== "owner") return res.status(403).json({ error: "Owner only" });
 
   const { bankName, bankUserId, shareSalesData, shareCreditData, shareCustomerData, notes, expiresAt } = req.body;
   if (!bankName || typeof bankName !== "string") {
@@ -92,6 +95,9 @@ router.post("/share", async (req, res) => {
 router.delete("/share/:id", async (req, res) => {
   const ctx = await requireDeviceContext(req);
   if (!ctx) return res.status(401).json({ error: "Unauthorized" });
+  // Bank-data sharing exposes shop financials/PII; only the owner may grant,
+  // list, or revoke a share. Staff and managers are denied server-side.
+  if (ctx.role !== "owner") return res.status(403).json({ error: "Owner only" });
 
   const shareId = Number(req.params.id);
   if (!Number.isInteger(shareId)) return res.status(400).json({ error: "Invalid share ID" });
@@ -117,6 +123,9 @@ router.delete("/share/:id", async (req, res) => {
 router.get("/shares", async (req, res) => {
   const ctx = await requireDeviceContext(req);
   if (!ctx) return res.status(401).json({ error: "Unauthorized" });
+  // Bank-data sharing exposes shop financials/PII; only the owner may grant,
+  // list, or revoke a share. Staff and managers are denied server-side.
+  if (ctx.role !== "owner") return res.status(403).json({ error: "Owner only" });
 
   const shares = await requireDb().select()
     .from(bankDataShares)

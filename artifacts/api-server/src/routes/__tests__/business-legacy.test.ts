@@ -173,7 +173,7 @@ describe("POST /staff/:staff_id/reactivate", () => {
     // getBusinessForUser returns owner
     mockDbSelect.mockReturnValueOnce(chainable([{ id: 1, role: "owner", businessId: 1 }]));
     // target lookup finds staff
-    mockDbSelect.mockReturnValueOnce(chainable([{ id: 42 }]));
+    mockDbSelect.mockReturnValueOnce(chainable([{ id: 42, role: "cashier" }]));
     // update chain: .update().set().where()
     const whereChain = { where: vi.fn().mockResolvedValue(undefined) };
     const setChain = { set: vi.fn(() => whereChain) };
@@ -190,5 +190,19 @@ describe("POST /staff/:staff_id/reactivate", () => {
     expect(mockDbUpdate).toHaveBeenCalled();
     expect(setChain.set).toHaveBeenCalledWith({ active: true });
     expect(whereChain.where).toHaveBeenCalled();
+  });
+
+  it("blocks a manager from reactivating an owner or peer manager", async () => {
+    mockVerifyJwt.mockReturnValue({ userId: 2 });
+    mockDbSelect.mockReturnValueOnce(chainable([{ id: 1, role: "manager", businessId: 1 }]));
+    mockDbSelect.mockReturnValueOnce(chainable([{ id: 42, role: "owner" }]));
+
+    const handler = getReactivateHandler();
+    const res = makeRes();
+    await handler(makeReq("1", "valid-token"), res);
+
+    expect(res.statusCode).toBe(403);
+    expect(res.body).toEqual({ error: "Managers can only reactivate staff members." });
+    expect(mockDbUpdate).not.toHaveBeenCalled();
   });
 });

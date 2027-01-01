@@ -23,11 +23,15 @@ export function requireRole(...roles: string[]) {
     const userId = getUserIdFromRequest(req);
     if (!userId) return res.status(401).json({ error: "Authorization required" });
 
-    const bizHeader = req.headers["x-business-id"];
-    const requestedBizId = bizHeader ? Number(bizHeader) : null;
+    const bizHeader = req.headers["x-business-id"] ?? req.headers["X-Business-Id"];
+    const hasBizHeader = bizHeader !== undefined && bizHeader !== null && String(bizHeader).trim() !== "";
+    const requestedBizId = hasBizHeader ? Number(bizHeader) : null;
 
     const filters: any[] = [eq(businessMembers.userId, userId), eq(businessMembers.active, true)];
-    if (requestedBizId && Number.isInteger(requestedBizId)) {
+    if (hasBizHeader) {
+      if (requestedBizId === null || !Number.isInteger(requestedBizId) || requestedBizId <= 0) {
+        return res.status(400).json({ error: "Invalid x-business-id header" });
+      }
       filters.push(eq(businessMembers.businessId, requestedBizId));
     }
 

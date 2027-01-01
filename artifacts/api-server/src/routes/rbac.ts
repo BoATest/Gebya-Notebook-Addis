@@ -31,15 +31,20 @@ export async function requireDeviceContext(req: Request): Promise<DeviceContext 
 
   // Optional x-business-id header: if present, verify membership for that specific business.
   // If absent, fall back to first active membership (backward compat for single-business clients).
-  const bizHeader = (req.headers as any)["x-business-id"] || (req.headers as any)["X-Business-Id"];
-  const requestedBizId = bizHeader ? Number(bizHeader) : null;
+  const bizHeader = (req.headers as any)["x-business-id"] ?? (req.headers as any)["X-Business-Id"];
+  const hasBizHeader = bizHeader !== undefined && bizHeader !== null && String(bizHeader).trim() !== "";
+  const requestedBizId = hasBizHeader ? Number(bizHeader) : null;
 
   const filters: any[] = [
     eq(businessMembers.userId, decoded.userId),
     eq(businessMembers.active, true),
   ];
 
-  if (requestedBizId && Number.isInteger(requestedBizId)) {
+  // A malformed/absent business selector must not silently fall back to the
+  // member's first shop: callers asking for a specific context get that exact
+  // context or 401, never a different tenant.
+  if (hasBizHeader) {
+    if (requestedBizId === null || !Number.isInteger(requestedBizId) || requestedBizId <= 0) return null;
     filters.push(eq(businessMembers.businessId, requestedBizId));
   }
 
