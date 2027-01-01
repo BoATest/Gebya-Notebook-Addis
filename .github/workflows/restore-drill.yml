@@ -1,0 +1,84 @@
+name: Restore Drill
+
+on:
+  workflow_dispatch:
+    inputs:
+      backup_run_id:
+        description: "Run ID of the Backup Supabase workflow that produced the gebya-backup artifact"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: restore
+          POSTGRES_PASSWORD: restore
+          POSTGRES_DB: restore
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U restore"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL 17 client
+        run: .github/scripts/install-pg17-client.sh
+
+      - name: Download backup artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: gebya-backup
+          run-id: ${{ inputs.backup_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: backup
+
+      - name: Restore into disposable Postgres
+        env:
+          PGPASSWORD: restore
+        run: |
+          set -euo pipefail
+          test -s backup/gebya-backup.sql
+          PSQL="/usr/lib/postgresql/17/bin/psql -h localhost -U restore -d restore -v ON_ERROR_STOP=1"
+          # Start from an empty public schema so a dump that includes
+          # CREATE SCHEMA public does not collide with the initdb schema.
+          $PSQL -c "DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;"
+          $PSQL -f backup/gebya-backup.sql
+
+      - name: Sanity-check restored data
+        env:
+          PGPASSWORD: restore
+        run: |
+          set -euo pipefail
+          PSQL="/usr/lib/postgresql/17/bin/psql -h localhost -U restore -d restore -At"
+          count() { $PSQL -c "SELECT count(*) FROM $1"; }
+          businesses=$(count businesses)
+          users=$(count users)
+          transactions=$(count transactions)
+          members=$(count business_members)
+          test "$businesses" -ge 1
+          test "$users" -ge 1
+          test "$members" -ge 1
+          bytes=$(wc -c < backup/gebya-backup.sql)
+          {
+            echo "## Restore drill passed"
+            echo ""
+            echo "- Backup workflow run: https://github.com/${{ github.repository }}/actions/runs/${{ inputs.backup_run_id }}"
+            echo "- Backup bytes: $bytes"
+            echo "- businesses: $businesses"
+            echo "- users: $users"
+            echo "- business_members: $members"
+            echo "- transactions: $transactions"
+          } | tee -a "$GITHUB_STEP_SUMMARY"

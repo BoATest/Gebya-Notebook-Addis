@@ -3,13 +3,14 @@ import express, { type Express, type Request, type Response, type NextFunction }
 import cors from "cors";
 // @ts-ignore
 import helmet from "helmet";
-// @ts-ignore
-import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 import router from "./routes/index.js";
 import { ensureSchema } from "./ensureSchema.js";
-import { warmDb } from "@workspace/db";
+import { warmDb, requireDb } from "@workspace/db";
+import { sql } from "drizzle-orm";
 import { scrubUrl } from "./lib/secure.js";
+import { captureServerError } from "./lib/errorTracking.js";
+import { globalRateLimiter, authRateLimiter } from "./rateLimits.js";
 import { requireActiveSession } from "./middlewares/requireActiveSession.js";
 
 const app: Express = express();
@@ -106,14 +107,10 @@ app.use(
 );
 
 // ---- RATE LIMITS ----
-try {
-  const rl = (rateLimit as any)?.default ?? rateLimit;
-  if (typeof rl === "function") {
-    app.use(rl({ windowMs: 15 * 60 * 1000, max: 200, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests." } }));
-  }
-} catch (e) {
-  console.error("RateLimit failed:", e);
-}
+// Health/readiness probes are exempt so uptime checks and deploys always get a
+// truthful answer; auth/OTP endpoints get the stricter credential limiter.
+app.use(globalRateLimiter);
+app.use(["/api/auth/otp", "/auth/otp", "/api/auth/login", "/auth/login"], authRateLimiter);
 
 // ---- BODY PARSING ----
 app.use(express.json({ limit: "2mb" }));
@@ -161,6 +158,38 @@ app.get("/api/healthz", (_req, res) => {
   res.status(200).json({ status: "ok" });
 });
 
+// Dependency-aware readiness probe: liveness (/api/healthz) answers as soon as
+// the process boots; /api/readyz also proves the database is reachable so
+// uptime monitors and deploys can distinguish a dead app from a dead DB.
+const readyzHandler = async (_req: Request, res: Response) => {
+  const startedAt = Date.now();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      requireDb().execute(sql`select 1`),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("readiness timeout (3000ms)")), 3000);
+      }),
+    ]);
+    res.status(200).json({ status: "ready", db: "ok", latency_ms: Date.now() - startedAt });
+  } catch (err) {
+    console.error("[api:ready]", JSON.stringify({
+      requestId: res.locals.requestId,
+      message: err instanceof Error ? err.message : "readiness check failed",
+      durationMs: Date.now() - startedAt,
+    }));
+    res.status(503).json({
+      status: "not_ready",
+      db: "unavailable",
+      request_id: res.locals.requestId,
+    });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+};
+app.get("/api/readyz", readyzHandler);
+app.get("/readyz", readyzHandler);
+
 // ---- SESSION REVOCATION GATE ----
 // Every protected request checks revoked_tokens once; public auth/health/pay
 // routes are skipped inside the middleware. Mounted before the API router.
@@ -195,6 +224,11 @@ app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
         ? String((err as any).cause)
         : undefined,
   }));
+  captureServerError(err, {
+    requestId,
+    method: req.method,
+    path: scrubUrl(req.originalUrl || req.url),
+  });
   if (res.headersSent) {
     return;
   }

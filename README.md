@@ -68,6 +68,8 @@ Single source of truth. Copy the examples into `.env` files (never commit `.env`
 | `REMINDER_PAY_LINK_ENABLED` | Optional flag | `true` appends a signed `/pay?t=…` link to Telegram reminders (SMS unchanged). Off restores the old reminder copy. |
 | `REMINDER_PAY_LINK_SECRET` | Optional | HMAC secret for reminder pay-link tokens. Falls back to `JWT_SECRET`; if neither exists no link is generated. |
 | `SYNC_MAINTENANCE` | Optional flag | Set to `1` to make `/api/sync/push` return `503` with `retry_after` (migration-window gate). |
+| `API_RATE_LIMIT_MAX`, `SYNC_RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX` | Optional | Per-IP request caps per window (defaults: 1200/15min globally, 600/5min for sync, 60/15min for login/OTP). `/api/healthz` and `/api/readyz` are exempt from the global cap. |
+| `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE` | Optional | Backend error tracking. When `SENTRY_DSN` is set, unhandled 500s are sent to Sentry as envelopes tagged with `request_id`; transport failures are swallowed. |
 | `LONG_TOKEN_ENABLED` | Optional flag | `true` enables long-lived tokens governed by `JWT_TTL_OWNER_DAYS` (default 365) and `JWT_TTL_STAFF_DAYS` (default 30); otherwise tokens are 30d. `JWT_REFRESH_WINDOW_DAYS` controls silent refresh. |
 | `PREMIUM_REMINDERS_ENABLED` | Optional flag | `true` restricts cron reminders to paid plans. |
 | `GOOGLE_CLIENT_ID` | Optional | Enables Google sign-in verification (route returns 503 when unset). |
@@ -151,9 +153,10 @@ Production is two Vercel projects (frontend + API). Rollback steps for code, the
 | `MIGRATION_PLAN_NUMERIC_MONEY.md` | Reference | Money column migration + rollback (§4). |
 | [`docs/security/permission-matrix.md`](./docs/security/permission-matrix.md) | Current | Executable server permission/tenant rules and test mapping. |
 | [`docs/security/threat-model.md`](./docs/security/threat-model.md) | Current | Threat model for auth, invites, sync, sharing, and operations. |
-| [`docs/runbooks/`](./docs/runbooks/) | Current | Incident response, observability, backup/restore runbooks. |
+| [`docs/runbooks/`](./docs/runbooks/) | Current | Incident response, observability, backup/restore, load-testing runbooks. |
 | [`docs/adr/`](./docs/adr/) | Current | Architecture decision records (session revocation, tenant-scoped sync keys, conflict model). |
 | [`plans/production-readiness-template.md`](./plans/production-readiness-template.md) | Current | Production-readiness checklist for features and PRs. |
+| [`plans/load-test-baseline.md`](./plans/load-test-baseline.md) | Current (staging run pending) | First bottleneck, local limiter verification, harness baseline, and staging load-test plan. |
 | `docs/` | Reference | Design specs, R2 permission matrix, translation inventory, admin toolkit. |
 | `.github/workflows/ci.yml` | Reference | The exact CI gates. |
 | Everything else in the repo root (`AUDIT_*`, `*_SUMMARY.md`, `CREATE_PR_NOW.md`, `replit.md`, …) | Superseded | Historical snapshots from earlier sessions; do not trust for current behavior. |

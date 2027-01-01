@@ -1,0 +1,86 @@
+name: Uptime Check
+
+on:
+  schedule:
+    # Every 15 minutes. GitHub may delay scheduled runs under load; use an
+    # external monitor as the primary pager for SEV1 outages.
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime-check
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      UPTIME_URL: ${{ vars.UPTIME_URL || 'https://gebya-notebook-addis-api-server.vercel.app/api/readyz' }}
+    steps:
+      - name: Probe readiness endpoint
+        id: probe
+        run: |
+          set -u
+          if [ -z "${UPTIME_URL:-}" ]; then
+            echo "::notice::UPTIME_URL is not configured; skipping uptime probe"
+            echo "failed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Probing $UPTIME_URL"
+          failed=false
+          for attempt in 1 2 3; do
+            started=$(date +%s)
+            code=$(curl -sS -m 10 -o /tmp/uptime-body -w "%{http_code}" "$UPTIME_URL" 2>/tmp/uptime-err || true)
+            elapsed=$(( $(date +%s) - started ))
+            echo "attempt $attempt: HTTP ${code:-000} in ${elapsed}s"
+            if [ "$code" = "200" ]; then
+              cat /tmp/uptime-body
+              echo "failed=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            cat /tmp/uptime-body 2>/dev/null | head -c 500 || true
+            echo
+            [ -s /tmp/uptime-err ] && head -c 500 /tmp/uptime-err || true
+            sleep 10
+          done
+          {
+            echo "failed=true"
+            echo "body=$(head -c 300 /tmp/uptime-body 2>/dev/null | tr '\n' ' ')"
+          } >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Open or update uptime incident issue
+        if: steps.probe.outputs.failed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          BODY: ${{ steps.probe.outputs.body }}
+        run: |
+          set -euo pipefail
+          gh label create uptime --color "B60205" --description "Automated uptime check failure" 2>/dev/null || true
+          existing=$(gh issue list --state open --label uptime --limit 1 --json number --jq '.[0].number // empty')
+          body=$(printf 'Automated uptime probe failed for `%s` at %s.\n\nLast response: `%s`\n\nWorkflow run: %s/%s/actions/runs/%s\n\nSee `docs/runbooks/incident-response.md` and `docs/runbooks/observability.md`.' \
+            "$UPTIME_URL" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${BODY:-unavailable}" "${{ github.server_url }}" "${{ github.repository }}" "${{ github.run_id }}")
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "API uptime check failing: $UPTIME_URL" --label uptime --body "$body"
+          fi
+
+      - name: Close uptime incident issue after recovery
+        if: steps.probe.outputs.failed != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          existing=$(gh issue list --state open --label uptime --limit 1 --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "Recovered: uptime probe succeeded at $(date -u +%Y-%m-%dT%H:%M:%SZ) (run ${{ github.run_id }})."
+            gh issue close "$existing"
+          fi

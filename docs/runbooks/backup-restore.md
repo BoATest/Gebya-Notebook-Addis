@@ -4,8 +4,8 @@
 
 - Workflow: `.github/workflows/backup-supabase.yml`.
 - Secret: `SUPABASE_BACKUP_URL` (database connection string with permission to run `pg_dump`; never commit or print it).
-- Schedule: daily (see workflow cron) plus manual `workflow_dispatch`.
-- Format: plain SQL dump `gebya-backup.sql`, uploaded as a GitHub Actions artifact with 30-day retention.
+- Schedule: daily at 02:17 UTC (`17 2 * * *`) plus manual `workflow_dispatch`.
+- Format: plain SQL dump of the `public` schema (`gebya-backup.sql`), uploaded as a GitHub Actions artifact with 30-day retention. Supabase-managed schemas (`auth`, `storage`, `extensions`, etc.) are excluded because a stock Postgres container cannot recreate Supabase extensions; use provider PITR for those.
 - This artifact is a pilot safety net, not a full disaster-recovery plan. For production, also enable provider point-in-time recovery and store an encrypted copy outside GitHub artifacts.
 
 ## Restore drill procedure
@@ -24,7 +24,7 @@ Run this at least once before pilot onboarding and after any schema migration th
 6. Record the result below: date, workflow run URL, backup size, restore duration, sanity counts, who performed it, issues.
 7. Delete the ephemeral database and local dump.
 
-Automated verification: `.github/workflows/restore-drill.yml` (manual trigger) downloads the most recent backup artifact, restores it into a disposable PostgreSQL service container, and runs sanity checks. It does not touch production.
+Automated verification: `.github/workflows/restore-drill.yml` (manual trigger with input `backup_run_id`) downloads the `gebya-backup` artifact from that backup run, recreates an empty `public` schema in a disposable PostgreSQL 17 service container, restores the dump with `ON_ERROR_STOP=1`, and checks that `businesses`, `users`, `transactions`, and `business_members` are queryable and non-empty. It writes the counts to the run summary and never touches production.
 
 ## Drill record
 
