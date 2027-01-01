@@ -153,6 +153,7 @@ Production is two Vercel projects (frontend + API). Rollback steps for code, the
 | `MIGRATION_PLAN_NUMERIC_MONEY.md` | Reference | Money column migration + rollback (§4). |
 | [`docs/security/permission-matrix.md`](./docs/security/permission-matrix.md) | Current | Executable server permission/tenant rules and test mapping. |
 | [`docs/security/threat-model.md`](./docs/security/threat-model.md) | Current | Threat model for auth, invites, sync, sharing, and operations. |
+| [`docs/security/known-exposed-credentials.md`](./docs/security/known-exposed-credentials.md) | Action required | Historical public git objects exposed two env values; rotation checklist. |
 | [`docs/runbooks/`](./docs/runbooks/) | Current | Incident response, observability, backup/restore, load-testing runbooks. |
 | [`docs/adr/`](./docs/adr/) | Current | Architecture decision records (session revocation, tenant-scoped sync keys, conflict model). |
 | [`plans/production-readiness-template.md`](./plans/production-readiness-template.md) | Current | Production-readiness checklist for features and PRs. |
