@@ -11,6 +11,7 @@
 import { getSessionByChatId, getTelegramLinkSession } from "./telegramStore.js";
 import { getCustomerFrequency, isRemindersEnabled, setLastReminderSentAt } from "./reminderConfiguration.js";
 import { sendPushToOwner } from "./pushNotificationSender.js";
+import { buildReminderPayUrl, isReminderPayLinkEnabled } from "./reminderPayLink.js";
 import type { MessageUrgency } from "./reminderMessageBuilder.js";
 import type {
   EligibleCustomer,
@@ -294,6 +295,16 @@ export async function scheduleReminders(
       // Calculate days held
       const heldDays = daysSince(customer.customerCreatedAt);
 
+      // D2: optional signed /pay link (Telegram only; SMS fallback omits it).
+      const payUrl = isReminderPayLinkEnabled()
+        ? buildReminderPayUrl({
+            shopId,
+            customerId: customer.customerId,
+            amount: customer.balance,
+            language,
+          })
+        : null;
+
       // Queue the reminder with urgency info for tone-appropriate messaging
       const queuedReminder: QueuedReminder = {
         id: `${shopId}-${customer.customerId}-${Date.now()}-${crypto.randomUUID().slice(2, 10)}`,
@@ -312,6 +323,7 @@ export async function scheduleReminders(
         customerName: customer.customerName,
         shopName: shopName,
         phoneNumber: customer.phoneNumber,
+        payUrl: payUrl ?? undefined,
       };
 
       queueReminder(queuedReminder);

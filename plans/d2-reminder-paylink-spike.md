@@ -1,6 +1,13 @@
 # D2 — Spike: Put a pay / statement link in Telegram reminders
 
-Status: **spike, not scheduled.** Written to make the effort and risks concrete before anyone commits to it.
+Status: **Option 1 implemented (behind `REMINDER_PAY_LINK_ENABLED`).**
+
+Implementation notes (v1):
+- Token: `artifacts/api-server/src/services/reminderPayLink.ts` signs a stateless HMAC-SHA256 payload `{v,s,c,a,l,e}` (shop id, customer id, rounded balance, language, 30-day expiry) using `REMINDER_PAY_LINK_SECRET` (fallback `JWT_SECRET`). URL is `${APP_BASE_URL}/pay?t=<token>`.
+- Public lookup: `GET /api/pay?token=…` (`artifacts/api-server/src/routes/pay.ts`) verifies the token and returns shop name, amount, language, shop contact and payment channels read from the synced `settings` rows (unified `shop_payment_channels`, legacy keys fallback). No customer name/PII is returned or placed in the URL. Responses are `Cache-Control: no-store`; tokens are scrubbed from the address bar by PayPage.
+- Delivery: `buildReminderMessage` gained an optional trailing `payUrl`; with the flag off (or no secret) messages are byte-identical to before. Telegram reminders (scheduler, `/test`, `/remind`, admin resend) carry the link; SMS fallback intentionally omits it.
+- PayPage: `/pay?t=…` fetches the lookup endpoint, shows loading/invalid/expired states in English and Amharic, then renders the same channel cards.
+- Still open: optional telemetry ("reminder sent with link", "/pay opened") and the pilot cohort comparison; statement page (Option 2) remains unscheduled.
 
 ## Current state (verified in source)
 

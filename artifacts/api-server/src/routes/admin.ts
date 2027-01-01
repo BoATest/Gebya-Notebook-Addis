@@ -354,6 +354,7 @@ router.post("/shops/:businessId/resend-reminders", async (req, res) => {
   const failedCustomerIds = [...new Set(failedTxns.map((t) => t.customerId).filter((id): id is number => typeof id === "number"))];
 
   const { sendReminder } = await import("../services/reminderSender.js");
+  const { buildReminderPayUrl, isReminderPayLinkEnabled } = await import("../services/reminderPayLink.js");
   let sent = 0;
   let failed = 0;
   const details: any[] = [];
@@ -396,6 +397,9 @@ router.post("/shops/:businessId/resend-reminders", async (req, res) => {
       customerName: c.displayName || c.name || undefined,
       shopName: biz[0].name || undefined,
       phoneNumber: c.phoneNumber || undefined,
+      payUrl: isReminderPayLinkEnabled()
+        ? buildReminderPayUrl({ shopId: businessIdNum, customerId: cid, amount: balance, language: "en" }) ?? undefined
+        : undefined,
     };
 
     let result: any;

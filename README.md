@@ -65,6 +65,8 @@ Single source of truth. Copy the examples into `.env` files (never commit `.env`
 | `APP_BASE_URL` | Recommended | Public base URL used in invite links and outbound messages (default `https://gebya.app`). |
 | `CRON_SECRET` | Production yes | Vercel Cron sends `Authorization: Bearer $CRON_SECRET` to `/api/telegram/reminders/run`, `/api/notifications/cleanup`, `/api/admin/warmup`. Unset ⇒ cron calls are rejected (500/401). |
 | `REMINDER_CRON_SECRET` | Optional | Alternative shared secret for external reminder triggers via `x-reminder-cron-secret`. |
+| `REMINDER_PAY_LINK_ENABLED` | Optional flag | `true` appends a signed `/pay?t=…` link to Telegram reminders (SMS unchanged). Off restores the old reminder copy. |
+| `REMINDER_PAY_LINK_SECRET` | Optional | HMAC secret for reminder pay-link tokens. Falls back to `JWT_SECRET`; if neither exists no link is generated. |
 | `SYNC_MAINTENANCE` | Optional flag | Set to `1` to make `/api/sync/push` return `503` with `retry_after` (migration-window gate). |
 | `LONG_TOKEN_ENABLED` | Optional flag | `true` enables long-lived tokens governed by `JWT_TTL_OWNER_DAYS` (default 365) and `JWT_TTL_STAFF_DAYS` (default 30); otherwise tokens are 30d. `JWT_REFRESH_WINDOW_DAYS` controls silent refresh. |
 | `PREMIUM_REMINDERS_ENABLED` | Optional flag | `true` restricts cron reminders to paid plans. |
