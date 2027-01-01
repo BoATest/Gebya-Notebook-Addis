@@ -17,8 +17,8 @@ Goal: remove the blockers a CTO/consultant review found between the current prod
 | — | CI unblockers: malformed `pnpm-workspace.yaml` catalog, broken `pnpm-lock.yaml`, API typecheck error on numeric money, stale committed API bundle | blocker | **Done** |
 | P8 / D1 | No real paid path — "Upgrade" only sets `plan_tier` in IndexedDB, "No payment is taken" | business | **Decision needed** — see `monetization-decision.md` |
 | P9 | i18n fragmented (~1000 inline `lang === 'am' ? … : …` ternaries) | quality | **Plan written** — see `p9-i18n-consolidation.md` |
-| D2 | Telegram reminders carry no pay/statement link | growth | **Spike written** — see `d2-reminder-paylink-spike.md` |
-| D3 | First-run surface is very wide (~97 components, several parked/orphan files) | product | **Not started** — recommended next product slice (below) |
+| D2 | Telegram reminders carry no pay/statement link | growth | **Option 1 implemented** — signed `/pay?t=…` link behind `REMINDER_PAY_LINK_ENABLED`; see `d2-reminder-paylink-spike.md` |
+| D3 | First-run surface is very wide (~97 components, several parked/orphan files) | product | **Dead-file cleanup done** — 10 parked/unused files removed, orphan baseline shrunk to 3 required `.d.ts` files; first-run UI narrowing still a product decision |
 
 ## What changed (by area)
 
@@ -64,6 +64,6 @@ Not run here (need a browser download or a live database): Playwright design smo
 1. **Amharic native review** of `AuthRequiredPrompt.jsx` and `PasswordSettings.jsx` (and eventually the rest of the inline copy). Rewrites are grammatical and consistent, but they are still our translations.
 2. **D1 monetization decision** (plans/monetization-decision.md). Until a paid rail exists, the product is free and the "Upgrade" button is local-only.
 3. **D2 pay/statement link in reminders** — spike with estimated effort and the signed-token design.
-4. **D3 narrow the first-run surface.** Today mounts ~97 components; parked/dead files (`AskNotebookFAB`, `TopbarIdentity`, `BankDataSharing`, unused hooks, `ethiopianTime.js`, `reminderData.js`) are allow-listed in CI. A focused first-run (Today = sale/expense + credit summary + one "more" sheet) lowers bundle size and cognitive load; needs a product decision on what moves.
+4. **D3 narrow the first-run surface.** Parked/unused files were removed and the CI orphan baseline now holds only three required declaration files. The remaining product slice — a focused first-run (Today = sale/expense + credit summary + one "more" sheet) — still needs a product decision on what moves.
 5. **Backup snapshots** are per-user, not per-business; if cloud backup becomes a selling point, scope them to the business and document retention.
 6. **Pilot execution** — see `pilot-kit.md`.

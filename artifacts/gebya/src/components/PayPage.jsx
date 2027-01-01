@@ -15,6 +15,7 @@
 // Privacy promise · visible at the bottom · no data leaves their phone.
 
 import { useEffect, useMemo, useState } from 'react';
+import { mapPayTokenResponse } from '../utils/payPageLink.js';
 
 const SENSITIVE_KEYS = ['tb', 'cbe_p', 'cbe_a', 'aw_p', 'bk_n', 'bk_a', 'cbe', 'awash', 'phone', 'tg'];
 const SS_PREFIX = 'gebya_pay_';
@@ -52,7 +53,9 @@ function readParams() {
     cbe: decodeParam(u.get('cbe')) || readFromSession('cbe'),
     awash: decodeParam(u.get('awash')) || readFromSession('awash'),
     lang: (u.get('lang') === 'am') ? 'am' : 'en',
+    langExplicit: u.get('lang') === 'am' || u.get('lang') === 'en',
     enabled: u.get('enabled') || '',
+    token: decodeParam(u.get('t')),
   };
 
   // Store sensitive params in sessionStorage and clean URL
@@ -65,7 +68,8 @@ function readParams() {
     }
   }
 
-  if (hasSensitive) {
+  // Token links (?t=…) are scrubbed from the address bar too.
+  if (hasSensitive || params.token) {
     const clean = new URLSearchParams();
     if (params.to) clean.set('to', params.to);
     if (params.amount) clean.set('amount', params.amount);
@@ -169,7 +173,18 @@ const TEXT = {
 };
 
 function PayPage() {
-  const params = useMemo(() => readParams(), []);
+  const initialParams = useMemo(() => readParams(), []);
+  const [tokenData, setTokenData] = useState(null);
+  const [tokenError, setTokenError] = useState(null); // null | 'invalid' | 'network'
+  const [tokenLoading, setTokenLoading] = useState(Boolean(initialParams.token));
+  const params = useMemo(() => {
+    if (!tokenData) return initialParams;
+    return {
+      ...initialParams,
+      ...tokenData,
+      lang: initialParams.langExplicit ? initialParams.lang : tokenData.lang,
+    };
+  }, [initialParams, tokenData]);
   const [copied, setCopied] = useState(null); // null | 'phone' | 'tg' | etc.
   // T2 (Q1 + queue): "I paid" callback — confirm modal then opens
   // shop's Telegram or SMS with a pre-filled "I just paid" message.
@@ -182,6 +197,33 @@ function PayPage() {
   const enabledSet = useMemo(() => {
     return params.enabled ? new Set(params.enabled.split(',')) : null;
   }, [params.enabled]);
+
+  useEffect(() => {
+    if (!initialParams.token) return undefined;
+    let cancelled = false;
+    const base = (import.meta.env.VITE_SYNC_API_URL || import.meta.env.VITE_API_BASE || '/api').replace(/\/$/, '');
+    (async () => {
+      try {
+        const res = await fetch(`${base}/pay?token=${encodeURIComponent(initialParams.token)}`, { cache: 'no-store' });
+        if (!res.ok) {
+          if (!cancelled) setTokenError(res.status === 404 || res.status === 400 ? 'invalid' : 'network');
+          return;
+        }
+        const json = await res.json();
+        const mapped = mapPayTokenResponse(json);
+        if (!mapped) {
+          if (!cancelled) setTokenError('invalid');
+          return;
+        }
+        if (!cancelled) setTokenData(mapped);
+      } catch {
+        if (!cancelled) setTokenError('network');
+      } finally {
+        if (!cancelled) setTokenLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [initialParams.token]);
 
   useEffect(() => {
     // Set page title for browser tab
@@ -199,6 +241,35 @@ function PayPage() {
       setTimeout(() => setCopied(null), 1500);
     } catch {}
   };
+
+  // Token link states: loading and invalid/expired.
+  if (initialParams.token && tokenLoading) {
+    return (
+      <div style={pageStyle()}>
+        <div style={cardStyle()}>
+          <p style={{ fontSize: '1rem', color: 'var(--color-text)', textAlign: 'center' }}>
+            {params.lang === 'am' ? 'የክፍያ መረጃ በመጫን ላይ…' : 'Loading payment details…'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+  if (initialParams.token && tokenError) {
+    const msg = tokenError === 'invalid'
+      ? (params.lang === 'am'
+          ? 'ይህ የክፍያ አገናኝ ልክ ያልሆነ ወይም ጊዜው ያለፈበት ነው። እባክዎ ከሱቁ አዲስ አገናኝ ይጠይቁ።'
+          : 'This payment link is invalid or has expired. Please ask the shop for a new link.')
+      : (params.lang === 'am'
+          ? 'የክፍያ መረጃን መጫን አልተቻለም። እባክዎ እንደገና ይሞክሩ።'
+          : 'Could not load payment details. Please try again.');
+    return (
+      <div style={pageStyle()}>
+        <div style={cardStyle()}>
+          <p style={{ fontSize: '1rem', color: 'var(--color-text)', textAlign: 'center' }}>{msg}</p>
+        </div>
+      </div>
+    );
+  }
 
   // No-params fallback — show a friendly placeholder
   if (!params.to && !params.amount) {

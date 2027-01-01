@@ -29,6 +29,7 @@ import { runRemindersForShop, scanCriticalOverdue } from "../services/reminderSc
 import { queryHistory } from "../services/reminderSender.js";
 import { getSessionByChatId, getTelegramLinkSession } from "../services/telegramStore.js";
 import { buildReminderMessage } from "../services/reminderMessageBuilder.js";
+import { buildReminderPayUrl, isReminderPayLinkEnabled } from "../services/reminderPayLink.js";
 import { sendTelegramTextMessage } from "../services/telegramBotService.js";
 import { createHistoryEntry } from "../services/reminderHistory.js";
 import { sendPushToOwner } from "../services/pushNotificationSender.js";
@@ -502,12 +503,20 @@ router.post("/test/:customerId", verifyShopOwnership, requirePermission("can_add
       (Date.now() - (session.createdAt || Date.now())) / 86400000,
     );
 
+    const effectiveBalance = Number.isFinite(balance) ? balance : session.currentBalance;
+    const payUrl = isReminderPayLinkEnabled()
+      ? buildReminderPayUrl({ shopId, customerId, amount: effectiveBalance, language })
+      : null;
     const message = buildReminderMessage(
       language,
       session.customerName,
-      Number.isFinite(balance) ? balance : session.currentBalance,
+      effectiveBalance,
       dueDate,
       daysHeld,
+      undefined,
+      undefined,
+      undefined,
+      payUrl ?? undefined,
     );
 
     try {
@@ -608,7 +617,7 @@ router.post("/remind/:customerId", verifyShopOwnership, requirePermission("can_a
     const validDueDate = dueDate ? Number(dueDate) : null;
     const daysHeld = validDueDate ? Math.floor((Date.now() - validDueDate) / 86400000) : 0;
 
-    const message = buildReminderMessage(validLanguage, validName, validBalance, validDueDate, daysHeld);
+    const baseMessage = buildReminderMessage(validLanguage, validName, validBalance, validDueDate, daysHeld);
 
     // SMS-only fallback: if no chatId but phoneNumber provided, send via SMS
     if (!chatId && phoneNumber) {
@@ -626,7 +635,7 @@ router.post("/remind/:customerId", verifyShopOwnership, requirePermission("can_a
         return res.status(429).json({ error: "SMS quota exceeded for this shop" });
       }
 
-      const smsResult = await sendSms(phoneNumber, message, { shopId, customerId });
+      const smsResult = await sendSms(phoneNumber, baseMessage, { shopId, customerId });
       if (smsResult.success) {
         await incrementSmsCount(shopId);
         await createHistoryEntry({
@@ -652,6 +661,13 @@ router.post("/remind/:customerId", verifyShopOwnership, requirePermission("can_a
     if (!chatId) {
       return res.status(400).json({ error: "Customer has no Telegram chat linked", channel: "telegram" });
     }
+
+    const payUrl = isReminderPayLinkEnabled()
+      ? buildReminderPayUrl({ shopId, customerId, amount: validBalance, language: validLanguage })
+      : null;
+    const message = payUrl
+      ? buildReminderMessage(validLanguage, validName, validBalance, validDueDate, daysHeld, undefined, undefined, undefined, payUrl)
+      : baseMessage;
 
     const result = await sendTelegramTextMessage(chatId, message);
 

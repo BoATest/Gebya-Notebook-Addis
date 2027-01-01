@@ -15,6 +15,7 @@ import adminRouter from "./admin.js";
 import eventsRouter from "./events.js";
 import staffRouter from "./staff.js";
 import supportRouter from "./support.js";
+import payRouter from "./pay.js";
 
 const router: IRouter = Router();
 
@@ -35,5 +36,6 @@ router.use("/admin", adminRouter);
 router.use("/", eventsRouter);
 router.use("/", staffRouter);
 router.use("/support", supportRouter);
+router.use("/pay", payRouter);
 
 export default router;

@@ -161,15 +161,17 @@ export function buildReminderMessage(
   urgency?: MessageUrgency,
   daysUntilDue?: number,
   overdueDays?: number,
+  payUrl?: string,
 ): string {
   const validName = String(customerName || "Customer").slice(0, 50);
   const validBalance = Number.isFinite(balance) ? balance : 0;
   const formattedBalance = formatCurrency(validBalance, language);
 
+  const cleanPayUrl = typeof payUrl === "string" ? payUrl.trim() : "";
   if (language === "am") {
-    return buildAmharicMessage(validName, formattedBalance, dueDate, daysHeld, urgency, daysUntilDue, overdueDays);
+    return buildAmharicMessage(validName, formattedBalance, dueDate, daysHeld, urgency, daysUntilDue, overdueDays, cleanPayUrl);
   }
-  return buildEnglishMessage(validName, formattedBalance, dueDate, daysHeld, urgency, daysUntilDue, overdueDays);
+  return buildEnglishMessage(validName, formattedBalance, dueDate, daysHeld, urgency, daysUntilDue, overdueDays, cleanPayUrl);
 }
 
 function buildEnglishMessage(
@@ -180,6 +182,7 @@ function buildEnglishMessage(
   urgency?: MessageUrgency,
   daysUntilDue?: number,
   overdueDays?: number,
+  payUrl?: string,
 ): string {
   const lines: string[] = ["🏪 Gebya", "", `👤 ${validName}`, `💰 Balance due: ${formattedBalance}`];
 
@@ -219,6 +222,11 @@ function buildEnglishMessage(
     lines.push("Type /paid if you've sent payment.");
   }
 
+  if (payUrl) {
+    lines.push("");
+    lines.push(`💳 Pay now: ${payUrl}`);
+  }
+
   return lines.join("\n");
 }
 
@@ -230,6 +238,7 @@ function buildAmharicMessage(
   urgency?: MessageUrgency,
   daysUntilDue?: number,
   overdueDays?: number,
+  payUrl?: string,
 ): string {
   const lines: string[] = ["🏪 ጌባያ", "", `👤 ${validName}`, `💰 ቀሪ ሂሳብ: ${formattedBalance}`];
 
@@ -266,6 +275,11 @@ function buildAmharicMessage(
     lines.push("");
     lines.push("ክፍያ ከሚያስቀምጡ በኋላ /balance ይተይቡ።");
     lines.push("ወይም ክፍያ ከከፈሉ /paid ይተይቡ።");
+  }
+
+  if (payUrl) {
+    lines.push("");
+    lines.push(`💳 አሁን ይክፈሉ: ${payUrl}`);
   }
 
   return lines.join("\n");

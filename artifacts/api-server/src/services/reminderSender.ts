@@ -246,6 +246,7 @@ export async function sendReminder(
     reminder.urgency,
     reminder.daysUntilDue,
     reminder.overdueDays,
+    reminder.payUrl,
   );
 
   log("info", "Sending reminder", { customerId: reminder.customerId, shopId: reminder.shopId });
