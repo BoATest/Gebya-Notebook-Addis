@@ -9,6 +9,7 @@
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint:i18n": "node scripts/check-i18n-chars.mjs",
+    "i18n:progress": "node scripts/i18n-progress.mjs",
     "check:orphans": "node scripts/find-orphans.mjs",
     "test:permissions": "vitest run tests/permissions-store.spec.ts",
     "test:e2e": "playwright test",

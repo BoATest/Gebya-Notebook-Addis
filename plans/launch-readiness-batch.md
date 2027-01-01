@@ -16,7 +16,7 @@ Goal: remove the blockers a CTO/consultant review found between the current prod
 | P7 | No root README, no rollback runbook, no env-var reference; `replit.md` claimed "no backend" | P1 docs | **Done** — see repo root |
 | — | CI unblockers: malformed `pnpm-workspace.yaml` catalog, broken `pnpm-lock.yaml`, API typecheck error on numeric money, stale committed API bundle | blocker | **Done** |
 | P8 / D1 | No real paid path — "Upgrade" only sets `plan_tier` in IndexedDB, "No payment is taken" | business | **Decision needed** — see `monetization-decision.md` |
-| P9 | i18n fragmented (~1000 inline `lang === 'am' ? … : …` ternaries) | quality | **Plan written** — see `p9-i18n-consolidation.md` |
+| P9 | i18n fragmented (~1000 inline `lang === 'am' ? … : …` ternaries) | quality | **In progress** — first slice: `PartialPaymentSheet`, `TodayBusiness`, `SettingsGroupedPage` moved to `COPY` objects, `AuthGate` inline string moved to its dictionary, `i18n:progress` script added (996 occurrences remain); see `p9-i18n-consolidation.md` |
 | D2 | Telegram reminders carry no pay/statement link | growth | **Option 1 implemented** — signed `/pay?t=…` link behind `REMINDER_PAY_LINK_ENABLED`; see `d2-reminder-paylink-spike.md` |
 | D3 | First-run surface is very wide (~97 components, several parked/orphan files) | product | **Dead-file cleanup done** — 10 parked/unused files removed, orphan baseline shrunk to 3 required `.d.ts` files; first-run UI narrowing still a product decision |
 
