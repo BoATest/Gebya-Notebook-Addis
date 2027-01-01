@@ -263,6 +263,24 @@ export default function AppShell() {
   // staff surface (My Collection + Today), so the Staff tab is shown to them.
   const isStaffRole = !!storeRole && storeRole !== 'owner' && storeRole !== 'manager';
   const staffTabVisible = canManageTeam || isStaffRole;
+  // Owner-controlled "view reports" permission: enforce it on-device (hide the
+  // Report tab, bounce away if already open). Server /sync/pull already blocks
+  // the data, but local rows are on the device.
+  // Resolution order mirrors the permissions store: owner is always allowed;
+  // otherwise an explicitly loaded permissions object decides; before that
+  // loads, managers keep the tab but first-launch staff (no permissions yet)
+  // do not (STAFF_MINIMAL_SAFE has can_view_reports: false).
+  const canViewReports = useMemo(() => {
+    const role = storeRole || shopProfile?.role;
+    if (role === 'owner') return true;
+    if (storePermissions && typeof storePermissions.can_view_reports === 'boolean') {
+      return storePermissions.can_view_reports;
+    }
+    return role === 'manager';
+  }, [storeRole, storePermissions, shopProfile?.role]);
+  useEffect(() => {
+    if (!canViewReports && activeTab === 'history') setActiveTab('today');
+  }, [canViewReports, activeTab, setActiveTab]);
 
   const rememberLastSave = useCallback(async (snapshot) => {
     if (!snapshot) return;
@@ -1622,7 +1640,7 @@ export default function AppShell() {
     });
   };
 
-  const handleSaveCustomerTransaction = async (payload) => {
+  const handleSaveCustomerTransactionUnsafe = async (payload) => {
     // EDIT branch — payload carries editing_id
     if (payload?.editing_id) {
       const draftForEdit = normalizeCustomerTransactionDraft(payload);
@@ -1911,6 +1929,19 @@ export default function AppShell() {
     return true;
   };
 
+  // Guarded wrapper: any rejection from IndexedDB (quota, storage loss) or the
+  // edit path must surface as a toast and keep the sheet open with the user's
+  // data intact — never an unhandled rejection with a silent no-op.
+  const handleSaveCustomerTransaction = async (payload) => {
+    try {
+      return await handleSaveCustomerTransactionUnsafe(payload);
+    } catch (err) {
+      console.error('[Gebya] Customer transaction save failed:', err);
+      fireToast(t.saveFailed || 'Could not save. Please try again.', 3000);
+      return false;
+    }
+  };
+
   const handleTransferSave = async ({ sourceCustomerId, targetCustomerId, amount, sourceName, targetName }) => {
     const now = Date.now();
     const transferId = `transfer_${now}_${sourceCustomerId}_${targetCustomerId}`;
@@ -2172,6 +2203,7 @@ export default function AppShell() {
         creditMetrics={creditMetrics}
         unreadNotifCount={unreadNotifCount}
         showStaffTab={staffTabVisible}
+        canViewReports={canViewReports}
       />
 
       <div className="flex min-h-screen w-full flex-1 flex-col lg:min-h-0">
@@ -2311,7 +2343,7 @@ export default function AppShell() {
           </Suspense>
         )}
 
-        {activeTab === 'history' && (
+        {activeTab === 'history' && canViewReports && (
           <ErrorBoundary compact>
           <HistoryTab
             transactions={transactions}
@@ -2431,6 +2463,7 @@ export default function AppShell() {
         creditMetrics={creditMetrics}
         unreadNotifCount={unreadNotifCount}
         showStaffTab={staffTabVisible}
+        canViewReports={canViewReports}
       />
       </div>
 

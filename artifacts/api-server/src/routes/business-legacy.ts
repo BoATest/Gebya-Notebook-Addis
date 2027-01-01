@@ -361,6 +361,11 @@ router.post("/shops/:shop_id/staff", async (req: Request, res: Response) => {
 
   const allowedRoles = ["cashier", "viewer", "manager", "trusted_staff"];
   const role = requestedRole && allowedRoles.includes(requestedRole) ? requestedRole : "cashier";
+  // Role hierarchy: only an owner can add another manager.
+  if (member.role !== "owner" && role === "manager") {
+    res.status(403).json({ error: "Only the owner can add a manager." });
+    return;
+  }
 
   await requireDb().insert(businessMembers).values({
     businessId: shopId,
@@ -702,6 +707,21 @@ router.post("/staff/:staff_id/reactivate", async (req: Request, res: Response) =
   res.json({ reactivated: true });
 });
 
+// A device belongs to a shop once assigned — only that shop's owner may
+// approve/reject/revoke it. Before assignment (shop_id NULL) it belongs to
+// the user who registered it. Previously a NULL shop_id skipped the check
+// entirely, letting any signed-in user act on any unassigned device.
+async function isDeviceOwnerOrUnassignedOwner(
+  callerUserId: number,
+  device: { shopId: number | null; userId: number },
+): Promise<boolean> {
+  if (device.shopId != null) {
+    const member = await getBusinessForUser(callerUserId);
+    return !!member && member.businessId === device.shopId && member.role === "owner";
+  }
+  return device.userId === callerUserId;
+}
+
 // ---------------------------------------------------------------------------
 // POST /api/devices/:device_id/approve — owner approves device
 // ---------------------------------------------------------------------------
@@ -714,7 +734,7 @@ router.post("/devices/:device_id/approve", async (req: Request, res: Response) =
 
   const deviceId = req.params.device_id;
   const deviceRows = await requireDb()
-    .select({ id: devices.id, shopId: devices.shopId, status: devices.status })
+    .select({ id: devices.id, shopId: devices.shopId, userId: devices.userId, status: devices.status })
     .from(devices)
       .where(eq(devices.deviceId, String(deviceId)))
     .limit(1);
@@ -725,12 +745,9 @@ router.post("/devices/:device_id/approve", async (req: Request, res: Response) =
   }
 
   const device = deviceRows[0];
-  if (device.shopId) {
-    const member = await getBusinessForUser(userId);
-    if (!member || member.businessId !== device.shopId || member.role !== "owner") {
-      res.status(403).json({ error: "Owner only." });
-      return;
-    }
+  if (!(await isDeviceOwnerOrUnassignedOwner(userId, device))) {
+    res.status(403).json({ error: "Owner only." });
+    return;
   }
 
   await requireDb()
@@ -753,7 +770,7 @@ router.post("/devices/:device_id/reject", async (req: Request, res: Response) =>
 
   const deviceId = req.params.device_id;
   const deviceRows = await requireDb()
-    .select({ id: devices.id, shopId: devices.shopId })
+    .select({ id: devices.id, shopId: devices.shopId, userId: devices.userId })
     .from(devices)
       .where(eq(devices.deviceId, String(deviceId)))
     .limit(1);
@@ -764,12 +781,9 @@ router.post("/devices/:device_id/reject", async (req: Request, res: Response) =>
   }
 
   const device = deviceRows[0];
-  if (device.shopId) {
-    const member = await getBusinessForUser(userId);
-    if (!member || member.businessId !== device.shopId || member.role !== "owner") {
-      res.status(403).json({ error: "Owner only." });
-      return;
-    }
+  if (!(await isDeviceOwnerOrUnassignedOwner(userId, device))) {
+    res.status(403).json({ error: "Owner only." });
+    return;
   }
 
   await requireDb()
@@ -792,7 +806,7 @@ router.post("/devices/:device_id/revoke", async (req: Request, res: Response) =>
 
   const deviceId = req.params.device_id;
   const deviceRows = await requireDb()
-    .select({ id: devices.id, shopId: devices.shopId })
+    .select({ id: devices.id, shopId: devices.shopId, userId: devices.userId })
     .from(devices)
       .where(eq(devices.deviceId, String(deviceId)))
     .limit(1);
@@ -803,12 +817,9 @@ router.post("/devices/:device_id/revoke", async (req: Request, res: Response) =>
   }
 
   const device = deviceRows[0];
-  if (device.shopId) {
-    const member = await getBusinessForUser(userId);
-    if (!member || member.businessId !== device.shopId || member.role !== "owner") {
-      res.status(403).json({ error: "Owner only." });
-      return;
-    }
+  if (!(await isDeviceOwnerOrUnassignedOwner(userId, device))) {
+    res.status(403).json({ error: "Owner only." });
+    return;
   }
 
   await requireDb()

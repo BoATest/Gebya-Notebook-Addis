@@ -18,6 +18,7 @@ import { useLang } from '../context/LangContext';
 import { photoSizeBytes } from '../utils/photoCapture';
 import { buildPhotoFields, createPhotoProof, normalizePhotos, MAX_PROOF_PHOTOS } from '../utils/photoProof';
 import AddProviderButton from './AddProviderButton';
+import { fireToast } from './Toast';
 
 function handleNumericInput(e, setter) {
   let raw = e.target.value.replace(/,/g, '').replace(/[^\d.]/g, '');
@@ -283,6 +284,11 @@ function CustomerTransactionSheet({
         editing_id: editingTransaction?.id || null,
       });
       if (didSave) onDone?.();
+    } catch (err) {
+      // Never leave a failed credit/payment save silent: keep the sheet open
+      // with the entered data so the user can retry.
+      console.error('[Gebya] Customer transaction save failed:', err);
+      fireToast(t.saveFailed || 'Could not save. Please try again.', 3000);
     } finally {
       setSaving(false);
     }

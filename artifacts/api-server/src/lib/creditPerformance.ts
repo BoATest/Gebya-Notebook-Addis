@@ -35,7 +35,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 interface TxnLike {
   customerId: number | null;
   type: string;
-  amount: number;
+  // numeric-money columns are typed as string in the Drizzle schema; every
+  // read below funnels through Number(...) before arithmetic.
+  amount: number | string;
   dueDate?: number | null;
   createdAt: number;
 }

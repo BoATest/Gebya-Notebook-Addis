@@ -109,6 +109,7 @@ export const clearAllData = async (setCleared, setShowClearConfirm) => {
     db.transactions, db.customers, db.customer_transactions, db.catalog_entries,
     db.suppliers, db.supplier_transactions, db.staff_members, db.settings, db.analytics,
     db.suggestion_log, db.cross_shop_unmatched, db.credit_records, db.credit_payment_logs, db.daily_closings,
+    db.sync_outbox,
     async () => {
       await Promise.all([
         db.transactions.clear(), db.customers.clear(),
@@ -121,6 +122,10 @@ export const clearAllData = async (setCleared, setShowClearConfirm) => {
         db.credit_records?.clear?.() || Promise.resolve(),
         db.credit_payment_logs?.clear?.() || Promise.resolve(),
         db.daily_closings?.clear?.() || Promise.resolve(),
+        // Outbox entries reference rows that are about to be wiped/replaced.
+        // Leaving them queued lets the next sync push stale updates/deletes
+        // over the restored (or intentionally cleared) data.
+        db.sync_outbox.clear(),
       ]);
     }
   );
@@ -137,6 +142,7 @@ export const restoreFromJSON = async (data) => {
     db.transactions, db.customers, db.customer_transactions, db.catalog_entries,
     db.suppliers, db.supplier_transactions, db.staff_members, db.settings, db.analytics,
     db.suggestion_log, db.cross_shop_unmatched, db.credit_records, db.credit_payment_logs, db.daily_closings,
+    db.sync_outbox,
     async () => {
       // Preserve device/session-bound settings before wiping.
       const preserved = {};
@@ -155,6 +161,10 @@ export const restoreFromJSON = async (data) => {
         db.credit_records?.clear?.() || Promise.resolve(),
         db.credit_payment_logs?.clear?.() || Promise.resolve(),
         db.daily_closings?.clear?.() || Promise.resolve(),
+        // Outbox entries reference rows that are about to be wiped/replaced.
+        // Leaving them queued lets the next sync push stale updates/deletes
+        // over the restored (or intentionally cleared) data.
+        db.sync_outbox.clear(),
       ]);
       if (Object.keys(preserved).length) await db.settings.bulkPut(Object.values(preserved));
       if (Array.isArray(tables.customers))             await db.customers.bulkAdd(tables.customers);

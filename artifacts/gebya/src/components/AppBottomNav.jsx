@@ -1,5 +1,6 @@
 import { BookOpen, CreditCard, BarChart3, MoreHorizontal, Users } from 'lucide-react';
 import { useLang } from '../context/LangContext';
+import { getVisibleTabIds } from '../utils/navigationTabs';
 
 const TAB_LABELS = {
   today:    { en: 'Today',     am: 'የዛሬ' },
@@ -23,8 +24,10 @@ export default function AppBottomNav({
   creditMetrics,
   unreadNotifCount,
   showStaffTab = false,
+  canViewReports = true,
 }) {
   const { lang, t } = useLang();
+  const visibleTabs = getVisibleTabIds({ showStaffTab, canViewReports });
 
   return (
     <nav
@@ -36,7 +39,7 @@ export default function AppBottomNav({
       }}
     >
       <div className="flex px-1">
-        {['today', 'credit', 'history', ...(showStaffTab ? ['staff'] : []), 'settings'].map(tabId => {
+        {visibleTabs.map(tabId => {
           const Icon = TAB_ICONS[tabId];
           const isActive = activeTab === tabId;
           return (
