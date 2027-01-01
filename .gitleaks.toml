@@ -1,0 +1,13 @@
+# Gitleaks configuration. Extends the upstream default rules and allowlists a
+# single unit-test fixture that intentionally uses a fake JWT secret placeholder
+# (auth-boot.test.ts).
+title = "Gebya gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known non-secret test placeholder for JWT_SECRET boot tests"
+paths = [
+  '''^artifacts/api-server/src/tests/auth-boot\.test\.ts$''',
+]

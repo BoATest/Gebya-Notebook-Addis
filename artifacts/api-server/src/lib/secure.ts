@@ -32,9 +32,19 @@ export function scrubUrl(url: string): string {
     const qIndex = url.indexOf("?");
     const path = url.slice(0, qIndex);
     const query = url.slice(qIndex + 1);
-    const cleaned = query.replace(/([^?&=]+)=([^&]*)/g, (_m, k: string, v: string) =>
-      SENSITIVE_KEY_RE.test(k) ? `${k}=[redacted]` : `${k}=${v}`,
-    );
+    // Parse manually instead of with a backtracking regex: user-controlled
+    // URLs can be long, and a greedy `[^&]*` scan is quadratic on inputs with
+    // many separators but no `=`.
+    const cleaned = query
+      .split("&")
+      .map((part) => {
+        const eq = part.indexOf("=");
+        if (eq === -1) return part;
+        const key = part.slice(0, eq);
+        const value = part.slice(eq + 1);
+        return SENSITIVE_KEY_RE.test(key) ? `${key}=[redacted]` : `${key}=${value}`;
+      })
+      .join("&");
     return `${path}?${cleaned}`;
   } catch {
     return url;
