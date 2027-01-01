@@ -7,42 +7,40 @@
     "AM_OVERRIDES": 528
   },
   "dictionaryRecords": 558,
-  "inlineEntries": 1895,
-  "labelEntries": 95,
+  "inlineEntries": 1841,
+  "labelEntries": 99,
   "byStatus": {
-    "[NEVER-REVIEWED]": 1418,
-    "[VERIFIED]": 932,
-    "[DRAFT-REVIEWED-PENDING]": 175,
-    "[NEEDS-FIX]": 23
+    "[NEVER-REVIEWED]": 1409,
+    "[VERIFIED]": 906,
+    "[DRAFT-REVIEWED-PENDING]": 183
   },
   "byKind": {
-    "inline-ternary": 986,
-    "amharic-only": 448,
-    "locale-object": 145,
-    "data-row": 5,
+    "inline-ternary": 800,
+    "amharic-only": 583,
+    "locale-object": 147,
     "t-helper": 311,
-    "label-object": 95,
+    "label-object": 99,
     "dictionary-key": 558
   },
   "byScreen": {
     "Customers": 139,
-    "Other": 431,
+    "Other": 402,
     "Admin": 154,
     "Reports & story": 131,
     "App shell": 31,
-    "Auth & onboarding": 136,
+    "Auth & onboarding": 133,
     "Settlements": 89,
-    "Settings": 237,
+    "Settings": 236,
     "Settings — grouped draft": 66,
     "Staff": 241,
     "Suppliers": 64,
-    "Transactions — form": 81,
-    "Onboarding — labels": 38,
+    "Transactions — form": 58,
+    "Onboarding — labels": 46,
     "Settings — labels": 56,
     "Shared labels": 4,
     "Transactions — labels": 31,
-    "Utils & stores": 61,
+    "Utils & stores": 59,
     "Context dictionaries (global)": 558
   },
-  "needsFixCount": 23
+  "needsFixCount": 0
 }

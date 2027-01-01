@@ -1,5 +1,7 @@
 # R2 Label Draft — grouped Settings page (EN + Amharic)
 
+> Historical draft snapshot. The `መዲዛ`/`አስudya` gibberish in the inventory below has since been removed from live source (see `docs/NEW_AMHARIC_STRINGS.md` and the regenerated `docs/TRANSLATION-REVIEW-PACKET.md`); do not wire the broken strings.
+
 Draft for owner + Merkato user review (same review pass as
 NEW_AMHARIC_STRINGS.md). Amharic is composed from tokens already in the
 repo (`src/context/dictionaries.js`, existing UI strings) — marked ✅ when

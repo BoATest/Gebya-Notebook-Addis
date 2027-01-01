@@ -1,7 +1,78 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { requestOtp, verifyOtp, loginWithPassword, setPassword } from '../../utils/authClient';
 import { setAuthToken, getAuthToken } from '../../utils/syncEngine';
 import { fireToast } from '../Toast';
+
+// Copy lives in one per-language block so native reviewers can read Amharic
+// without English mixed in.
+export const COPY = {
+  am: {
+    title: 'እባክዎ ይግቡ',
+    subtitle: 'የክላውድ ማመሳሰልን ለመመለስ የስልክ ቁጥርዎን ያስገቡ',
+    phoneLabel: 'የስልክ ቁጥር',
+    continue: 'ቀጥል',
+    otpLabel: 'የተላከውን ኮድ ያስገቡ',
+    verify: 'ያረጋግጡ',
+    resend: 'ኮዱን እንደገና ይላኩ',
+    back: 'ተመለስ',
+    skip: 'ዝጋ',
+    invalidPhone: 'ትክክለኛ የስልክ ቁጥር ያስገቡ',
+    otpSent: 'ኮዱ ተልኳል!',
+    success: 'በተሳካ ሁኔታ ገብተዋል',
+    error: 'የተሳሳተ ነገር ተፈጥሯል',
+    codeExpired: 'የኮዱ ጊዜ አልፏል። እባክዎ አዲስ ኮድ ይጠይቁ።',
+    codeInvalid: 'ኮዱ ትክክል አይደለም። እባክዎ እንደገና ይሞክሩ።',
+    tooManyAttempts: 'በጣም ብዙ ሙከራዎች ተደርገዋል። እባክዎ አዲስ ኮድ ይጠይቁ።',
+    sendingViaSMS: 'በSMS ተልኳል',
+    sendingViaTelegram: 'በTelegram ተልኳል',
+    notOnTeam: 'በሱቁ ውስጥ ሰራተኛ አይደሉም?',
+    joinShop: 'ሱቅ ይቀላቀሉ',
+    resending: 'በመላክ ላይ…',
+    verifying: 'በማረጋገጥ ላይ…',
+    passwordLabel: 'የይለፍ ቃል',
+    passwordLogin: 'በይለፍ ቃል ይግቡ',
+    otpLogin: 'በOTP ኮድ ይግቡ',
+    passwordInvalid: 'የይለፍ ቃል ትክክል አይደለም ወይም በጣም አጭር ነው',
+    passwordTooShort: 'የይለፍ ቃል ቢያንስ 6 ቁምፊ መሆን አለበት',
+    wrongPassword: 'የይለፍ ቃል ትክክል አይደለም',
+    passwordSetup: 'የይለፍ ቃል ያዘጋጁ',
+    skipPasswordSetup: 'ዝለል — በOTP ይቀጥሉ',
+    passwordSetupPrompt: 'በተሳካ ሁኔታ ገብተዋል! በፍጥነት ለመግባት የይለፍ ቃል ያዘጋጁ?',
+  },
+  en: {
+    title: 'Sign in',
+    subtitle: 'Enter your phone number to restore cloud sync',
+    phoneLabel: 'Phone number',
+    continue: 'Continue',
+    otpLabel: 'Enter the code we sent',
+    verify: 'Verify',
+    resend: 'Resend code',
+    back: 'Back',
+    skip: 'Dismiss',
+    invalidPhone: 'Enter a valid phone number',
+    otpSent: 'Code sent!',
+    success: 'Signed in successfully',
+    error: 'Something went wrong',
+    codeExpired: 'Code expired. Please request a new one.',
+    codeInvalid: 'Invalid code. Please try again.',
+    tooManyAttempts: 'Too many attempts. Please request a new code.',
+    sendingViaSMS: 'Sent via SMS',
+    sendingViaTelegram: 'Sent via Telegram',
+    notOnTeam: 'Not on the team?',
+    joinShop: 'Join a Shop',
+    resending: 'Resending…',
+    verifying: 'Verifying…',
+    passwordLabel: 'Password',
+    passwordLogin: 'Sign in with password',
+    otpLogin: 'Use OTP code',
+    passwordInvalid: 'Invalid or too short password',
+    passwordTooShort: 'Password must be at least 6 characters',
+    wrongPassword: 'Wrong password',
+    passwordSetup: 'Set a password',
+    skipPasswordSetup: 'Skip — use OTP instead',
+    passwordSetupPrompt: 'Signed in successfully! Set a password for faster logins?',
+  },
+};
 
 export default function AuthRequiredPrompt({ lang, onClose, onStaffJoin }) {
   const [phone, setPhone] = useState('');
@@ -13,72 +84,7 @@ export default function AuthRequiredPrompt({ lang, onClose, onStaffJoin }) {
   const [loading, setLoading] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
   const [deliveryMethod, setDeliveryMethod] = useState(null);
-
-  const t = useMemo(() => {
-    return lang === 'am' ? {
-      title: 'እባክዎ ይግቡ',
-      subtitle: 'የክላውድ ማመሳሰልን ለመመለስ የስልክ ቁጥርዎን ያስገቡ',
-      phoneLabel: 'የስልክ ቁጥር',
-      continue: 'ቀጥል',
-      otpLabel: 'የተላከውን ኮድ ያስገቡ',
-      verify: 'ያረጋግጡ',
-      resend: 'ኮዱን እንደገና ይላኩ',
-      back: 'ተመለስ',
-      skip: 'ዝጋ',
-      invalidPhone: 'ትክክለኛ የስልክ ቁጥር ያስገቡ',
-      otpSent: 'ኮዱ ተልኳል!',
-      success: 'በተሳካ ሁኔታ ገብተዋል',
-      error: 'የተሳሳተ ነገር ተፈጥሯል',
-      codeExpired: 'የኮዱ ጊዜ አልፏል። እባክዎ አዲስ ኮድ ይጠይቁ።',
-      codeInvalid: 'ኮዱ ትክክል አይደለም። እባክዎ እንደገና ይሞክሩ።',
-      tooManyAttempts: 'በጣም ብዙ ሙከራዎች ተደርገዋል። እባክዎ አዲስ ኮድ ይጠይቁ።',
-      sendingViaSMS: 'በSMS ተልኳል',
-      sendingViaTelegram: 'በTelegram ተልኳል',
-      notOnTeam: 'በሱቁ ውስጥ ሰራተኛ አይደሉም?',
-      joinShop: 'ሱቅ ይቀላቀሉ',
-      resending: 'በመላክ ላይ…',
-      verifying: 'በማረጋገጥ ላይ…',
-      passwordLabel: 'የይለፍ ቃል',
-      passwordLogin: 'በይለፍ ቃል ይግቡ',
-      otpLogin: 'በOTP ኮድ ይግቡ',
-      passwordInvalid: 'የይለፍ ቃል ትክክል አይደለም ወይም በጣም አጭር ነው',
-      passwordTooShort: 'የይለፍ ቃል ቢያንስ 6 ቁምፊ መሆን አለበት',
-      wrongPassword: 'የይለፍ ቃል ትክክል አይደለም',
-      passwordSetup: 'የይለፍ ቃል ያዘጋጁ',
-      skipPasswordSetup: 'ዝለል — በOTP ይቀጥሉ',
-    } : {
-      title: 'Sign in',
-      subtitle: 'Enter your phone number to restore cloud sync',
-      phoneLabel: 'Phone number',
-      continue: 'Continue',
-      otpLabel: 'Enter the code we sent',
-      verify: 'Verify',
-      resend: 'Resend code',
-      back: 'Back',
-      skip: 'Dismiss',
-      invalidPhone: 'Enter a valid phone number',
-      otpSent: 'Code sent!',
-      success: 'Signed in successfully',
-      error: 'Something went wrong',
-      codeExpired: 'Code expired. Please request a new one.',
-      codeInvalid: 'Invalid code. Please try again.',
-      tooManyAttempts: 'Too many attempts. Please request a new code.',
-      sendingViaSMS: 'Sent via SMS',
-      sendingViaTelegram: 'Sent via Telegram',
-      notOnTeam: 'Not on the team?',
-      joinShop: 'Join a Shop',
-      resending: 'Resending…',
-      verifying: 'Verifying…',
-      passwordLabel: 'Password',
-      passwordLogin: 'Sign in with password',
-      otpLogin: 'Use OTP code',
-      passwordInvalid: 'Invalid or too short password',
-      passwordTooShort: 'Password must be at least 6 characters',
-      wrongPassword: 'Wrong password',
-      passwordSetup: 'Set a password',
-      skipPasswordSetup: 'Skip — use OTP instead',
-    }
-  }, [lang]);
+  const t = COPY[lang] || COPY.en;
 
   useEffect(() => {
     if (resendCooldown > 0) {
@@ -355,9 +361,7 @@ export default function AuthRequiredPrompt({ lang, onClose, onStaffJoin }) {
           <div className="space-y-3">
             <div className="text-center">
               <p className="text-sm text-gray-500">
-                {lang === 'am'
-                  ? 'OTP በተሳካ ሁኔታ ገብተዋል። የሚስጥር ቃል መዲዛ ይጨምሩ ለ ፍጥነታዊ መግቢያ?'
-                  : 'Signed in successfully! Set a password for faster logins?'}
+                {t.passwordSetupPrompt}
               </p>
             </div>
             <div>

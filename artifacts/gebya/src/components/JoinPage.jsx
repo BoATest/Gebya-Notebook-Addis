@@ -13,7 +13,7 @@ const JOIN_TOKEN = (() => {
   return match ? match[1] : null;
 })();
 
-const t = {
+export const COPY = {
   en: {
     joinTitle: (name) => `Join ${name}?`,
     joinSubtitle: 'You are invited to manage this shop on Gebya.',
@@ -36,10 +36,14 @@ const t = {
     differentBusiness: 'You already belong to a different business.',
     notFound: 'Invite not found.',
     redirecting: 'Redirecting...',
+    sorry: 'Sorry',
+    goToGebya: 'Go to Gebya',
+    cashier: 'Cashier',
+    viewer: 'Viewer',
   },
   am: {
     joinTitle: (name) => `${name} ይቀላቀሉ?`,
-    joinSubtitle: 'በጌባያ ይህን ሱቅ ለማስተዳደር ተጋብዘዋል።',
+    joinSubtitle: 'በገበያ ይህን ሱቅ ለማስተዳደር ተጋብዘዋል።',
     phoneLabel: 'ስልክ ቁጥር',
     phonePlaceholder: '9XX XXX XXX',
     continue: 'ቀጥል',
@@ -59,6 +63,10 @@ const t = {
     differentBusiness: 'አስቀድሞ ለሌላ ቢዝነስ ተመዝግበዋል።',
     notFound: 'ጥሪ አልተገኘም።',
     redirecting: 'እየዞሩ ነው...',
+    sorry: 'ይቅርታ',
+    goToGebya: 'ወደ ገበያ ይሂዱ',
+    cashier: 'ካሸር',
+    viewer: 'ተመልካች',
   },
 };
 
@@ -96,7 +104,7 @@ async function tryJoin(token, authToken = null) {
 
 export default function JoinPage() {
   const lang = typeof navigator !== 'undefined' && navigator.language?.startsWith('am') ? 'am' : 'en';
-  const tx = t[lang];
+  const tx = COPY[lang] || COPY.en;
 
   const [status, setStatus] = useState('checking'); // checking | login | joined | error
   const [businessName, setBusinessName] = useState('');
@@ -250,11 +258,11 @@ export default function JoinPage() {
             <AlertCircle className="w-8 h-8 text-red-700" />
           </div>
           <h2 className="text-xl font-bold text-gray-900 mb-2">
-            {lang === 'am' ? 'ይቅርታ' : 'Sorry'}
+            {tx.sorry}
           </h2>
           <p className="text-sm text-gray-500 mb-4">{error}</p>
           <a href="/" className="inline-block px-6 py-2.5 rounded-xl text-sm font-bold text-white" style={{ background: 'var(--color-primary)' }}>
-            {lang === 'am' ? 'ወደ ጌባያ ይሂዱ' : 'Go to Gebya'}
+            {tx.goToGebya}
           </a>
         </div>
       </div>
@@ -273,7 +281,7 @@ export default function JoinPage() {
           <p className="text-sm text-gray-500 mt-1">{tx.joinSubtitle}</p>
           {role && (
             <span className="inline-block mt-2 text-xs font-bold px-3 py-1 rounded-full" style={{ background: 'var(--color-warning-bg)', color: 'var(--color-warning)' }}>
-              {role === 'cashier' ? (lang === 'am' ? 'ካሸር' : 'Cashier') : (lang === 'am' ? 'ተመልካች' : 'Viewer')}
+              {role === 'cashier' ? tx.cashier : tx.viewer}
             </span>
           )}
         </div>

@@ -1,6 +1,11 @@
 # P9 — i18n Consolidation Plan
 
-Status: **in progress.** First M1/M2 slice converted three screens to co-located `COPY` objects (PartialPaymentSheet, TodayBusiness, SettingsGroupedPage) and fixed the one remaining inline string in AuthGate. Added `pnpm --filter @workspace/gebya run i18n:progress` (informational) — inline `lang === 'am'` occurrences are now 996 across 93 files (down from 1,058 before this slice).
+Status: **in progress.** Inline `lang === 'am'` occurrences are now **909 across 90 files** (down from 1,058 before the first slice and 996 after it).
+
+## Progress log
+
+- **M1/M2 first slice:** `PartialPaymentSheet`, `TodayBusiness`, `SettingsGroupedPage` moved to co-located `COPY` objects; `AuthGate` inline string moved to its dictionary; added `i18n:progress`.
+- **M1 auth/join + transaction form slice:** `TransactionForm` (81 ternaries) moved to an exported `COPY` object with dynamic helpers; `AuthRequiredPrompt` now exports `COPY` and its garbled post-OTP prompt was rewritten; `JoinPage` exports `COPY` with its four inline strings and brand/cashier/viewer labels; `AuthGate` brand spelling corrected. Removed the last `መዲዛ`/`አስudya` live strings and corrected `ጌባያ` → `ገበያ` on the join/sign-in path. Replaced the final objectively broken Amharic string (`ቀሪ ቀሪ` in `TransactionDetailSheet`) with the reviewed dictionary phrase. Regenerated `docs/TRANSLATION-REVIEW-PACKET.md` (2,498 entries: 1,409 never reviewed, 906 verified, 183 draft-reviewed, **0 needs-fix**).
 
 ## Problem
 
@@ -24,9 +29,9 @@ Existing reference material: `docs/AMHARIC_TRANSLATION_INVENTORY.md`, `docs/TRAN
 
 | Milestone | Scope | Done when |
 | --- | --- | --- |
-| M0 | This batch: `AuthRequiredPrompt`, `PasswordSettings` rewritten; `plans/` docs. | Merged + native sign-off on those two screens. |
-| M1 | Convert the 5 highest-traffic screens to `COPY` objects (auth/join, sale sheet, expense sheet, credit payment, settings root). | No inline `lang === 'am'` in those files; reviewer approved. Partial: credit payment (`PartialPaymentSheet`) and settings root (`SettingsGroupedPage`) done; `TodayBusiness` done; `AuthGate` inline string moved into its existing dictionary; sale/expense sheets and native review remain. |
-| M2 | Convert remaining `components/settings/*` and `components/shell/*`; add `scripts/i18n-progress.mjs` reporting remaining count. | Progress number tracked per PR; lint green. `scripts/i18n-progress.mjs` added (`i18n:progress`, `--json`, `--all`); `SettingsGroupedPage` converted, other settings panels pending. |
+| M0 | This batch: `AuthRequiredPrompt`, `PasswordSettings` rewritten; `plans/` docs. | Merged + native sign-off on those two screens. Source is clean of `መዲዛ`/`አስudya`; sign-off still pending. |
+| M1 | Convert the 5 highest-traffic screens to `COPY` objects (auth/join, sale sheet, expense sheet, credit payment, settings root). | No inline `lang === 'am'` in those files; reviewer approved. Partial: credit payment (`PartialPaymentSheet`), settings root (`SettingsGroupedPage`), `TodayBusiness`, `TransactionForm`, `AuthRequiredPrompt`, and `JoinPage` done; `AuthGate` inline string moved into its existing dictionary; sale/expense sheets and native review remain. |
+| M2 | Convert remaining `components/settings/*` and `components/shell/*`; add `scripts/i18n-progress.mjs` reporting remaining count. | Progress number tracked per PR; lint green. `scripts/i18n-progress.mjs` added (`i18n:progress`, `--json`, `--all`); `SettingsGroupedPage` converted; `AuthRequiredPrompt`/`JoinPage` converted; other settings panels pending. |
 | M3 | Converge on `src/labels/` + `dictionaries.js` only; remove leftover duplicate strings. | Remaining inline ternaries are only non-user-facing/dev logs. |
 
 ## Notes / constraints
@@ -34,7 +39,7 @@ Existing reference material: `docs/AMHARIC_TRANSLATION_INVENTORY.md`, `docs/TRAN
 - Do not change wording for English unless it was wrong; keep the diff to moving strings for untouched copy.
 - Preserve interpolation shapes (`${count}`, template literals) — Amharic word order often needs a template function rather than simple concatenation; prefer functions `(n) => \`… ${n} …\`` where numbers are involved.
 - Keep Amharic numerals in Latin digits unless the existing screen already uses a specific format; stay consistent with `labels-*` tests.
-- The two screens fixed in this batch were rewritten by a non-native reviewer; keep them on the M0 sign-off list before treating them as final.
+- The screens fixed in these batches were rewritten by a non-native reviewer; keep `AuthRequiredPrompt`, `PasswordSettings`, `JoinPage`, `TodayBusiness`, `PartialPaymentSheet`, `SettingsGroupedPage`, and `TransactionForm` on the native sign-off list before treating them as final.
 
 ## Out of scope
 

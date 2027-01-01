@@ -12,46 +12,44 @@
 
 ## 1. Summary
 
-Total catalogued entries: **2548**
+Total catalogued entries: **2498**
 
 | Review status | Entries | Meaning |
 | --- | --- | --- |
-| `[NEVER-REVIEWED]` | 1418 | Live in the UI with no dictionary backing and no documented review record. |
-| `[VERIFIED]` | 932 | Amharic matches a reviewed context-dictionary value verbatim. |
-| `[DRAFT-REVIEWED-PENDING]` | 175 | Composed during R1/R2 and already on a shortlist in `NEW_AMHARIC_STRINGS.md` / `R2-LABELS-DRAFT.md`. |
-| `[NEEDS-FIX]` | 23 | Objectively broken bytes. Re-derive the Amharic from the English anchor — **do not guess a reading**. |
+| `[NEVER-REVIEWED]` | 1409 | Live in the UI with no dictionary backing and no documented review record. |
+| `[VERIFIED]` | 906 | Amharic matches a reviewed context-dictionary value verbatim. |
+| `[DRAFT-REVIEWED-PENDING]` | 183 | Composed during R1/R2 and already on a shortlist in `NEW_AMHARIC_STRINGS.md` / `R2-LABELS-DRAFT.md`. |
 
 ### By source shape
 
 | Shape | Entries |
 | --- | --- |
-| `inline-ternary` | 986 |
+| `inline-ternary` | 800 |
+| `amharic-only` | 583 |
 | `dictionary-key` | 558 |
-| `amharic-only` | 448 |
 | `t-helper` | 311 |
-| `locale-object` | 145 |
-| `label-object` | 95 |
-| `data-row` | 5 |
+| `locale-object` | 147 |
+| `label-object` | 99 |
 
 ### By screen
 
 | Screen | Entries |
 | --- | --- |
 | Context dictionaries (global) | 558 |
-| Other | 431 |
+| Other | 402 |
 | Staff | 241 |
-| Settings | 237 |
+| Settings | 236 |
 | Admin | 154 |
 | Customers | 139 |
-| Auth & onboarding | 136 |
+| Auth & onboarding | 133 |
 | Reports & story | 131 |
 | Settlements | 89 |
-| Transactions — form | 81 |
 | Settings — grouped draft | 66 |
 | Suppliers | 64 |
-| Utils & stores | 61 |
+| Utils & stores | 59 |
+| Transactions — form | 58 |
 | Settings — labels | 56 |
-| Onboarding — labels | 38 |
+| Onboarding — labels | 46 |
 | App shell | 31 |
 | Transactions — labels | 31 |
 | Shared labels | 4 |
@@ -249,43 +247,7 @@ These strings are live in the shipped UI and are **not valid Amharic**. Each row
 
 > Owner instruction on record: *do NOT guess readings.* The intent is unrecoverable without a reviewer.
 
-### `src/components/TransactionDetailSheet.jsx` — 1 occurrence
-
-| Anchor | Current Amharic (broken) | English anchor | Defect |
-| --- | --- | --- | --- |
-| `src/components/TransactionDetailSheet.jsx:217` | ቀሪ ቀሪ | — | «ቀሪ» repeated — The same word repeats back-to-back — byte corruption. |
-
-### `src/components/settings/PasswordSettings.jsx` — 14 occurrences
-
-| Anchor | Current Amharic (broken) | English anchor | Defect |
-| --- | --- | --- | --- |
-| `src/components/settings/PasswordSettings.jsx:16` | የሚስጥር ቃል መዲዛ መስከቨሪ ነው 6 በላይ ከአይነት | Password must be at least 6 characters | መዲዛ — Not an Amharic word. Appears in the password surface. |
-| `src/components/settings/PasswordSettings.jsx:31` | የሚስጥር ቃል መዲዛ በተሳካ ሁኔታ ተለዋዋጭ ይሆናል | Password saved successfully | መዲዛ — Not an Amharic word. Appears in the password surface. |
-| `src/components/settings/PasswordSettings.jsx:37` | የሚስጥር ቃል መዲዛ አልተሳካም | Failed to save password | መዲዛ — Not an Amharic word. Appears in the password surface. |
-| `src/components/settings/PasswordSettings.jsx:44` | እንደገና OTP መረጃ ለማጠቃቀል ይሁኑ፣ የሚስጥር ቃል መዲዛ ነው ለማስወገድ? | You will use OTP again. Remove password? | መዲዛ — Not an Amharic word. Appears in the password surface. |
-| `src/components/settings/PasswordSettings.jsx:57` | የሚስጥር ቃል መዲዛ በተሳካ ሁኔታ ተለዋዋጭ ይሆናል | Password removed successfully | መዲዛ — Not an Amharic word. Appears in the password surface. |
-| `src/components/settings/PasswordSettings.jsx:62` | የሚስጥር ቃል መዲዛ አልተለወደደም | Failed to remove password | መዲዛ — Not an Amharic word. Appears in the password surface. |
-| `src/components/settings/PasswordSettings.jsx:75` | የሚስጥር ቃል መዲዛ | PASSWORD LOGIN | መዲዛ — Not an Amharic word. Appears in the password surface. |
-| `src/components/settings/PasswordSettings.jsx:81` | የሚስጥር ቃል መዲዛ ይጨምሩ ለ ፍጥነታዊ መግቢያ በማለድም OTP ይጠቀሙ | — | መዲዛ — Not an Amharic word. Appears in the password surface. |
-| `src/components/settings/PasswordSettings.jsx:91` | የሚስጥር ቃል መዲዛ አስudya | Remove Password | መዲዛ — Not an Amharic word. Appears in the password surface. |
-| `src/components/settings/PasswordSettings.jsx:93` | የሚስጥር ቃል መዲዛ አስudya | Remove Password | መዲዛ — Not an Amharic word. Appears in the password surface. |
-| `src/components/settings/PasswordSettings.jsx:100` | የሚስጥር ቃል መዲዛ | New Password | መዲዛ — Not an Amharic word. Appears in the password surface. |
-| `src/components/settings/PasswordSettings.jsx:110` | የሚስጥር ቃል መዲዛ | New Password | መዲዛ — Not an Amharic word. Appears in the password surface. |
-| `src/components/settings/PasswordSettings.jsx:130` | የሚስጥር ቃል መዲዛ ያስገቡ | Set Password | መዲዛ — Not an Amharic word. Appears in the password surface. |
-| `src/components/settings/PasswordSettings.jsx:134` | የሚስጥር ቃል መዲዛ ያስገቡ | Set Password | መዲዛ — Not an Amharic word. Appears in the password surface. |
-
-### `src/components/shell/AuthRequiredPrompt.jsx` — 8 occurrences
-
-| Anchor | Current Amharic (broken) | English anchor | Defect |
-| --- | --- | --- | --- |
-| `src/components/shell/AuthRequiredPrompt.jsx:34` | በቀየሩ ከፍተኛ ሙያዊ ሙያዊ ሙያዊ | — | «ሙያዊ» repeated — The same word repeats back-to-back — byte corruption. |
-| `src/components/shell/AuthRequiredPrompt.jsx:41` | የሚስጥር ቃል መዲወ | — | መዲወ — Not an Amharic word. Appears in the login prompt. |
-| `src/components/shell/AuthRequiredPrompt.jsx:42` | ከይምት ቃል መዲዛ ይግቡ | — | መዲዛ — Not an Amharic word. Appears in the password surface. |
-| `src/components/shell/AuthRequiredPrompt.jsx:44` | ትክክለኛ ወይም ችግኛ ይምት ቃል መዲዛ | — | መዲዛ — Not an Amharic word. Appears in the password surface. |
-| `src/components/shell/AuthRequiredPrompt.jsx:45` | የሚስጥር ቃል መዲዛ ቢሆን 6 በላይ ከአይነት ነው | — | መዲዛ — Not an Amharic word. Appears in the password surface. |
-| `src/components/shell/AuthRequiredPrompt.jsx:46` | ትክክለኛ ይምት ቃል መዲዛ | — | መዲዛ — Not an Amharic word. Appears in the password surface. |
-| `src/components/shell/AuthRequiredPrompt.jsx:47` | የሚስጥር ቃል መዲዛ ያስገብ | — | መዲዛ — Not an Amharic word. Appears in the password surface. |
-| `src/components/shell/AuthRequiredPrompt.jsx:359` | OTP በተሳካ ሁኔታ ገብተዋል። የሚስጥር ቃል መዲዛ ይጨምሩ ለ ፍጥነታዊ መግቢያ? | — | መዲዛ — Not an Amharic word. Appears in the password surface. |
+_No broken Amharic found._
 
 ## 4. Label modules (`src/labels/*`, `groupedLabels.js`)
 
@@ -294,7 +256,7 @@ These modules are the extraction programme's controlled surface. `src/labels/*` 
 | Module | Entries | Status |
 | --- | --- | --- |
 | `src/components/settings/groupedLabels.js` | 33 | [DRAFT-REVIEWED-PENDING] |
-| `src/labels/onboarding.js` | 18 | [DRAFT-REVIEWED-PENDING] |
+| `src/labels/onboarding.js` | 22 | [DRAFT-REVIEWED-PENDING] |
 | `src/labels/settings.js` | 28 | [DRAFT-REVIEWED-PENDING] |
 | `src/labels/shared.js` | 1 | [DRAFT-REVIEWED-PENDING] |
 | `src/labels/transactions.js` | 15 | [DRAFT-REVIEWED-PENDING] |
@@ -354,6 +316,10 @@ These modules are the extraction programme's controlled surface. `src/labels/*` 
 | `src/labels/onboarding.js:40` | [DRAFT-REVIEWED-PENDING] | Saving... | በማስቀመጥ ላይ... | saving: { en: 'Saving...', am: 'በማስቀመጥ ላይ...' }, |
 | `src/labels/onboarding.js:41` | [DRAFT-REVIEWED-PENDING] | Start | ጀምር | startCta: { en: 'Start', am: 'ጀምር' }, |
 | `src/labels/onboarding.js:43` | [DRAFT-REVIEWED-PENDING] | Saved on this phone — connect to internet to enable sync | በዚህ ስልክ ብቻ ተቀምጧል — ኢንተርኔት ሲገኝ ማገናኘት ይችላሉ | en: 'Saved on this phone — connect to internet to enable sync', |
+| `src/labels/onboarding.js:56` | [DRAFT-REVIEWED-PENDING] | This phone number is already registered | ይህ ስልክ ቁጥር ቀድሞ ተመዝግቧል | en: 'This phone number is already registered', |
+| `src/labels/onboarding.js:60` | [DRAFT-REVIEWED-PENDING] | Another Gebya notebook already uses this number, so this one was not created. Continue without the number, or enter a different one. | ይህ ቁጥር በሌላ ማስታወሻ ጥቅም ላይ ስለሚውል ይህ አልተፈጠረም። ያለ ቁጥር ይቀጥሉ፣ ወይም ሌላ ቁጥር ያስገቡ። | en: 'Another Gebya notebook already uses this number, so this one was not created. Continue without the number, or enter a different one.', |
+| `src/labels/onboarding.js:63` | [DRAFT-REVIEWED-PENDING] | Continue without number | ያለ ቁጥር ቀጥሉ | phoneConflictContinue: { en: 'Continue without number', am: 'ያለ ቁጥር ቀጥሉ' }, |
+| `src/labels/onboarding.js:64` | [DRAFT-REVIEWED-PENDING] | Change number | ቁጥር ይቀይሩ | phoneConflictChange: { en: 'Change number', am: 'ቁጥር ይቀይሩ' }, |
 | `src/labels/settings.js:9` | [DRAFT-REVIEWED-PENDING] | Set shop name | የሱቅ ስም ያስገቡ | setName: { en: 'Set shop name', am: 'የሱቅ ስም ያስገቡ' }, |
 | `src/labels/settings.js:10` | [DRAFT-REVIEWED-PENDING] | Add shop phone number | የስልክ ቁጥር ያስገቡ | setPhone: { en: 'Add shop phone number', am: 'የስልክ ቁጥር ያስገቡ' }, |
 | `src/labels/settings.js:11` | [DRAFT-REVIEWED-PENDING] | Set up a payment channel | የክፍያ መንገድ ያዋቅሩ | setUpChannel: { en: 'Set up a payment channel', am: 'የክፍያ መንገድ ያዋቅሩ' }, |
@@ -405,11 +371,11 @@ Every Amharic string rendered directly from a component, store or util — not f
 
 | Shape | Entries | Note |
 | --- | --- | --- |
-| `inline-ternary` | 986 | `lang === 'am' ? '…' : '…'` — both halves live at the call site. |
+| `inline-ternary` | 800 | `lang === 'am' ? '…' : '…'` — both halves live at the call site. |
 | `t-helper` | 311 | `t('EN', 'AM')` — the newer local helper; same problem, different syntax. |
-| `locale-object` | 145 | `{ en, am }` object literal at the call site. |
-| `data-row` | 5 | Static data rows such as the bank list. |
-| `amharic-only` | 448 | **No English sibling on the line** — Amharic-only literal, or a template/interpolated string. |
+| `locale-object` | 147 | `{ en, am }` object literal at the call site. |
+| `data-row` | 0 | Static data rows such as the bank list. |
+| `amharic-only` | 583 | **No English sibling on the line** — Amharic-only literal, or a template/interpolated string. |
 
 ### 5.1 Amharic-only strings (no English anchor on the line)
 
@@ -429,32 +395,31 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/components/AppHeader.jsx:64` | [NEVER-REVIEWED] | App shell | እየመዘገቡ ያሉት | {T('Recording as', 'እየመዘገቡ ያሉት')} {currentActorLabel \|\| 'Owner'} |
 | `src/components/AppHeader.jsx:81` | [NEVER-REVIEWED] | App shell | ተጠቃሚ ቀይር | {T('Switch actor', 'ተጠቃሚ ቀይር')} |
 | `src/components/AppHeader.jsx:93` | [NEVER-REVIEWED] | App shell | ባለቤት | <div className="text-[11px] text-gray-500">{T('Owner', 'ባለቤት')}</div> |
-| `src/components/AppShell.jsx:893` | [NEVER-REVIEWED] | Other | የዚህ ወር ${entitlements.max_transactions_per_month} ግብይቶች ተደርሰዋል። Plus ለማግኘት ቅንብሮች → ገንዘብ ይመልከቱ። | ? `የዚህ ወር ${entitlements.max_transactions_per_month} ግብይቶች ተደርሰዋል። Plus ለማግኘት ቅንብሮች → ገንዘብ ይመልከቱ።` |
-| `src/components/AppShell.jsx:2117` | [NEVER-REVIEWED] | Other | —— Gebya ገበያ | '—— Gebya ገበያ', |
-| `src/components/AuthGate.jsx:58` | [NEVER-REVIEWED] | Auth & onboarding | ወደ ጌባያ ይግቡ | title: 'ወደ ጌባያ ይግቡ', |
-| `src/components/AuthGate.jsx:59` | [NEVER-REVIEWED] | Auth & onboarding | መረጃዎን በሁሉም መሳሪያዎች ላይ ለማቀነስ የሱቅዎን ስልክ ቁጥር ያስገቡ | subtitle: 'መረጃዎን በሁሉም መሳሪያዎች ላይ ለማቀነስ የሱቅዎን ስልክ ቁጥር ያስገቡ', |
-| `src/components/AuthGate.jsx:60` | [VERIFIED] | Auth & onboarding | ስልክ ቁጥር | phoneLabel: 'ስልክ ቁጥር', |
-| `src/components/AuthGate.jsx:62` | [VERIFIED] | Auth & onboarding | ቀጥል | continue: 'ቀጥል', |
-| `src/components/AuthGate.jsx:63` | [NEVER-REVIEWED] | Auth & onboarding | የተላከውን ኮድ ያስገቡ | otpLabel: 'የተላከውን ኮድ ያስገቡ', |
-| `src/components/AuthGate.jsx:64` | [NEVER-REVIEWED] | Auth & onboarding | 6 አኃዝ ኮድ | otpPlaceholder: '6 አኃዝ ኮድ', |
-| `src/components/AuthGate.jsx:65` | [NEVER-REVIEWED] | Auth & onboarding | ያረጋግጡ | verify: 'ያረጋግጡ', |
-| `src/components/AuthGate.jsx:66` | [NEVER-REVIEWED] | Auth & onboarding | ኮድ እንደገና ይላኩ | resend: 'ኮድ እንደገና ይላኩ', |
-| `src/components/AuthGate.jsx:67` | [VERIFIED] | Auth & onboarding | ተመለስ | back: 'ተመለስ', |
-| `src/components/AuthGate.jsx:68` | [NEVER-REVIEWED] | Auth & onboarding | በደመና ሳይሆን ይጠቀሙ | skip: 'በደመና ሳይሆን ይጠቀሙ', |
-| `src/components/AuthGate.jsx:69` | [NEVER-REVIEWED] | Auth & onboarding | መረጃዎ በዚህ ስልክ ላይ ብቻ ይቀመጣል | skipHint: 'መረጃዎ በዚህ ስልክ ላይ ብቻ ይቀመጣል', |
-| `src/components/AuthGate.jsx:70` | [NEVER-REVIEWED] | Auth & onboarding | የሚሰራ የኢትዮጵያ ስልክ ቁጥር ያስገቡ | invalidPhone: 'የሚሰራ የኢትዮጵያ ስልክ ቁጥር ያስገቡ', |
-| `src/components/AuthGate.jsx:71` | [NEVER-REVIEWED] | Auth & onboarding | ኮድ ተላክ! ቴሌግራም ያረጋግጡ | otpSent: 'ኮድ ተላክ! ቴሌግራም ያረጋግጡ', |
-| `src/components/AuthGate.jsx:72` | [NEVER-REVIEWED] | Auth & onboarding | ቴሌግራም የለዎትም? ከዚህ በታች ያለውን ይጠቀሙ | noTelegram: 'ቴሌግራም የለዎትም? ከዚህ በታች ያለውን ይጠቀሙ', |
-| `src/components/AuthGate.jsx:73` | [NEVER-REVIEWED] | Auth & onboarding | በተሳካ ሁኔታ ገብተዋል | loginSuccess: 'በተሳካ ሁኔታ ገብተዋል', |
-| `src/components/AuthGate.jsx:74` | [NEVER-REVIEWED] | Auth & onboarding | ችግር ተፈጥሯል። እባክዎ ይደጉሙ። | genericError: 'ችግር ተፈጥሯል። እባክዎ ይደጉሙ።', |
-| `src/components/AuthGate.jsx:75` | [NEVER-REVIEWED] | Auth & onboarding | የጋበዛ ኮድ አለዎት? | inviteTitle: 'የጋበዛ ኮድ አለዎት?', |
-| `src/components/AuthGate.jsx:76` | [NEVER-REVIEWED] | Auth & onboarding | የሱቅ ባለቤት የሰጠዎትን ኮድ ያስገቡ | inviteSubtitle: 'የሱቅ ባለቤት የሰጠዎትን ኮድ ያስገቡ', |
-| `src/components/AuthGate.jsx:77` | [NEVER-REVIEWED] | Auth & onboarding | ኮዱን እዚህ ያስገቡ | invitePlaceholder: 'ኮዱን እዚህ ያስገቡ', |
-| `src/components/AuthGate.jsx:78` | [NEVER-REVIEWED] | Auth & onboarding | ሱቁን ይቀላቀሉ | joinShop: 'ሱቁን ይቀላቀሉ', |
-| `src/components/AuthGate.jsx:79` | [NEVER-REVIEWED] | Auth & onboarding | ኮዱ ልክ አይደለም ወይም ጊዜው አልፏል | invalidInvite: 'ኮዱ ልክ አይደለም ወይም ጊዜው አልፏል', |
-| `src/components/AuthGate.jsx:80` | [NEVER-REVIEWED] | Auth & onboarding | ሱቁን ተቀላቅለዋል! እያስገባንዎት ነው... | inviteJoined: 'ሱቁን ተቀላቅለዋል! እያስገባንዎት ነው...', |
-| `src/components/BankDataSharing.jsx:71` | [NEVER-REVIEWED] | Other | ንግድ መረጃዎን ከባንኮች ጋር ያጋሩ | ? 'ንግድ መረጃዎን ከባንኮች ጋር ያጋሩ' |
-| `src/components/BankDataSharing.jsx:74` | [NEVER-REVIEWED] | Other | ምንም ባንክ አልተጋራም | ? 'ምንም ባንክ አልተጋራም' |
+| `src/components/AppShell.jsx:911` | [NEVER-REVIEWED] | Other | የዚህ ወር ${entitlements.max_transactions_per_month} ግብይቶች ተደርሰዋል። Plus ለማግኘት ቅንብሮች → ገንዘብ ይመልከቱ። | ? `የዚህ ወር ${entitlements.max_transactions_per_month} ግብይቶች ተደርሰዋል። Plus ለማግኘት ቅንብሮች → ገንዘብ ይመልከቱ።` |
+| `src/components/AppShell.jsx:2148` | [NEVER-REVIEWED] | Other | —— Gebya ገበያ | '—— Gebya ገበያ', |
+| `src/components/AuthGate.jsx:59` | [NEVER-REVIEWED] | Auth & onboarding | ወደ ገበያ ይግቡ | title: 'ወደ ገበያ ይግቡ', |
+| `src/components/AuthGate.jsx:60` | [NEVER-REVIEWED] | Auth & onboarding | መረጃዎን በሁሉም መሳሪያዎች ላይ ለማቀነስ የሱቅዎን ስልክ ቁጥር ያስገቡ | subtitle: 'መረጃዎን በሁሉም መሳሪያዎች ላይ ለማቀነስ የሱቅዎን ስልክ ቁጥር ያስገቡ', |
+| `src/components/AuthGate.jsx:61` | [VERIFIED] | Auth & onboarding | ስልክ ቁጥር | phoneLabel: 'ስልክ ቁጥር', |
+| `src/components/AuthGate.jsx:63` | [VERIFIED] | Auth & onboarding | ቀጥል | continue: 'ቀጥል', |
+| `src/components/AuthGate.jsx:64` | [NEVER-REVIEWED] | Auth & onboarding | የተላከውን ኮድ ያስገቡ | otpLabel: 'የተላከውን ኮድ ያስገቡ', |
+| `src/components/AuthGate.jsx:65` | [NEVER-REVIEWED] | Auth & onboarding | 6 አኃዝ ኮድ | otpPlaceholder: '6 አኃዝ ኮድ', |
+| `src/components/AuthGate.jsx:66` | [NEVER-REVIEWED] | Auth & onboarding | ያረጋግጡ | verify: 'ያረጋግጡ', |
+| `src/components/AuthGate.jsx:67` | [NEVER-REVIEWED] | Auth & onboarding | ኮድ እንደገና ይላኩ | resend: 'ኮድ እንደገና ይላኩ', |
+| `src/components/AuthGate.jsx:68` | [VERIFIED] | Auth & onboarding | ተመለስ | back: 'ተመለስ', |
+| `src/components/AuthGate.jsx:69` | [NEVER-REVIEWED] | Auth & onboarding | በደመና ሳይሆን ይጠቀሙ | skip: 'በደመና ሳይሆን ይጠቀሙ', |
+| `src/components/AuthGate.jsx:70` | [NEVER-REVIEWED] | Auth & onboarding | መረጃዎ በዚህ ስልክ ላይ ብቻ ይቀመጣል | skipHint: 'መረጃዎ በዚህ ስልክ ላይ ብቻ ይቀመጣል', |
+| `src/components/AuthGate.jsx:71` | [NEVER-REVIEWED] | Auth & onboarding | የሚሰራ የኢትዮጵያ ስልክ ቁጥር ያስገቡ | invalidPhone: 'የሚሰራ የኢትዮጵያ ስልክ ቁጥር ያስገቡ', |
+| `src/components/AuthGate.jsx:72` | [NEVER-REVIEWED] | Auth & onboarding | ኮድ ተላክ! ቴሌግራም ያረጋግጡ | otpSent: 'ኮድ ተላክ! ቴሌግራም ያረጋግጡ', |
+| `src/components/AuthGate.jsx:73` | [NEVER-REVIEWED] | Auth & onboarding | ቴሌግራም የለዎትም? ከዚህ በታች ያለውን ይጠቀሙ | noTelegram: 'ቴሌግራም የለዎትም? ከዚህ በታች ያለውን ይጠቀሙ', |
+| `src/components/AuthGate.jsx:74` | [NEVER-REVIEWED] | Auth & onboarding | በተሳካ ሁኔታ ገብተዋል | loginSuccess: 'በተሳካ ሁኔታ ገብተዋል', |
+| `src/components/AuthGate.jsx:75` | [NEVER-REVIEWED] | Auth & onboarding | ችግር ተፈጥሯል። እባክዎ ይደጉሙ። | genericError: 'ችግር ተፈጥሯል። እባክዎ ይደጉሙ።', |
+| `src/components/AuthGate.jsx:76` | [NEVER-REVIEWED] | Auth & onboarding | የጋበዛ ኮድ አለዎት? | inviteTitle: 'የጋበዛ ኮድ አለዎት?', |
+| `src/components/AuthGate.jsx:77` | [NEVER-REVIEWED] | Auth & onboarding | የሱቅ ባለቤት የሰጠዎትን ኮድ ያስገቡ | inviteSubtitle: 'የሱቅ ባለቤት የሰጠዎትን ኮድ ያስገቡ', |
+| `src/components/AuthGate.jsx:78` | [NEVER-REVIEWED] | Auth & onboarding | ኮዱን እዚህ ያስገቡ | invitePlaceholder: 'ኮዱን እዚህ ያስገቡ', |
+| `src/components/AuthGate.jsx:79` | [NEVER-REVIEWED] | Auth & onboarding | ሱቁን ይቀላቀሉ | joinShop: 'ሱቁን ይቀላቀሉ', |
+| `src/components/AuthGate.jsx:80` | [NEVER-REVIEWED] | Auth & onboarding | ኮዱ ልክ አይደለም ወይም ጊዜው አልፏል | invalidInvite: 'ኮዱ ልክ አይደለም ወይም ጊዜው አልፏል', |
+| `src/components/AuthGate.jsx:81` | [NEVER-REVIEWED] | Auth & onboarding | ሱቁን ተቀላቅለዋል! እያስገባንዎት ነው... | inviteJoined: 'ሱቁን ተቀላቅለዋል! እያስገባንዎት ነው...', |
+| `src/components/AuthGate.jsx:82` | [NEVER-REVIEWED] | Auth & onboarding | በመጀመሪያ ይግቡ ከዚያ ኮዱን ይጠቀሙ | signInFirst: 'በመጀመሪያ ይግቡ ከዚያ ኮዱን ይጠቀሙ', |
 | `src/components/CameraCapture.jsx:175` | [NEVER-REVIEWED] | Other | ከማከማቻ ፎቶ ይምረጡ ወይም በቅንብሮች ውስጥ የካሜራ ፍቃድ ይፍቀዱ። | ? 'ከማከማቻ ፎቶ ይምረጡ ወይም በቅንብሮች ውስጥ የካሜራ ፍቃድ ይፍቀዱ።' |
 | `src/components/CreditTab.jsx:61` | [NEVER-REVIEWED] | Other | ${remindable.length} እያስታወስን · ${skipped} ተዘለለ (ስልክ የለም) | ? `${remindable.length} እያስታወስን · ${skipped} ተዘለለ (ስልክ የለም)` |
 | `src/components/CustomerDetail.jsx:612` | [NEVER-REVIEWED] | Customers | ራስ-ሰር ማስታወሻ የ Plus ምርቅ ነው — ከፈለጉ በኩል ማስታወሻ ይሠራል። | ? 'ራስ-ሰር ማስታወሻ የ Plus ምርቅ ነው — ከፈለጉ በኩል ማስታወሻ ይሠራል።' |
@@ -470,9 +435,9 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/components/CustomerTelegramConnectSheet.jsx:212` | [NEVER-REVIEWED] | Other | ኮዱን ለ @ | ? ('ኮዱን ለ @' + (botUsername \|\| 'bot') + ' ይላኩ') |
 | `src/components/CustomerTelegramConnectSheet.jsx:212` | [NEVER-REVIEWED] | Other | ይላኩ | ? ('ኮዱን ለ @' + (botUsername \|\| 'bot') + ' ይላኩ') |
 | `src/components/CustomerTelegramConnectSheet.jsx:292` | [NEVER-REVIEWED] | Other | ደንበኛው በStart በኋላ በራስ ይታያል | ? 'ደንበኛው በStart በኋላ በራስ ይታያል' |
-| `src/components/CustomerTransactionSheet.jsx:191` | [NEVER-REVIEWED] | Customers | ✏️ ክፍያ ማስተካከያ | ? (isPayment ? '✏️ ክፍያ ማስተካከያ' : '✏️ ዱቤ ማስተካከያ') |
-| `src/components/CustomerTransactionSheet.jsx:191` | [NEVER-REVIEWED] | Customers | ✏️ ዱቤ ማስተካከያ | ? (isPayment ? '✏️ ክፍያ ማስተካከያ' : '✏️ ዱቤ ማስተካከያ') |
-| `src/components/CustomerTransactionSheet.jsx:831` | [NEVER-REVIEWED] | Customers | እርስዎ ክፍያ ከዚህ በላይ ይኸውና የሚከፈለው መጠን ከ${fmt(currentBalance)} ዱቤ በላይ ነው። | ? `እርስዎ ክፍያ ከዚህ በላይ ይኸውና የሚከፈለው መጠን ከ${fmt(currentBalance)} ዱቤ በላይ ነው።` |
+| `src/components/CustomerTransactionSheet.jsx:192` | [NEVER-REVIEWED] | Customers | ✏️ ክፍያ ማስተካከያ | ? (isPayment ? '✏️ ክፍያ ማስተካከያ' : '✏️ ዱቤ ማስተካከያ') |
+| `src/components/CustomerTransactionSheet.jsx:192` | [NEVER-REVIEWED] | Customers | ✏️ ዱቤ ማስተካከያ | ? (isPayment ? '✏️ ክፍያ ማስተካከያ' : '✏️ ዱቤ ማስተካከያ') |
+| `src/components/CustomerTransactionSheet.jsx:837` | [NEVER-REVIEWED] | Customers | እርስዎ ክፍያ ከዚህ በላይ ይኸውና የሚከፈለው መጠን ከ${fmt(currentBalance)} ዱቤ በላይ ነው። | ? `እርስዎ ክፍያ ከዚህ በላይ ይኸውና የሚከፈለው መጠን ከ${fmt(currentBalance)} ዱቤ በላይ ነው።` |
 | `src/components/DailySuggestions.jsx:27` | [NEVER-REVIEWED] | Other | ዛሬ ሽያጭ አልተመዘገበም — ይጨምሩ? | message: () => "ዛሬ ሽያጭ አልተመዘገበም — ይጨምሩ?", |
 | `src/components/DailySuggestions.jsx:29` | [NEVER-REVIEWED] | Other | ሽያጭ ምዝግብ | actionLabel: 'ሽያጭ ምዝግብ', |
 | `src/components/DailySuggestions.jsx:35` | [NEVER-REVIEWED] | Other | ዛሬ ወጪ አልተመዘገበም — ይጨምሩ? | message: () => "ዛሬ ወጪ አልተመዘገበም — ይጨምሩ?", |
@@ -506,67 +471,97 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/components/InlineDatePicker.jsx:18` | [NEVER-REVIEWED] | Other | ሐስ | am: ['እሑድ', 'ኞ', 'ማክሰ', 'ረቡዕ', 'ሐስ', 'ዓርብ', 'ቅ'], |
 | `src/components/InlineDatePicker.jsx:18` | [NEVER-REVIEWED] | Other | ዓርብ | am: ['እሑድ', 'ኞ', 'ማክሰ', 'ረቡዕ', 'ሐስ', 'ዓርብ', 'ቅ'], |
 | `src/components/InlineDatePicker.jsx:18` | [NEVER-REVIEWED] | Other | ቅ | am: ['እሑድ', 'ኞ', 'ማክሰ', 'ረቡዕ', 'ሐስ', 'ዓርብ', 'ቅ'], |
-| `src/components/JoinPage.jsx:41` | [NEVER-REVIEWED] | Auth & onboarding | ${name} ይቀላቀሉ? | joinTitle: (name) => `${name} ይቀላቀሉ?`, |
-| `src/components/JoinPage.jsx:42` | [NEVER-REVIEWED] | Auth & onboarding | በጌባያ ይህን ሱቅ ለማስተዳደር ተጋብዘዋል። | joinSubtitle: 'በጌባያ ይህን ሱቅ ለማስተዳደር ተጋብዘዋል።', |
-| `src/components/JoinPage.jsx:43` | [VERIFIED] | Auth & onboarding | ስልክ ቁጥር | phoneLabel: 'ስልክ ቁጥር', |
-| `src/components/JoinPage.jsx:45` | [VERIFIED] | Auth & onboarding | ቀጥል | continue: 'ቀጥል', |
-| `src/components/JoinPage.jsx:46` | [NEVER-REVIEWED] | Auth & onboarding | ወደ ቴሌግራም የተላከውን ኮድ ያስገቡ | otpLabel: 'ወደ ቴሌግራም የተላከውን ኮድ ያስገቡ', |
-| `src/components/JoinPage.jsx:47` | [NEVER-REVIEWED] | Auth & onboarding | 6 አኃዝ ኮድ | otpPlaceholder: '6 አኃዝ ኮድ', |
-| `src/components/JoinPage.jsx:48` | [NEVER-REVIEWED] | Auth & onboarding | ያረጋግጡ | verify: 'ያረጋግጡ', |
-| `src/components/JoinPage.jsx:49` | [NEVER-REVIEWED] | Auth & onboarding | ኮድ እንደገና ይላኩ | resend: 'ኮድ እንደገና ይላኩ', |
-| `src/components/JoinPage.jsx:50` | [VERIFIED] | Auth & onboarding | ተመለስ | back: 'ተመለስ', |
-| `src/components/JoinPage.jsx:51` | [NEVER-REVIEWED] | Auth & onboarding | በተሳካ ሁኔታ ተቀላቅለዋል! | joined: 'በተሳካ ሁኔታ ተቀላቅለዋል!', |
-| `src/components/JoinPage.jsx:52` | [NEVER-REVIEWED] | Auth & onboarding | አስቀድመው አባል ናችሁ። | alreadyMember: 'አስቀድመው አባል ናችሁ።', |
-| `src/components/JoinPage.jsx:53` | [NEVER-REVIEWED] | Auth & onboarding | የሚሰራ የኢትዮጵያ ስልክ ቁጥር ያስገቡ | invalidPhone: 'የሚሰራ የኢትዮጵያ ስልክ ቁጥር ያስገቡ', |
-| `src/components/JoinPage.jsx:54` | [NEVER-REVIEWED] | Auth & onboarding | ኮድ ተላከ! ቴሌግራም ያረጋግጡ | otpSent: 'ኮድ ተላከ! ቴሌግራም ያረጋግጡ', |
-| `src/components/JoinPage.jsx:55` | [NEVER-REVIEWED] | Auth & onboarding | ችግር ተፈጥሯል። እባክዎ ይደጉሙ። | genericError: 'ችግር ተፈጥሯል። እባክዎ ይደጉሙ።', |
-| `src/components/JoinPage.jsx:56` | [NEVER-REVIEWED] | Auth & onboarding | ይህ ጥሪ ጊዜው አልፎበታል። አዲስ ለመጠየቅ የባለቤቱን ይጠይቁ። | expired: 'ይህ ጥሪ ጊዜው አልፎበታል። አዲስ ለመጠየቅ የባለቤቱን ይጠይቁ።', |
-| `src/components/JoinPage.jsx:57` | [NEVER-REVIEWED] | Auth & onboarding | ይህ ጥሪ ተሰርዟል። | revoked: 'ይህ ጥሪ ተሰርዟል።', |
-| `src/components/JoinPage.jsx:58` | [NEVER-REVIEWED] | Auth & onboarding | ይህ ጥሪ ቀድሞውኑ ጥቅም ላይ ውሏል። | alreadyUsed: 'ይህ ጥሪ ቀድሞውኑ ጥቅም ላይ ውሏል።', |
-| `src/components/JoinPage.jsx:59` | [NEVER-REVIEWED] | Auth & onboarding | አስቀድሞ ለሌላ ቢዝነስ ተመዝግበዋል። | differentBusiness: 'አስቀድሞ ለሌላ ቢዝነስ ተመዝግበዋል።', |
-| `src/components/JoinPage.jsx:60` | [NEVER-REVIEWED] | Auth & onboarding | ጥሪ አልተገኘም። | notFound: 'ጥሪ አልተገኘም።', |
-| `src/components/JoinPage.jsx:61` | [NEVER-REVIEWED] | Auth & onboarding | እየዞሩ ነው... | redirecting: 'እየዞሩ ነው...', |
+| `src/components/JoinPage.jsx:45` | [NEVER-REVIEWED] | Auth & onboarding | ${name} ይቀላቀሉ? | joinTitle: (name) => `${name} ይቀላቀሉ?`, |
+| `src/components/JoinPage.jsx:46` | [NEVER-REVIEWED] | Auth & onboarding | በገበያ ይህን ሱቅ ለማስተዳደር ተጋብዘዋል። | joinSubtitle: 'በገበያ ይህን ሱቅ ለማስተዳደር ተጋብዘዋል።', |
+| `src/components/JoinPage.jsx:47` | [VERIFIED] | Auth & onboarding | ስልክ ቁጥር | phoneLabel: 'ስልክ ቁጥር', |
+| `src/components/JoinPage.jsx:49` | [VERIFIED] | Auth & onboarding | ቀጥል | continue: 'ቀጥል', |
+| `src/components/JoinPage.jsx:50` | [NEVER-REVIEWED] | Auth & onboarding | ወደ ቴሌግራም የተላከውን ኮድ ያስገቡ | otpLabel: 'ወደ ቴሌግራም የተላከውን ኮድ ያስገቡ', |
+| `src/components/JoinPage.jsx:51` | [NEVER-REVIEWED] | Auth & onboarding | 6 አኃዝ ኮድ | otpPlaceholder: '6 አኃዝ ኮድ', |
+| `src/components/JoinPage.jsx:52` | [NEVER-REVIEWED] | Auth & onboarding | ያረጋግጡ | verify: 'ያረጋግጡ', |
+| `src/components/JoinPage.jsx:53` | [NEVER-REVIEWED] | Auth & onboarding | ኮድ እንደገና ይላኩ | resend: 'ኮድ እንደገና ይላኩ', |
+| `src/components/JoinPage.jsx:54` | [VERIFIED] | Auth & onboarding | ተመለስ | back: 'ተመለስ', |
+| `src/components/JoinPage.jsx:55` | [NEVER-REVIEWED] | Auth & onboarding | በተሳካ ሁኔታ ተቀላቅለዋል! | joined: 'በተሳካ ሁኔታ ተቀላቅለዋል!', |
+| `src/components/JoinPage.jsx:56` | [NEVER-REVIEWED] | Auth & onboarding | አስቀድመው አባል ናችሁ። | alreadyMember: 'አስቀድመው አባል ናችሁ።', |
+| `src/components/JoinPage.jsx:57` | [NEVER-REVIEWED] | Auth & onboarding | የሚሰራ የኢትዮጵያ ስልክ ቁጥር ያስገቡ | invalidPhone: 'የሚሰራ የኢትዮጵያ ስልክ ቁጥር ያስገቡ', |
+| `src/components/JoinPage.jsx:58` | [NEVER-REVIEWED] | Auth & onboarding | ኮድ ተላከ! ቴሌግራም ያረጋግጡ | otpSent: 'ኮድ ተላከ! ቴሌግራም ያረጋግጡ', |
+| `src/components/JoinPage.jsx:59` | [NEVER-REVIEWED] | Auth & onboarding | ችግር ተፈጥሯል። እባክዎ ይደጉሙ። | genericError: 'ችግር ተፈጥሯል። እባክዎ ይደጉሙ።', |
+| `src/components/JoinPage.jsx:60` | [NEVER-REVIEWED] | Auth & onboarding | ይህ ጥሪ ጊዜው አልፎበታል። አዲስ ለመጠየቅ የባለቤቱን ይጠይቁ። | expired: 'ይህ ጥሪ ጊዜው አልፎበታል። አዲስ ለመጠየቅ የባለቤቱን ይጠይቁ።', |
+| `src/components/JoinPage.jsx:61` | [NEVER-REVIEWED] | Auth & onboarding | ይህ ጥሪ ተሰርዟል። | revoked: 'ይህ ጥሪ ተሰርዟል።', |
+| `src/components/JoinPage.jsx:62` | [NEVER-REVIEWED] | Auth & onboarding | ይህ ጥሪ ቀድሞውኑ ጥቅም ላይ ውሏል። | alreadyUsed: 'ይህ ጥሪ ቀድሞውኑ ጥቅም ላይ ውሏል።', |
+| `src/components/JoinPage.jsx:63` | [NEVER-REVIEWED] | Auth & onboarding | አስቀድሞ ለሌላ ቢዝነስ ተመዝግበዋል። | differentBusiness: 'አስቀድሞ ለሌላ ቢዝነስ ተመዝግበዋል።', |
+| `src/components/JoinPage.jsx:64` | [NEVER-REVIEWED] | Auth & onboarding | ጥሪ አልተገኘም። | notFound: 'ጥሪ አልተገኘም።', |
+| `src/components/JoinPage.jsx:65` | [NEVER-REVIEWED] | Auth & onboarding | እየዞሩ ነው... | redirecting: 'እየዞሩ ነው...', |
+| `src/components/JoinPage.jsx:66` | [NEVER-REVIEWED] | Auth & onboarding | ይቅርታ | sorry: 'ይቅርታ', |
+| `src/components/JoinPage.jsx:67` | [NEVER-REVIEWED] | Auth & onboarding | ወደ ገበያ ይሂዱ | goToGebya: 'ወደ ገበያ ይሂዱ', |
+| `src/components/JoinPage.jsx:68` | [NEVER-REVIEWED] | Auth & onboarding | ካሸር | cashier: 'ካሸር', |
+| `src/components/JoinPage.jsx:69` | [NEVER-REVIEWED] | Auth & onboarding | ተመልካች | viewer: 'ተመልካች', |
 | `src/components/MembersPanel.jsx:105` | [NEVER-REVIEWED] | Other | ስህተት | <p className="text-[11px] mt-2 font-bold" style={{ color: feedback.startsWith('Error') \|\| feedback.startsWith('ስህተት') ? 'var(--color-danger-text)' : 'var(--color-success-text)' }}> |
 | `src/components/MoneyFlowBar.jsx:37` | [NEVER-REVIEWED] | Other | ጥሬ ${fmt(cash)}፣ ዲጂታል ${fmt(digital)}፣ ዱቤ ${fmt(owed)} ETB | ? `ጥሬ ${fmt(cash)}፣ ዲጂታል ${fmt(digital)}፣ ዱቤ ${fmt(owed)} ETB` |
 | `src/components/NotificationPanel.jsx:240` | [NEVER-REVIEWED] | Other | ሰራተኞች ሲያመለኩ በስልክዎ ላይ ይታያቸዋል | ? 'ሰራተኞች ሲያመለኩ በስልክዎ ላይ ይታያቸዋል' |
 | `src/components/NotificationPanel.jsx:277` | [NEVER-REVIEWED] | Other | ሰራተኞች ስለ ሽያጭ እና ክፍያ ሲያመለኩ እዚህ ይታያቸዋል | ? 'ሰራተኞች ስለ ሽያጭ እና ክፍያ ሲያመለኩ እዚህ ይታያቸዋል' |
 | `src/components/OfflineStatusStrip.jsx:28` | [NEVER-REVIEWED] | App shell | ${pendingCount} ${lang === 'am' ? 'ሪከርድ' : 'record'}${pendingCount !== 1 ? 's' : ''} | detail = `${pendingCount} ${lang === 'am' ? 'ሪከርድ' : 'record'}${pendingCount !== 1 ? 's' : ''}`; |
-| `src/components/PayPage.jsx:118` | [NEVER-REVIEWED] | Auth & onboarding | Powered by Gebya · የንግድ ማስታወሻ | poweredBy: 'Powered by Gebya · የንግድ ማስታወሻ', |
-| `src/components/PayPage.jsx:131` | [NEVER-REVIEWED] | Auth & onboarding | ይክፈሉ ለ | title: 'ይክፈሉ ለ', |
-| `src/components/PayPage.jsx:132` | [NEVER-REVIEWED] | Auth & onboarding | መክፈል ያለቦት | youOwe: 'መክፈል ያለቦት', |
-| `src/components/PayPage.jsx:133` | [VERIFIED] | Auth & onboarding | ብር | birr: 'ብር', |
-| `src/components/PayPage.jsx:134` | [NEVER-REVIEWED] | Auth & onboarding | ከ | from: 'ከ', |
-| `src/components/PayPage.jsx:135` | [NEVER-REVIEWED] | Auth & onboarding | ለዱቤ | forCredit: 'ለዱቤ', |
-| `src/components/PayPage.jsx:136` | [NEVER-REVIEWED] | Auth & onboarding | በኢትዮጵያ በብዛት ጥቅም ላይ | popular: 'በኢትዮጵያ በብዛት ጥቅም ላይ', |
-| `src/components/PayPage.jsx:137` | [VERIFIED] | Auth & onboarding | ባንክ ዝውውር | bankTransfer: 'ባንክ ዝውውር', |
-| `src/components/PayPage.jsx:139` | [NEVER-REVIEWED] | Auth & onboarding | telebirr ይክፈቱ · ወይም *127# ይደውሉ | telebirrSubGeneric: 'telebirr ይክፈቱ · ወይም *127# ይደውሉ', |
-| `src/components/PayPage.jsx:140` | [NEVER-REVIEWED] | Auth & onboarding | ለዚህ ስልክ በ telebirr ይላኩ · ወይም *127# | telebirrSubWithPhone: 'ለዚህ ስልክ በ telebirr ይላኩ · ወይም *127#', |
-| `src/components/PayPage.jsx:141` | [NEVER-REVIEWED] | Auth & onboarding | ⭐ በብዛት | telebirrTag: '⭐ በብዛት', |
-| `src/components/PayPage.jsx:143` | [NEVER-REVIEWED] | Auth & onboarding | CBE Mobile ይክፈቱ · ወይም *847# ይደውሉ | cbeSubGeneric: 'CBE Mobile ይክፈቱ · ወይም *847# ይደውሉ', |
-| `src/components/PayPage.jsx:144` | [NEVER-REVIEWED] | Auth & onboarding | ለዚህ CBE Birr ስልክ ይላኩ · ወይም *847# | cbeSubWithPhone: 'ለዚህ CBE Birr ስልክ ይላኩ · ወይም *847#', |
-| `src/components/PayPage.jsx:145` | [NEVER-REVIEWED] | Auth & onboarding | CBE ባንክ መለያ | cbeAccountLabel: 'CBE ባንክ መለያ', |
-| `src/components/PayPage.jsx:147` | [NEVER-REVIEWED] | Auth & onboarding | Awash ይክፈቱ · ወይም *901# ይደውሉ | awashSubGeneric: 'Awash ይክፈቱ · ወይም *901# ይደውሉ', |
-| `src/components/PayPage.jsx:148` | [NEVER-REVIEWED] | Auth & onboarding | ለዚህ Awash ስልክ ይላኩ · ወይም *901# | awashSubWithPhone: 'ለዚህ Awash ስልክ ይላኩ · ወይም *901#', |
-| `src/components/PayPage.jsx:149` | [NEVER-REVIEWED] | Auth & onboarding | ሌላ ባንክ | bankName: 'ሌላ ባንክ', |
-| `src/components/PayPage.jsx:150` | [NEVER-REVIEWED] | Auth & onboarding | ለመገናኘት | bankSubWithPhone: 'ለመገናኘት', |
-| `src/components/PayPage.jsx:151` | [NEVER-REVIEWED] | Auth & onboarding | በአካል ይክፈሉ ወይም ሱቅ ቤት ይገናኙ | bankSubNoContact: 'በአካል ይክፈሉ ወይም ሱቅ ቤት ይገናኙ', |
-| `src/components/PayPage.jsx:152` | [NEVER-REVIEWED] | Auth & onboarding | የመለያ ቁጥር | accountNumberLabel: 'የመለያ ቁጥር', |
-| `src/components/PayPage.jsx:153` | [NEVER-REVIEWED] | Auth & onboarding | ቅዳ | copy: 'ቅዳ', |
-| `src/components/PayPage.jsx:154` | [NEVER-REVIEWED] | Auth & onboarding | ተቀዳ! | copied: 'ተቀዳ!', |
-| `src/components/PayPage.jsx:155` | [NEVER-REVIEWED] | Auth & onboarding | ለመደወል ይንኩ | tapToDial: 'ለመደወል ይንኩ', |
-| `src/components/PayPage.jsx:156` | [NEVER-REVIEWED] | Auth & onboarding | 🔒 Gebya ገንዘብዎን አያይም። ለሱቁ በቀጥታ ይክፈሉ። | privacy: '🔒 Gebya ገንዘብዎን አያይም። ለሱቁ በቀጥታ ይክፈሉ።', |
-| `src/components/PayPage.jsx:157` | [NEVER-REVIEWED] | Auth & onboarding | በ Gebya የተደገፈ · የንግድ ማስታወሻ | poweredBy: 'በ Gebya የተደገፈ · የንግድ ማስታወሻ', |
-| `src/components/PayPage.jsx:158` | [NEVER-REVIEWED] | Auth & onboarding | ከፍያለሁ | iPaidTitle: 'ከፍያለሁ', |
-| `src/components/PayPage.jsx:159` | [NEVER-REVIEWED] | Auth & onboarding | ክፍያ መላክዎን ለሱቅ ይንገሩ | iPaidSub: 'ክፍያ መላክዎን ለሱቅ ይንገሩ', |
-| `src/components/PayPage.jsx:160` | [NEVER-REVIEWED] | Auth & onboarding | ሰላም፣ አሁን | iPaidMsgPrefix: 'ሰላም፣ አሁን', |
-| `src/components/PayPage.jsx:161` | [NEVER-REVIEWED] | Auth & onboarding | ብር ለዱቤ ከፍያለሁ። እባክዎ ያረጋግጡ። | iPaidMsgSuffix: 'ብር ለዱቤ ከፍያለሁ። እባክዎ ያረጋግጡ።', |
-| `src/components/PayPage.jsx:162` | [NEVER-REVIEWED] | Auth & onboarding | በቴሌግራም ላክ | iPaidViaTelegram: 'በቴሌግራም ላክ', |
-| `src/components/PayPage.jsx:163` | [NEVER-REVIEWED] | Auth & onboarding | በSMS ላክ | iPaidViaSMS: 'በSMS ላክ', |
-| `src/components/PayPage.jsx:164` | [NEVER-REVIEWED] | Auth & onboarding | ክፍያውን ጨርሰዋል? | iPaidConfirmTitle: 'ክፍያውን ጨርሰዋል?', |
-| `src/components/PayPage.jsx:165` | [NEVER-REVIEWED] | Auth & onboarding | በትክክል ክፍያ ከላኩ ብቻ ይንኩ። ሱቁ ይነገራል። | iPaidConfirmBody: 'በትክክል ክፍያ ከላኩ ብቻ ይንኩ። ሱቁ ይነገራል።', |
-| `src/components/PayPage.jsx:166` | [NEVER-REVIEWED] | Auth & onboarding | አዎ፣ ሱቁን አሳውቅ | iPaidConfirmYes: 'አዎ፣ ሱቁን አሳውቅ', |
-| `src/components/PayPage.jsx:167` | [VERIFIED] | Auth & onboarding | ገና አይደለም | iPaidConfirmCancel: 'ገና አይደለም', |
-| `src/components/PayPage.jsx:474` | [NEVER-REVIEWED] | Auth & onboarding | ሱቁ ተነገረ። ቀሪ ሂሳብዎ ሲረጋገጥ ይዘምናል። | ? 'ሱቁ ተነገረ። ቀሪ ሂሳብዎ ሲረጋገጥ ይዘምናል።' |
+| `src/components/PartialPaymentSheet.jsx:31` | [VERIFIED] | Other | ተመለስ | back: 'ተመለስ', |
+| `src/components/PartialPaymentSheet.jsx:32` | [NEVER-REVIEWED] | Other | ½ ከፊል ክፍያ | title: '½ ከፊል ክፍያ', |
+| `src/components/PartialPaymentSheet.jsx:33` | [NEVER-REVIEWED] | Other | ጠቅላላ መጠን | totalAmount: 'ጠቅላላ መጠን', |
+| `src/components/PartialPaymentSheet.jsx:34` | [VERIFIED] | Other | ብር | totalUnit: 'ብር', |
+| `src/components/PartialPaymentSheet.jsx:35` | [VERIFIED] | Other | የተቀበሉት መጠን | amountReceived: 'የተቀበሉት መጠን', |
+| `src/components/PartialPaymentSheet.jsx:36` | [VERIFIED] | Other | ብር | inputUnit: 'ብር', |
+| `src/components/PartialPaymentSheet.jsx:37` | [VERIFIED] | Other | ቀሪ ዱቤ | remainingDubie: 'ቀሪ ዱቤ', |
+| `src/components/PartialPaymentSheet.jsx:38` | [VERIFIED] | Other | ብር | remainingUnit: 'ብር', |
+| `src/components/PartialPaymentSheet.jsx:39` | [NEVER-REVIEWED] | Other | የተቀበሉት ሙሉ ነው — "ሙሉ" ይምረጡ | fullReceivedWarning: 'የተቀበሉት ሙሉ ነው — "ሙሉ" ይምረጡ', |
+| `src/components/PartialPaymentSheet.jsx:40` | [NEVER-REVIEWED] | Other | የተቀበሉት እንዴት ተከፈለ? | howPaid: 'የተቀበሉት እንዴት ተከፈለ?', |
+| `src/components/PartialPaymentSheet.jsx:41` | [VERIFIED] | Other | ብር | viaUnit: 'ብር', |
+| `src/components/PartialPaymentSheet.jsx:42` | [VERIFIED] | Other | በ | via: 'በ', |
+| `src/components/PartialPaymentSheet.jsx:43` | [NEVER-REVIEWED] | Other | ደንበኛ (ለቀሪው ዱቤ) | customerLabel: 'ደንበኛ (ለቀሪው ዱቤ)', |
+| `src/components/PartialPaymentSheet.jsx:44` | [NEVER-REVIEWED] | Other | ስም ይተይቡ... | customerPlaceholder: 'ስም ይተይቡ...', |
+| `src/components/PartialPaymentSheet.jsx:45` | [VERIFIED] | Other | ዱቤ | balanceShort: 'ዱቤ', |
+| `src/components/PartialPaymentSheet.jsx:46` | [VERIFIED] | Other | እንደ አዲስ ደንበኛ አክል | addAsNewCustomer: 'እንደ አዲስ ደንበኛ አክል', |
+| `src/components/PartialPaymentSheet.jsx:47` | [VERIFIED] | Other | ደንበኛ አልተገኘም | noCustomerFound: 'ደንበኛ አልተገኘም', |
+| `src/components/PartialPaymentSheet.jsx:48` | [VERIFIED] | Other | አክል | add: 'አክል', |
+| `src/components/PartialPaymentSheet.jsx:49` | [NEVER-REVIEWED] | Other | የቀሪው መክፈያ ቀን | dueDateLabel: 'የቀሪው መክፈያ ቀን', |
+| `src/components/PartialPaymentSheet.jsx:50` | [NEVER-REVIEWED] | Other | አማራጭ | optional: 'አማራጭ', |
+| `src/components/PartialPaymentSheet.jsx:51` | [VERIFIED] | Other | ምረጥ | pick: 'ምረጥ', |
+| `src/components/PartialPaymentSheet.jsx:52` | [NEVER-REVIEWED] | Other | ከላይ ደንበኛ ይምረጡ ወይም ያክሉ | selectOrAddCustomer: 'ከላይ ደንበኛ ይምረጡ ወይም ያክሉ', |
+| `src/components/PartialPaymentSheet.jsx:53` | [NEVER-REVIEWED] | Other | በማስቀመጥ ላይ... | saving: 'በማስቀመጥ ላይ...', |
+| `src/components/PartialPaymentSheet.jsx:54` | [NEVER-REVIEWED] | Other | ከፊል ክፍያ አስቀምጥ | save: 'ከፊል ክፍያ አስቀምጥ', |
+| `src/components/PayPage.jsx:122` | [NEVER-REVIEWED] | Auth & onboarding | Powered by Gebya · የንግድ ማስታወሻ | poweredBy: 'Powered by Gebya · የንግድ ማስታወሻ', |
+| `src/components/PayPage.jsx:135` | [NEVER-REVIEWED] | Auth & onboarding | ይክፈሉ ለ | title: 'ይክፈሉ ለ', |
+| `src/components/PayPage.jsx:136` | [NEVER-REVIEWED] | Auth & onboarding | መክፈል ያለቦት | youOwe: 'መክፈል ያለቦት', |
+| `src/components/PayPage.jsx:137` | [VERIFIED] | Auth & onboarding | ብር | birr: 'ብር', |
+| `src/components/PayPage.jsx:138` | [NEVER-REVIEWED] | Auth & onboarding | ከ | from: 'ከ', |
+| `src/components/PayPage.jsx:139` | [NEVER-REVIEWED] | Auth & onboarding | ለዱቤ | forCredit: 'ለዱቤ', |
+| `src/components/PayPage.jsx:140` | [NEVER-REVIEWED] | Auth & onboarding | በኢትዮጵያ በብዛት ጥቅም ላይ | popular: 'በኢትዮጵያ በብዛት ጥቅም ላይ', |
+| `src/components/PayPage.jsx:141` | [VERIFIED] | Auth & onboarding | ባንክ ዝውውር | bankTransfer: 'ባንክ ዝውውር', |
+| `src/components/PayPage.jsx:143` | [NEVER-REVIEWED] | Auth & onboarding | telebirr ይክፈቱ · ወይም *127# ይደውሉ | telebirrSubGeneric: 'telebirr ይክፈቱ · ወይም *127# ይደውሉ', |
+| `src/components/PayPage.jsx:144` | [NEVER-REVIEWED] | Auth & onboarding | ለዚህ ስልክ በ telebirr ይላኩ · ወይም *127# | telebirrSubWithPhone: 'ለዚህ ስልክ በ telebirr ይላኩ · ወይም *127#', |
+| `src/components/PayPage.jsx:145` | [NEVER-REVIEWED] | Auth & onboarding | ⭐ በብዛት | telebirrTag: '⭐ በብዛት', |
+| `src/components/PayPage.jsx:147` | [NEVER-REVIEWED] | Auth & onboarding | CBE Mobile ይክፈቱ · ወይም *847# ይደውሉ | cbeSubGeneric: 'CBE Mobile ይክፈቱ · ወይም *847# ይደውሉ', |
+| `src/components/PayPage.jsx:148` | [NEVER-REVIEWED] | Auth & onboarding | ለዚህ CBE Birr ስልክ ይላኩ · ወይም *847# | cbeSubWithPhone: 'ለዚህ CBE Birr ስልክ ይላኩ · ወይም *847#', |
+| `src/components/PayPage.jsx:149` | [NEVER-REVIEWED] | Auth & onboarding | CBE ባንክ መለያ | cbeAccountLabel: 'CBE ባንክ መለያ', |
+| `src/components/PayPage.jsx:151` | [NEVER-REVIEWED] | Auth & onboarding | Awash ይክፈቱ · ወይም *901# ይደውሉ | awashSubGeneric: 'Awash ይክፈቱ · ወይም *901# ይደውሉ', |
+| `src/components/PayPage.jsx:152` | [NEVER-REVIEWED] | Auth & onboarding | ለዚህ Awash ስልክ ይላኩ · ወይም *901# | awashSubWithPhone: 'ለዚህ Awash ስልክ ይላኩ · ወይም *901#', |
+| `src/components/PayPage.jsx:153` | [NEVER-REVIEWED] | Auth & onboarding | ሌላ ባንክ | bankName: 'ሌላ ባንክ', |
+| `src/components/PayPage.jsx:154` | [NEVER-REVIEWED] | Auth & onboarding | ለመገናኘት | bankSubWithPhone: 'ለመገናኘት', |
+| `src/components/PayPage.jsx:155` | [NEVER-REVIEWED] | Auth & onboarding | በአካል ይክፈሉ ወይም ሱቅ ቤት ይገናኙ | bankSubNoContact: 'በአካል ይክፈሉ ወይም ሱቅ ቤት ይገናኙ', |
+| `src/components/PayPage.jsx:156` | [NEVER-REVIEWED] | Auth & onboarding | የመለያ ቁጥር | accountNumberLabel: 'የመለያ ቁጥር', |
+| `src/components/PayPage.jsx:157` | [NEVER-REVIEWED] | Auth & onboarding | ቅዳ | copy: 'ቅዳ', |
+| `src/components/PayPage.jsx:158` | [NEVER-REVIEWED] | Auth & onboarding | ተቀዳ! | copied: 'ተቀዳ!', |
+| `src/components/PayPage.jsx:159` | [NEVER-REVIEWED] | Auth & onboarding | ለመደወል ይንኩ | tapToDial: 'ለመደወል ይንኩ', |
+| `src/components/PayPage.jsx:160` | [NEVER-REVIEWED] | Auth & onboarding | 🔒 Gebya ገንዘብዎን አያይም። ለሱቁ በቀጥታ ይክፈሉ። | privacy: '🔒 Gebya ገንዘብዎን አያይም። ለሱቁ በቀጥታ ይክፈሉ።', |
+| `src/components/PayPage.jsx:161` | [NEVER-REVIEWED] | Auth & onboarding | በ Gebya የተደገፈ · የንግድ ማስታወሻ | poweredBy: 'በ Gebya የተደገፈ · የንግድ ማስታወሻ', |
+| `src/components/PayPage.jsx:162` | [NEVER-REVIEWED] | Auth & onboarding | ከፍያለሁ | iPaidTitle: 'ከፍያለሁ', |
+| `src/components/PayPage.jsx:163` | [NEVER-REVIEWED] | Auth & onboarding | ክፍያ መላክዎን ለሱቅ ይንገሩ | iPaidSub: 'ክፍያ መላክዎን ለሱቅ ይንገሩ', |
+| `src/components/PayPage.jsx:164` | [NEVER-REVIEWED] | Auth & onboarding | ሰላም፣ አሁን | iPaidMsgPrefix: 'ሰላም፣ አሁን', |
+| `src/components/PayPage.jsx:165` | [NEVER-REVIEWED] | Auth & onboarding | ብር ለዱቤ ከፍያለሁ። እባክዎ ያረጋግጡ። | iPaidMsgSuffix: 'ብር ለዱቤ ከፍያለሁ። እባክዎ ያረጋግጡ።', |
+| `src/components/PayPage.jsx:166` | [NEVER-REVIEWED] | Auth & onboarding | በቴሌግራም ላክ | iPaidViaTelegram: 'በቴሌግራም ላክ', |
+| `src/components/PayPage.jsx:167` | [NEVER-REVIEWED] | Auth & onboarding | በSMS ላክ | iPaidViaSMS: 'በSMS ላክ', |
+| `src/components/PayPage.jsx:168` | [NEVER-REVIEWED] | Auth & onboarding | ክፍያውን ጨርሰዋል? | iPaidConfirmTitle: 'ክፍያውን ጨርሰዋል?', |
+| `src/components/PayPage.jsx:169` | [NEVER-REVIEWED] | Auth & onboarding | በትክክል ክፍያ ከላኩ ብቻ ይንኩ። ሱቁ ይነገራል። | iPaidConfirmBody: 'በትክክል ክፍያ ከላኩ ብቻ ይንኩ። ሱቁ ይነገራል።', |
+| `src/components/PayPage.jsx:170` | [NEVER-REVIEWED] | Auth & onboarding | አዎ፣ ሱቁን አሳውቅ | iPaidConfirmYes: 'አዎ፣ ሱቁን አሳውቅ', |
+| `src/components/PayPage.jsx:171` | [VERIFIED] | Auth & onboarding | ገና አይደለም | iPaidConfirmCancel: 'ገና አይደለም', |
+| `src/components/PayPage.jsx:260` | [NEVER-REVIEWED] | Auth & onboarding | ይህ የክፍያ አገናኝ ልክ ያልሆነ ወይም ጊዜው ያለፈበት ነው። እባክዎ ከሱቁ አዲስ አገናኝ ይጠይቁ። | ? 'ይህ የክፍያ አገናኝ ልክ ያልሆነ ወይም ጊዜው ያለፈበት ነው። እባክዎ ከሱቁ አዲስ አገናኝ ይጠይቁ።' |
+| `src/components/PayPage.jsx:263` | [NEVER-REVIEWED] | Auth & onboarding | የክፍያ መረጃን መጫን አልተቻለም። እባክዎ እንደገና ይሞክሩ። | ? 'የክፍያ መረጃን መጫን አልተቻለም። እባክዎ እንደገና ይሞክሩ።' |
+| `src/components/PayPage.jsx:545` | [NEVER-REVIEWED] | Auth & onboarding | ሱቁ ተነገረ። ቀሪ ሂሳብዎ ሲረጋገጥ ይዘምናል። | ? 'ሱቁ ተነገረ። ቀሪ ሂሳብዎ ሲረጋገጥ ይዘምናል።' |
 | `src/components/ProfitCard.jsx:198` | [NEVER-REVIEWED] | Other | በዚህ ስልክ ብቻ ይቀመጣል። ለማንም አንልክም። | ? 'በዚህ ስልክ ብቻ ይቀመጣል። ለማንም አንልክም።' |
 | `src/components/RecoveryNudgeModal.jsx:21` | [NEVER-REVIEWED] | Other | ዳታዎ በዚህ ስልክ ላይ ብቻ ነው | const title = am ? 'ዳታዎ በዚህ ስልክ ላይ ብቻ ነው' : 'Your notebook lives on this phone'; |
 | `src/components/RecoveryNudgeModal.jsx:23` | [NEVER-REVIEWED] | Other | ስልኩን ካጡት ወይም ከተጠገነ፣ ሁሉም መዝገቦችዎ ሊጠፉ ይችላሉ። የስልክ ቁጥርዎን በማከል ደህንነትዎን ያረጋግጡ። | ? 'ስልኩን ካጡት ወይም ከተጠገነ፣ ሁሉም መዝገቦችዎ ሊጠፉ ይችላሉ። የስልክ ቁጥርዎን በማከል ደህንነትዎን ያረጋግጡ።' |
@@ -616,7 +611,22 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/components/settings/groupedLabels.js:74` | [DRAFT-REVIEWED-PENDING] | Settings — grouped draft | በዚህ ስልክ ላይ ይቀራሉ፤ እርስ ጊዜ በመስመር ላይ ሲሆን ይላካሉ። | am: 'በዚህ ስልክ ላይ ይቀራሉ፤ እርስ ጊዜ በመስመር ላይ ሲሆን ይላካሉ።', |
 | `src/components/settings/MyAccountPanel.jsx:197` | [NEVER-REVIEWED] | Settings | ${totalEntries} መዝገብ · ምትኬ እና ውጤት | ? `${totalEntries} መዝገብ · ምትኬ እና ውጤት` |
 | `src/components/settings/NotificationPreferences.jsx:152` | [NEVER-REVIEWED] | Settings | በዚህ ጊዜ ውስጥ push ማስጠንቂያ አይልክም | ? 'በዚህ ጊዜ ውስጥ push ማስጠንቂያ አይልክም' |
-| `src/components/settings/PasswordSettings.jsx:81` | [NEEDS-FIX] | Auth & onboarding | የሚስጥር ቃል መዲዛ ይጨምሩ ለ ፍጥነታዊ መግቢያ በማለድም OTP ይጠቀሙ | ? 'የሚስጥር ቃል መዲዛ ይጨምሩ ለ ፍጥነታዊ መግቢያ በማለድም OTP ይጠቀሙ' |
+| `src/components/settings/PasswordSettings.jsx:12` | [NEVER-REVIEWED] | Auth & onboarding | የይለፍ ቃል ቢያንስ 6 ቁምፊ መሆን አለበት | tooShort: 'የይለፍ ቃል ቢያንስ 6 ቁምፊ መሆን አለበት', |
+| `src/components/settings/PasswordSettings.jsx:13` | [NEVER-REVIEWED] | Auth & onboarding | መግባት ያስፈልጋል። እባክዎ ይግቡ። | signInRequired: 'መግባት ያስፈልጋል። እባክዎ ይግቡ።', |
+| `src/components/settings/PasswordSettings.jsx:14` | [NEVER-REVIEWED] | Auth & onboarding | የይለፍ ቃል በተሳካ ሁኔታ ተቀምጧል | saved: 'የይለፍ ቃል በተሳካ ሁኔታ ተቀምጧል', |
+| `src/components/settings/PasswordSettings.jsx:15` | [NEVER-REVIEWED] | Auth & onboarding | የይለፍ ቃል ማስቀመጥ አልተሳካም | saveFailed: 'የይለፍ ቃል ማስቀመጥ አልተሳካም', |
+| `src/components/settings/PasswordSettings.jsx:16` | [NEVER-REVIEWED] | Auth & onboarding | ከእንግዲህ OTP ይጠቀማሉ። የይለፍ ቃል ያስወግዱ? | confirmRemove: 'ከእንግዲህ OTP ይጠቀማሉ። የይለፍ ቃል ያስወግዱ?', |
+| `src/components/settings/PasswordSettings.jsx:17` | [NEVER-REVIEWED] | Auth & onboarding | የይለፍ ቃል በተሳካ ሁኔታ ተወግዷል | removed: 'የይለፍ ቃል በተሳካ ሁኔታ ተወግዷል', |
+| `src/components/settings/PasswordSettings.jsx:18` | [NEVER-REVIEWED] | Auth & onboarding | የይለፍ ቃል ማስወገድ አልተሳካም | removeFailed: 'የይለፍ ቃል ማስወገድ አልተሳካም', |
+| `src/components/settings/PasswordSettings.jsx:19` | [NEVER-REVIEWED] | Auth & onboarding | በይለፍ ቃል መግቢያ | heading: 'በይለፍ ቃል መግቢያ', |
+| `src/components/settings/PasswordSettings.jsx:20` | [NEVER-REVIEWED] | Auth & onboarding | በፍጥነት ለመግባት የይለፍ ቃል ያዘጋጁ፣ ወይም የOTP ኮዶችን ይጠቀሙ። | blurb: 'በፍጥነት ለመግባት የይለፍ ቃል ያዘጋጁ፣ ወይም የOTP ኮዶችን ይጠቀሙ።', |
+| `src/components/settings/PasswordSettings.jsx:21` | [NEVER-REVIEWED] | Auth & onboarding | የይለፍ ቃል አስወግድ | remove: 'የይለፍ ቃል አስወግድ', |
+| `src/components/settings/PasswordSettings.jsx:22` | [NEVER-REVIEWED] | Auth & onboarding | አዲስ የይለፍ ቃል | newPassword: 'አዲስ የይለፍ ቃል', |
+| `src/components/settings/PasswordSettings.jsx:23` | [NEVER-REVIEWED] | Auth & onboarding | 6-32 ቁምፊዎች | placeholder: '6-32 ቁምፊዎች', |
+| `src/components/settings/PasswordSettings.jsx:24` | [NEVER-REVIEWED] | Auth & onboarding | አሳይ | show: 'አሳይ', |
+| `src/components/settings/PasswordSettings.jsx:25` | [NEVER-REVIEWED] | Auth & onboarding | ደብቅ | hide: 'ደብቅ', |
+| `src/components/settings/PasswordSettings.jsx:26` | [NEVER-REVIEWED] | Auth & onboarding | የይለፍ ቃል ያዘጋጁ | set: 'የይለፍ ቃል ያዘጋጁ', |
+| `src/components/settings/PasswordSettings.jsx:27` | [NEVER-REVIEWED] | Auth & onboarding | በማስቀመጥ ላይ… | saving: 'በማስቀመጥ ላይ…', |
 | `src/components/settings/PaymentChannelsSection.jsx:76` | [NEVER-REVIEWED] | Settings | ${configuredCount} ${lang === 'am' ? 'ተዋቅሯል' : 'configured'} | {`${configuredCount} ${lang === 'am' ? 'ተዋቅሯል' : 'configured'}`} |
 | `src/components/settings/PaymentChannelsSection.jsx:81` | [NEVER-REVIEWED] | Settings | መንገድ ይምረጡ — በሽያጭ መመዝገብ ጊዜ ይታያል። | ? 'መንገድ ይምረጡ — በሽያጭ መመዝገብ ጊዜ ይታያል።' |
 | `src/components/settings/PaymentChannelsSection.jsx:164` | [NEVER-REVIEWED] | Settings | መረጃው በዚህ ስልክ ላይ ብቻ ይቀመጣል። Gebya ገንዘቡን አያይም — እርስዎ በቀጥታ ይቀበላሉ። | ? 'መረጃው በዚህ ስልክ ላይ ብቻ ይቀመጣል። Gebya ገንዘቡን አያይም — እርስዎ በቀጥታ ይቀበላሉ።' |
@@ -626,8 +636,26 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/components/settings/ReminderSettings.jsx:113` | [NEVER-REVIEWED] | Settings | በየቀኑ ማስታወቂያ ይላካል | ? (frequency === 'weekly' ? 'በየሳምንቱ ማስታወቂያ ይላካል' : 'በየቀኑ ማስታወቂያ ይላካል') |
 | `src/components/settings/ReminderSettings.jsx:172` | [NEVER-REVIEWED] | Settings | ከዘገዬ ቀን በ1-7 ቀን ውስጥ ይላካል | ? 'ከዘገዬ ቀን በ1-7 ቀን ውስጥ ይላካል' |
 | `src/components/settings/ReminderSettings.jsx:181` | [NEVER-REVIEWED] | Settings | ራስ-ሰር ማስታወቂያ ተዘግቷል። ደንበኛውን ይምረጡ → "አስታውስ" ይጫኑ። | ? 'ራስ-ሰር ማስታወቂያ ተዘግቷል። ደንበኛውን ይምረጡ → "አስታውስ" ይጫኑ።' |
-| `src/components/settings/SettingsGroupedPage.jsx:167` | [NEVER-REVIEWED] | Settings | ${shopProfile?.name \|\| (lang === 'am' ? 'ስም የለም' : 'No name')}${shopProfile?.phone ? | subtitle={`${shopProfile?.name \|\| (lang === 'am' ? 'ስም የለም' : 'No name')}${shopProfile?.phone ? ` · ${shopProfile.phone}` : ''}`} |
-| `src/components/settings/SettingsGroupedPage.jsx:281` | [NEVER-REVIEWED] | Settings | ${totalEntries} መዝገብ · ምትኬ እና ውጤት | ? `${totalEntries} መዝገብ · ምትኬ እና ውጤት` |
+| `src/components/settings/SettingsGroupedPage.jsx:31` | [NEVER-REVIEWED] | Settings | ባዶ | badgeEmpty: 'ባዶ', |
+| `src/components/settings/SettingsGroupedPage.jsx:32` | [NEVER-REVIEWED] | Settings | ${n} እቃዎች ተቀምጠዋል | itemsSaved: (n) => `${n} እቃዎች ተቀምጠዋል`, |
+| `src/components/settings/SettingsGroupedPage.jsx:33` | [NEVER-REVIEWED] | Settings | ለመጀመር ይጨምሩ | addToGetStarted: 'ለመጀመር ይጨምሩ', |
+| `src/components/settings/SettingsGroupedPage.jsx:34` | [NEVER-REVIEWED] | Settings | ባዶ | recurringEmpty: 'ባዶ', |
+| `src/components/settings/SettingsGroupedPage.jsx:35` | [NEVER-REVIEWED] | Settings | ${n} ወርሃዊ ወጪ | monthlyBills: (n) => `${n} ወርሃዊ ወጪ`, |
+| `src/components/settings/SettingsGroupedPage.jsx:36` | [NEVER-REVIEWED] | Settings | ኪራይ፣ ኢንተርኔት፣ ወዘተ | recurringEmptySub: 'ኪራይ፣ ኢንተርኔት፣ ወዘተ', |
+| `src/components/settings/SettingsGroupedPage.jsx:37` | [NEVER-REVIEWED] | Settings | አንድ መንገድ ያዋቅሩ | setupChannel: 'አንድ መንገድ ያዋቅሩ', |
+| `src/components/settings/SettingsGroupedPage.jsx:38` | [NEVER-REVIEWED] | Settings | ስም የለም | noName: 'ስም የለም', |
+| `src/components/settings/SettingsGroupedPage.jsx:39` | [NEVER-REVIEWED] | Settings | ተዋቅሯል | statusSet: 'ተዋቅሯል', |
+| `src/components/settings/SettingsGroupedPage.jsx:40` | [NEVER-REVIEWED] | Settings | ይጨምሩ | statusPartial: 'ይጨምሩ', |
+| `src/components/settings/SettingsGroupedPage.jsx:41` | [NEVER-REVIEWED] | Settings | የዘገዬ ጊዜ | overdueThreshold: 'የዘገዬ ጊዜ', |
+| `src/components/settings/SettingsGroupedPage.jsx:42` | [NEVER-REVIEWED] | Settings | የማስጠንቂያ ምርጫ | alertsSubtitle: 'የማስጠንቂያ ምርጫ', |
+| `src/components/settings/SettingsGroupedPage.jsx:43` | [NEVER-REVIEWED] | Settings | ራስ-ሰር ማስታወቂያ | remindersSubtitle: 'ራስ-ሰር ማስታወቂያ', |
+| `src/components/settings/SettingsGroupedPage.jsx:44` | [NEVER-REVIEWED] | Settings | ${n} መዝገብ · ምትኬ እና ውጤት | backupSubtitle: (n) => `${n} መዝገብ · ምትኬ እና ውጤት`, |
+| `src/components/settings/SettingsGroupedPage.jsx:45` | [NEVER-REVIEWED] | Settings | ጨለማ/ብርሃን ሁነታ፣ መጠኖችን ደብቅ | appearanceSubtitle: 'ጨለማ/ብርሃን ሁነታ፣ መጠኖችን ደብቅ', |
+| `src/components/settings/SettingsGroupedPage.jsx:46` | [NEVER-REVIEWED] | Settings | አማ | languageShort: 'አማ', |
+| `src/components/settings/SettingsGroupedPage.jsx:47` | [NEVER-REVIEWED] | Settings | ቋንቋ | languageLabel: 'ቋንቋ', |
+| `src/components/settings/SettingsGroupedPage.jsx:50` | [NEVER-REVIEWED] | Settings | አማር‌ኛ በመረጡት | amharicSelected: 'አማር\u{200c}ኛ በመረጡት', |
+| `src/components/settings/SettingsGroupedPage.jsx:51` | [NEVER-REVIEWED] | Settings | Switch to አማር‌ኛ | amharicSwitch: 'Switch to አማር\u{200c}ኛ', |
+| `src/components/settings/SettingsGroupedPage.jsx:52` | [NEVER-REVIEWED] | Settings | ጥያቄዎችን ያግኙ፡ ችግር ያመልክቱ | helpSubtitle: 'ጥያቄዎችን ያግኙ፡ ችግር ያመልክቱ', |
 | `src/components/settings/ShopProfilePanel.jsx:56` | [NEVER-REVIEWED] | Settings | ይህ የዚህ ስልክ ዋና ባለቤት መለያ ነው። እዚህ የሚደረጉ ለውጦች መላውን ሱቅ ማስታወሻ ይነካሉ። | ? 'ይህ የዚህ ስልክ ዋና ባለቤት መለያ ነው። እዚህ የሚደረጉ ለውጦች መላውን ሱቅ ማስታወሻ ይነካሉ።' |
 | `src/components/settings/tabs/DataTab.jsx:60` | [NEVER-REVIEWED] | Settings | ${totalEntries} መዝገብ · ምትኬ እና ውጤት | ? `${totalEntries} መዝገብ · ምትኬ እና ውጤት` |
 | `src/components/settings/tabs/DataTab.jsx:92` | [NEVER-REVIEWED] | Settings | መተግበሪያው ሲታገድ ለማስተካከል እና ለማሻሻል ይረዳል። ምንም የግል መረጃ አይላክም። | ? 'መተግበሪያው ሲታገድ ለማስተካከል እና ለማሻሻል ይረዳል። ምንም የግል መረጃ አይላክም።' |
@@ -641,37 +669,37 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/components/SettingsPage.jsx:24` | [NEVER-REVIEWED] | Settings | ውሂብ | { id: 'data', labelEn: 'Data', labelAm: 'ውሂብ' }, |
 | `src/components/SettingsPage.jsx:129` | [NEVER-REVIEWED] | Settings | የልማት ሁነታ እንደገና ያንብት? ይህ ለመጠበቅ ይፈልጋል | ? 'የልማት ሁነታ እንደገና ያንብት? ይህ ለመጠበቅ ይፈልጋል' |
 | `src/components/SettingsPage.jsx:161` | [NEVER-REVIEWED] | Settings | 🛠 የልማት ሁነታ ተከፍቷል (ለዚህ ክፍለ ጊዜ ብቻ) | ? '🛠 የልማት ሁነታ ተከፍቷል (ለዚህ ክፍለ ጊዜ ብቻ)' |
-| `src/components/shell/AuthRequiredPrompt.jsx:19` | [NEVER-REVIEWED] | Auth & onboarding | እባክዎ ይግቡ | title: 'እባክዎ ይግቡ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:20` | [NEVER-REVIEWED] | Auth & onboarding | መረጃዎን ለማቀነስ የስልክ ቁጥርዎን ያስገቡ | subtitle: 'መረጃዎን ለማቀነስ የስልክ ቁጥርዎን ያስገቡ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:21` | [VERIFIED] | Auth & onboarding | ስልክ ቁጥር | phoneLabel: 'ስልክ ቁጥር', |
-| `src/components/shell/AuthRequiredPrompt.jsx:22` | [VERIFIED] | Auth & onboarding | ቀጥል | continue: 'ቀጥል', |
-| `src/components/shell/AuthRequiredPrompt.jsx:23` | [NEVER-REVIEWED] | Auth & onboarding | የተላከውን ኮድ ያስገቡ | otpLabel: 'የተላከውን ኮድ ያስገቡ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:24` | [NEVER-REVIEWED] | Auth & onboarding | ያረጋግጡ | verify: 'ያረጋግጡ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:25` | [NEVER-REVIEWED] | Auth & onboarding | ኮድ እንደገና ይላኩ | resend: 'ኮድ እንደገና ይላኩ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:26` | [VERIFIED] | Auth & onboarding | ተመለስ | back: 'ተመለስ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:27` | [VERIFIED] | Auth & onboarding | ዝጋ | skip: 'ዝጋ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:28` | [NEVER-REVIEWED] | Auth & onboarding | ትክክለኛ ስልክ ቁጥር ያስገቡ | invalidPhone: 'ትክክለኛ ስልክ ቁጥር ያስገቡ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:29` | [NEVER-REVIEWED] | Auth & onboarding | ኮድ ተላክ! | otpSent: 'ኮድ ተላክ!', |
-| `src/components/shell/AuthRequiredPrompt.jsx:30` | [NEVER-REVIEWED] | Auth & onboarding | በተሳካ ሁኔታ ገብተዋል | success: 'በተሳካ ሁኔታ ገብተዋል', |
-| `src/components/shell/AuthRequiredPrompt.jsx:31` | [NEVER-REVIEWED] | Auth & onboarding | ችግር ተፈጥሮ | error: 'ችግር ተፈጥሮ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:32` | [NEVER-REVIEWED] | Auth & onboarding | የኮድ ጊዜው አልፎበታል። እንደገና ይሰራው | codeExpired: 'የኮድ ጊዜው አልፎበታል። እንደገና ይሰራው', |
-| `src/components/shell/AuthRequiredPrompt.jsx:33` | [NEVER-REVIEWED] | Auth & onboarding | ትክክለኛ ኮድ። እባክዎ ይህልዑት ኮድ ያስገቡ | codeInvalid: 'ትክክለኛ ኮድ። እባክዎ ይህልዑት ኮድ ያስገቡ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:34` | [NEEDS-FIX] | Auth & onboarding | በቀየሩ ከፍተኛ ሙያዊ ሙያዊ ሙያዊ | tooManyAttempts: 'በቀየሩ ከፍተኛ ሙያዊ ሙያዊ ሙያዊ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:35` | [NEVER-REVIEWED] | Auth & onboarding | ማስታወቂያ በSMS ነው የተላከ | sendingViaSMS: 'ማስታወቂያ በSMS ነው የተላከ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:36` | [NEVER-REVIEWED] | Auth & onboarding | ማስታወቂያ በTelegram ነው የተላከ | sendingViaTelegram: 'ማስታወቂያ በTelegram ነው የተላከ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:37` | [NEVER-REVIEWED] | Auth & onboarding | አይደለም? | notOnTeam: 'አይደለም?', |
-| `src/components/shell/AuthRequiredPrompt.jsx:38` | [NEVER-REVIEWED] | Auth & onboarding | ሱቩን ይቀላቀሉ | joinShop: 'ሱቩን ይቀላቀሉ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:39` | [NEVER-REVIEWED] | Auth & onboarding | በመላኪያ ነው... | resending: 'በመላኪያ ነው...', |
-| `src/components/shell/AuthRequiredPrompt.jsx:40` | [NEVER-REVIEWED] | Auth & onboarding | በማረጋገጣ ነው... | verifying: 'በማረጋገጣ ነው...', |
-| `src/components/shell/AuthRequiredPrompt.jsx:41` | [NEEDS-FIX] | Auth & onboarding | የሚስጥር ቃል መዲወ | passwordLabel: 'የሚስጥር ቃል መዲወ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:42` | [NEEDS-FIX] | Auth & onboarding | ከይምት ቃል መዲዛ ይግቡ | passwordLogin: 'ከይምት ቃል መዲዛ ይግቡ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:43` | [NEVER-REVIEWED] | Auth & onboarding | ከOTP ኮድ ይግቡ | otpLogin: 'ከOTP ኮድ ይግቡ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:44` | [NEEDS-FIX] | Auth & onboarding | ትክክለኛ ወይም ችግኛ ይምት ቃል መዲዛ | passwordInvalid: 'ትክክለኛ ወይም ችግኛ ይምት ቃል መዲዛ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:45` | [NEEDS-FIX] | Auth & onboarding | የሚስጥር ቃል መዲዛ ቢሆን 6 በላይ ከአይነት ነው | passwordTooShort: 'የሚስጥር ቃል መዲዛ ቢሆን 6 በላይ ከአይነት ነው', |
-| `src/components/shell/AuthRequiredPrompt.jsx:46` | [NEEDS-FIX] | Auth & onboarding | ትክክለኛ ይምት ቃል መዲዛ | wrongPassword: 'ትክክለኛ ይምት ቃል መዲዛ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:47` | [NEEDS-FIX] | Auth & onboarding | የሚስጥር ቃል መዲዛ ያስገብ | passwordSetup: 'የሚስጥር ቃል መዲዛ ያስገብ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:48` | [NEVER-REVIEWED] | Auth & onboarding | አልጨማምትም — ከOTP ጋር ይጠቀሙ | skipPasswordSetup: 'አልጨማምትም — ከOTP ጋር ይጠቀሙ', |
-| `src/components/shell/AuthRequiredPrompt.jsx:359` | [NEEDS-FIX] | Auth & onboarding | OTP በተሳካ ሁኔታ ገብተዋል። የሚስጥር ቃል መዲዛ ይጨምሩ ለ ፍጥነታዊ መግቢያ? | ? 'OTP በተሳካ ሁኔታ ገብተዋል። የሚስጥር ቃል መዲዛ ይጨምሩ ለ ፍጥነታዊ መግቢያ?' |
+| `src/components/shell/AuthRequiredPrompt.jsx:10` | [NEVER-REVIEWED] | Auth & onboarding | እባክዎ ይግቡ | title: 'እባክዎ ይግቡ', |
+| `src/components/shell/AuthRequiredPrompt.jsx:11` | [NEVER-REVIEWED] | Auth & onboarding | የክላውድ ማመሳሰልን ለመመለስ የስልክ ቁጥርዎን ያስገቡ | subtitle: 'የክላውድ ማመሳሰልን ለመመለስ የስልክ ቁጥርዎን ያስገቡ', |
+| `src/components/shell/AuthRequiredPrompt.jsx:12` | [NEVER-REVIEWED] | Auth & onboarding | የስልክ ቁጥር | phoneLabel: 'የስልክ ቁጥር', |
+| `src/components/shell/AuthRequiredPrompt.jsx:13` | [VERIFIED] | Auth & onboarding | ቀጥል | continue: 'ቀጥል', |
+| `src/components/shell/AuthRequiredPrompt.jsx:14` | [NEVER-REVIEWED] | Auth & onboarding | የተላከውን ኮድ ያስገቡ | otpLabel: 'የተላከውን ኮድ ያስገቡ', |
+| `src/components/shell/AuthRequiredPrompt.jsx:15` | [NEVER-REVIEWED] | Auth & onboarding | ያረጋግጡ | verify: 'ያረጋግጡ', |
+| `src/components/shell/AuthRequiredPrompt.jsx:16` | [NEVER-REVIEWED] | Auth & onboarding | ኮዱን እንደገና ይላኩ | resend: 'ኮዱን እንደገና ይላኩ', |
+| `src/components/shell/AuthRequiredPrompt.jsx:17` | [VERIFIED] | Auth & onboarding | ተመለስ | back: 'ተመለስ', |
+| `src/components/shell/AuthRequiredPrompt.jsx:18` | [VERIFIED] | Auth & onboarding | ዝጋ | skip: 'ዝጋ', |
+| `src/components/shell/AuthRequiredPrompt.jsx:19` | [NEVER-REVIEWED] | Auth & onboarding | ትክክለኛ የስልክ ቁጥር ያስገቡ | invalidPhone: 'ትክክለኛ የስልክ ቁጥር ያስገቡ', |
+| `src/components/shell/AuthRequiredPrompt.jsx:20` | [NEVER-REVIEWED] | Auth & onboarding | ኮዱ ተልኳል! | otpSent: 'ኮዱ ተልኳል!', |
+| `src/components/shell/AuthRequiredPrompt.jsx:21` | [NEVER-REVIEWED] | Auth & onboarding | በተሳካ ሁኔታ ገብተዋል | success: 'በተሳካ ሁኔታ ገብተዋል', |
+| `src/components/shell/AuthRequiredPrompt.jsx:22` | [NEVER-REVIEWED] | Auth & onboarding | የተሳሳተ ነገር ተፈጥሯል | error: 'የተሳሳተ ነገር ተፈጥሯል', |
+| `src/components/shell/AuthRequiredPrompt.jsx:23` | [NEVER-REVIEWED] | Auth & onboarding | የኮዱ ጊዜ አልፏል። እባክዎ አዲስ ኮድ ይጠይቁ። | codeExpired: 'የኮዱ ጊዜ አልፏል። እባክዎ አዲስ ኮድ ይጠይቁ።', |
+| `src/components/shell/AuthRequiredPrompt.jsx:24` | [NEVER-REVIEWED] | Auth & onboarding | ኮዱ ትክክል አይደለም። እባክዎ እንደገና ይሞክሩ። | codeInvalid: 'ኮዱ ትክክል አይደለም። እባክዎ እንደገና ይሞክሩ።', |
+| `src/components/shell/AuthRequiredPrompt.jsx:25` | [NEVER-REVIEWED] | Auth & onboarding | በጣም ብዙ ሙከራዎች ተደርገዋል። እባክዎ አዲስ ኮድ ይጠይቁ። | tooManyAttempts: 'በጣም ብዙ ሙከራዎች ተደርገዋል። እባክዎ አዲስ ኮድ ይጠይቁ።', |
+| `src/components/shell/AuthRequiredPrompt.jsx:26` | [NEVER-REVIEWED] | Auth & onboarding | በSMS ተልኳል | sendingViaSMS: 'በSMS ተልኳል', |
+| `src/components/shell/AuthRequiredPrompt.jsx:27` | [NEVER-REVIEWED] | Auth & onboarding | በTelegram ተልኳል | sendingViaTelegram: 'በTelegram ተልኳል', |
+| `src/components/shell/AuthRequiredPrompt.jsx:28` | [NEVER-REVIEWED] | Auth & onboarding | በሱቁ ውስጥ ሰራተኛ አይደሉም? | notOnTeam: 'በሱቁ ውስጥ ሰራተኛ አይደሉም?', |
+| `src/components/shell/AuthRequiredPrompt.jsx:29` | [NEVER-REVIEWED] | Auth & onboarding | ሱቅ ይቀላቀሉ | joinShop: 'ሱቅ ይቀላቀሉ', |
+| `src/components/shell/AuthRequiredPrompt.jsx:30` | [NEVER-REVIEWED] | Auth & onboarding | በመላክ ላይ… | resending: 'በመላክ ላይ…', |
+| `src/components/shell/AuthRequiredPrompt.jsx:31` | [NEVER-REVIEWED] | Auth & onboarding | በማረጋገጥ ላይ… | verifying: 'በማረጋገጥ ላይ…', |
+| `src/components/shell/AuthRequiredPrompt.jsx:32` | [NEVER-REVIEWED] | Auth & onboarding | የይለፍ ቃል | passwordLabel: 'የይለፍ ቃል', |
+| `src/components/shell/AuthRequiredPrompt.jsx:33` | [NEVER-REVIEWED] | Auth & onboarding | በይለፍ ቃል ይግቡ | passwordLogin: 'በይለፍ ቃል ይግቡ', |
+| `src/components/shell/AuthRequiredPrompt.jsx:34` | [NEVER-REVIEWED] | Auth & onboarding | በOTP ኮድ ይግቡ | otpLogin: 'በOTP ኮድ ይግቡ', |
+| `src/components/shell/AuthRequiredPrompt.jsx:35` | [NEVER-REVIEWED] | Auth & onboarding | የይለፍ ቃል ትክክል አይደለም ወይም በጣም አጭር ነው | passwordInvalid: 'የይለፍ ቃል ትክክል አይደለም ወይም በጣም አጭር ነው', |
+| `src/components/shell/AuthRequiredPrompt.jsx:36` | [NEVER-REVIEWED] | Auth & onboarding | የይለፍ ቃል ቢያንስ 6 ቁምፊ መሆን አለበት | passwordTooShort: 'የይለፍ ቃል ቢያንስ 6 ቁምፊ መሆን አለበት', |
+| `src/components/shell/AuthRequiredPrompt.jsx:37` | [NEVER-REVIEWED] | Auth & onboarding | የይለፍ ቃል ትክክል አይደለም | wrongPassword: 'የይለፍ ቃል ትክክል አይደለም', |
+| `src/components/shell/AuthRequiredPrompt.jsx:38` | [NEVER-REVIEWED] | Auth & onboarding | የይለፍ ቃል ያዘጋጁ | passwordSetup: 'የይለፍ ቃል ያዘጋጁ', |
+| `src/components/shell/AuthRequiredPrompt.jsx:39` | [NEVER-REVIEWED] | Auth & onboarding | ዝለል — በOTP ይቀጥሉ | skipPasswordSetup: 'ዝለል — በOTP ይቀጥሉ', |
+| `src/components/shell/AuthRequiredPrompt.jsx:40` | [NEVER-REVIEWED] | Auth & onboarding | በተሳካ ሁኔታ ገብተዋል! በፍጥነት ለመግባት የይለፍ ቃል ያዘጋጁ? | passwordSetupPrompt: 'በተሳካ ሁኔታ ገብተዋል! በፍጥነት ለመግባት የይለፍ ቃል ያዘጋጁ?', |
 | `src/components/staff/StaffActivityFeed.jsx:116` | [NEVER-REVIEWED] | Staff | · ${fmt(totalAmount)} ${t('birr', 'ብር')} | {totalAmount > 0 && ` · ${fmt(totalAmount)} ${t('birr', 'ብር')}`} |
 | `src/components/staff/StaffActivityFeed.jsx:161` | [NEVER-REVIEWED] | Staff | የሰራተኞች እንቅስቃሴ እዚህ ይታያል | 'የሰራተኞች እንቅስቃሴ እዚህ ይታያል')} |
 | `src/components/staff/StaffJoinCode.jsx:18` | [NEVER-REVIEWED] | Staff | ${t('Failed to reset join code', 'ኮድ አልተሻከረም')}: ${result.error} | fireToast(`${t('Failed to reset join code', 'ኮድ አልተሻከረም')}: ${result.error}`, 4500); |
@@ -727,8 +755,23 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/components/SyncStatusIndicator.jsx:130` | [NEVER-REVIEWED] | Other | ${days} ${lang === 'am' ? 'ቀን' : 'day'} ${lang === 'am' ? 'በፊት' : 'ago'} | return `${days} ${lang === 'am' ? 'ቀን' : 'day'} ${lang === 'am' ? 'በፊት' : 'ago'}`; |
 | `src/components/SyncStatusIndicator.jsx:157` | [NEVER-REVIEWED] | Other | (${syncState.pendingCount}) ${lang === 'am' ? 'የተመለከተው' : 'Pending'} | text: `(${syncState.pendingCount}) ${lang === 'am' ? 'የተመለከተው' : 'Pending'}`, |
 | `src/components/TimelineView.jsx:39` | [NEVER-REVIEWED] | Other | ${lang === 'am' ? '½ ከፊል' : '½ Partial'}${row.payment_provider ? | if (method === 'partial') return `${lang === 'am' ? '½ ከፊል' : '½ Partial'}${row.payment_provider ? ` · ${row.payment_provider}` : ''}`; |
-| `src/components/TodayBusiness.jsx:62` | [NEVER-REVIEWED] | Other | ${personName}${lang === 'am' ? ' · የዛሬ ሽያጭ' : " · today's sales"} | ? `${personName}${lang === 'am' ? ' · የዛሬ ሽያጭ' : " · today's sales"}` |
-| `src/components/TodayBusiness.jsx:64` | [NEVER-REVIEWED] | Other | ዛሬ ጠቅላላ ሽያጭ${staffCount > 0 ? | ? `ዛሬ ጠቅላላ ሽያጭ${staffCount > 0 ? ` (${staffCount + 1} ሰው)` : ''}` |
+| `src/components/TodayBusiness.jsx:10` | [NEVER-REVIEWED] | Other | · የዛሬ ሽያጭ | todaySalesSuffix: ' · የዛሬ ሽያጭ', |
+| `src/components/TodayBusiness.jsx:11` | [NEVER-REVIEWED] | Other | ዛሬ ጠቅላላ ሽያጭ${staffCount > 0 ? | totalSales: (staffCount) => `ዛሬ ጠቅላላ ሽያጭ${staffCount > 0 ? ` (${staffCount + 1} ሰው)` : ''}`, |
+| `src/components/TodayBusiness.jsx:12` | [NEVER-REVIEWED] | Other | 💵 ጥሬ ገንዘብ | cash: '💵 ጥሬ ገንዘብ', |
+| `src/components/TodayBusiness.jsx:13` | [NEVER-REVIEWED] | Other | 📱 ዲጂታል | digital: '📱 ዲጂታል', |
+| `src/components/TodayBusiness.jsx:14` | [NEVER-REVIEWED] | Other | 📤 ወጪ | expenses: '📤 ወጪ', |
+| `src/components/TodayBusiness.jsx:15` | [NEVER-REVIEWED] | Other | 💰 የዕዳ መሰብሰብ | collections: '💰 የዕዳ መሰብሰብ', |
+| `src/components/TodayBusiness.jsx:16` | [NEVER-REVIEWED] | Other | ከፊል ክፍያዎች | partialPayments: 'ከፊል ክፍያዎች', |
+| `src/components/TodayBusiness.jsx:17` | [NEVER-REVIEWED] | Other | 💵 በጥሬ የተቀበለ | receivedCash: '💵 በጥሬ የተቀበለ', |
+| `src/components/TodayBusiness.jsx:18` | [NEVER-REVIEWED] | Other | 📱 በባንክ/ዋሌት የተቀበለ | receivedBankWallet: '📱 በባንክ/ዋሌት የተቀበለ', |
+| `src/components/TodayBusiness.jsx:19` | [NEVER-REVIEWED] | Other | ↩ ገና ያልተከፈለ (ዱቤ) | stillOwed: '↩ ገና ያልተከፈለ (ዱቤ)', |
+| `src/components/TodayBusiness.jsx:20` | [NEVER-REVIEWED] | Other | 💵 ሊኖርህ የሚገባ ገንዘብ | cashYouShouldHave: '💵 ሊኖርህ የሚገባ ገንዘብ', |
+| `src/components/TodayBusiness.jsx:21` | [NEVER-REVIEWED] | Other | ↓ በእጅህ ያለ ገንዘብ | cashInHandRow: '↓ በእጅህ ያለ ገንዘብ', |
+| `src/components/TodayBusiness.jsx:22` | [NEVER-REVIEWED] | Other | 📊 ልዩነት | difference: '📊 ልዩነት', |
+| `src/components/TodayBusiness.jsx:23` | [NEVER-REVIEWED] | Other | የቆጠርኩት ጥሬ ገንዘብ | cashICounted: 'የቆጠርኩት ጥሬ ገንዘብ', |
+| `src/components/TodayBusiness.jsx:24` | [NEVER-REVIEWED] | Other | በእጅህ ያለ ገንዘብ | cashInHandLabel: 'በእጅህ ያለ ገንዘብ', |
+| `src/components/TodayBusiness.jsx:25` | [NEVER-REVIEWED] | Other | አረጋግጥ | check: 'አረጋግጥ', |
+| `src/components/TodayBusiness.jsx:26` | [VERIFIED] | Other | ዝጋ | close: 'ዝጋ', |
 | `src/components/TransactionDetailSheet.jsx:48` | [VERIFIED] | Other | ክፍያ | ? (currentLang === 'am' ? 'ክፍያ' : 'PAYMENT') |
 | `src/components/TransactionDetailSheet.jsx:49` | [VERIFIED] | Other | ዱቤ | : (currentLang === 'am' ? 'ዱቤ' : 'CREDIT'); |
 | `src/components/TransactionDetailSheet.jsx:86` | [NEVER-REVIEWED] | Other | የግብይት ዝርዝር | {currentLang === 'am' ? 'የግብይት ዝርዝር' : 'Transaction Detail'} |
@@ -741,7 +784,7 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/components/TransactionDetailSheet.jsx:191` | [VERIFIED] | Other | ብዛት | label={currentLang === 'am' ? 'ብዛት' : 'Quantity'} |
 | `src/components/TransactionDetailSheet.jsx:192` | [NEVER-REVIEWED] | Other | ${tx.quantity} ${currentLang === 'am' ? 'ዕቃ' : 'pcs'} | value={`${tx.quantity} ${currentLang === 'am' ? 'ዕቃ' : 'pcs'}`} |
 | `src/components/TransactionDetailSheet.jsx:201` | [NEVER-REVIEWED] | Other | የተመዘገበው | label={currentLang === 'am' ? 'የተመዘገበው' : 'Recorded by'} |
-| `src/components/TransactionDetailSheet.jsx:217` | [NEEDS-FIX] | Other | ቀሪ ቀሪ | {currentLang === 'am' ? 'ቀሪ ቀሪ' : 'Balance After'} |
+| `src/components/TransactionDetailSheet.jsx:217` | [VERIFIED] | Other | ከዚህ ግቤት በኋላ ያለ ቀሪ ሂሳብ | {currentLang === 'am' ? 'ከዚህ ግቤት በኋላ ያለ ቀሪ ሂሳብ' : 'Balance After'} |
 | `src/components/TransactionDetailSheet.jsx:246` | [NEVER-REVIEWED] | Other | ዕቃዎች | {items.length} {currentLang === 'am' ? 'ዕቃዎች' : 'items'} |
 | `src/components/TransactionDetailSheet.jsx:289` | [NEVER-REVIEWED] | Other | የዕቃ ፎቶ | {currentLang === 'am' ? 'የዕቃ ፎቶ' : 'Photo proof'} |
 | `src/components/TransactionDetailSheet.jsx:292` | [NEVER-REVIEWED] | Other | ፎቶ | {photoList.length} {currentLang === 'am' ? 'ፎቶ' : 'photo(s)'} |
@@ -752,6 +795,64 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/components/TransactionDetailSheet.jsx:428` | [NEVER-REVIEWED] | Other | ይህ ተግባር ሊቀለብት አይችልም። የደንበኛው ቀሪ ተጽዕኖ ያደርጋል። | : 'ይህ ተግባር ሊቀለብት አይችልም። የደንበኛው ቀሪ ተጽዕኖ ያደርጋል።') |
 | `src/components/TransactionDetailSheet.jsx:448` | [NEVER-REVIEWED] | Other | አጥፋ | {currentLang === 'am' ? 'አጥፋ' : 'Delete Forever'} |
 | `src/components/TransactionDetailSheet.jsx:462` | [NEVER-REVIEWED] | Other | አይስረዝም | {currentLang === 'am' ? 'አይስረዝም' : 'No, Keep It'} |
+| `src/components/TransactionForm.jsx:51` | [VERIFIED] | Transactions — form | ተመለስ | back: 'ተመለስ', |
+| `src/components/TransactionForm.jsx:52` | [NEVER-REVIEWED] | Transactions — form | በ${name} እየተመዘገበ | recordingAs: (name) => `በ${name} እየተመዘገበ`, |
+| `src/components/TransactionForm.jsx:53` | [VERIFIED] | Transactions — form | ሰርዝ | cancel: 'ሰርዝ', |
+| `src/components/TransactionForm.jsx:54` | [VERIFIED] | Transactions — form | መጠን | amount: 'መጠን', |
+| `src/components/TransactionForm.jsx:55` | [VERIFIED] | Transactions — form | ማስታወሻ (አማራጭ) | noteOptional: 'ማስታወሻ (አማራጭ)', |
+| `src/components/TransactionForm.jsx:56` | [VERIFIED] | Transactions — form | ፎቶ አክል | addPhotoAria: 'ፎቶ አክል', |
+| `src/components/TransactionForm.jsx:57` | [VERIFIED] | Transactions — form | ዝርዝሩን ይመዝቡ... | addDetails: 'ዝርዝሩን ይመዝቡ...', |
+| `src/components/TransactionForm.jsx:58` | [NEVER-REVIEWED] | Transactions — form | ፎቶ | proofPhotos: 'ፎቶ', |
+| `src/components/TransactionForm.jsx:59` | [NEVER-REVIEWED] | Transactions — form | ደንበኛ | customerLabel: 'ደንበኛ', |
+| `src/components/TransactionForm.jsx:60` | [NEVER-REVIEWED] | Transactions — form | ስም ይተይቡ... | customerPlaceholder: 'ስም ይተይቡ...', |
+| `src/components/TransactionForm.jsx:61` | [VERIFIED] | Transactions — form | እንደ አዲስ ደንበኛ አክል | addAsNewCustomer: 'እንደ አዲስ ደንበኛ አክል', |
+| `src/components/TransactionForm.jsx:62` | [VERIFIED] | Transactions — form | ደንበኛ አልተገኘም | noCustomerFound: 'ደንበኛ አልተገኘም', |
+| `src/components/TransactionForm.jsx:63` | [VERIFIED] | Transactions — form | አክል | add: 'አክል', |
+| `src/components/TransactionForm.jsx:64` | [VERIFIED] | Transactions — form | ዱቤ | balanceShort: 'ዱቤ', |
+| `src/components/TransactionForm.jsx:65` | [VERIFIED] | Transactions — form | መቼ ይከፍላል? | whenDue: 'መቼ ይከፍላል?', |
+| `src/components/TransactionForm.jsx:66` | [NEVER-REVIEWED] | Transactions — form | አማራጭ | optional: 'አማራጭ', |
+| `src/components/TransactionForm.jsx:67` | [VERIFIED] | Transactions — form | ምረጥ | pick: 'ምረጥ', |
+| `src/components/TransactionForm.jsx:68` | [VERIFIED] | Transactions — form | የተቀበሉት መጠን | amountReceived: 'የተቀበሉት መጠን', |
+| `src/components/TransactionForm.jsx:69` | [VERIFIED] | Transactions — form | ብር | birr: 'ብር', |
+| `src/components/TransactionForm.jsx:70` | [VERIFIED] | Transactions — form | ቀሪ ዱቤ | creditOwed: 'ቀሪ ዱቤ', |
+| `src/components/TransactionForm.jsx:71` | [NEVER-REVIEWED] | Transactions — form | የተቀበሉት ሙሉ ነው — "ሙሉ" ይምረጡ | fullReceivedWarning: 'የተቀበሉት ሙሉ ነው — "ሙሉ" ይምረጡ', |
+| `src/components/TransactionForm.jsx:72` | [VERIFIED] | Transactions — form | ብር | currency: 'ብር', |
+| `src/components/TransactionForm.jsx:73` | [VERIFIED] | Transactions — form | በ | via: 'በ', |
+| `src/components/TransactionForm.jsx:74` | [NEVER-REVIEWED] | Transactions — form | የቀሪው መክፈያ ቀን | remainingDueDate: 'የቀሪው መክፈያ ቀን', |
+| `src/components/TransactionForm.jsx:75` | [NEVER-REVIEWED] | Transactions — form | ከላይ ደንበኛ ይምረጡ ወይም ያክሉ | selectOrAddCustomer: 'ከላይ ደንበኛ ይምረጡ ወይም ያክሉ', |
+| `src/components/TransactionForm.jsx:76` | [VERIFIED] | Transactions — form | ተቀምጧል | saved: 'ተቀምጧል', |
+| `src/components/TransactionForm.jsx:77` | [NEVER-REVIEWED] | Transactions — form | በዚህ ስልክ ተቀምጧል · በኋላ ይመሳሰላል | savedOnPhone: 'በዚህ ስልክ ተቀምጧል · በኋላ ይመሳሰላል', |
+| `src/components/TransactionForm.jsx:78` | [NEVER-REVIEWED] | Transactions — form | ዱቤ አስቀምጥ · ${amount} ${currency} | saveCreditAmount: (amount, currency) => `ዱቤ አስቀምጥ · ${amount} ${currency}`, |
+| `src/components/TransactionForm.jsx:79` | [NEVER-REVIEWED] | Transactions — form | አስቀምጥ · ${amount} ${currency} | saveAmount: (amount, currency) => `አስቀምጥ · ${amount} ${currency}`, |
+| `src/components/TransactionForm.jsx:80` | [NEVER-REVIEWED] | Transactions — form | ለፎቶ ሽያጭ መጠን ያክሉ | addAmountForPhotoSale: 'ለፎቶ ሽያጭ መጠን ያክሉ', |
+| `src/components/TransactionForm.jsx:81` | [NEVER-REVIEWED] | Transactions — form | አስቀምጥ | saveGeneric: 'አስቀምጥ', |
+| `src/components/TransactionForm.jsx:82` | [NEVER-REVIEWED] | Transactions — form | አጽዳ | clear: 'አጽዳ', |
+| `src/components/TransactionForm.jsx:83` | [VERIFIED] | Transactions — form | አቅጣጫ | direction: 'አቅጣጫ', |
+| `src/components/TransactionForm.jsx:84` | [VERIFIED] | Transactions — form | ያበደርኩት | owesMe: 'ያበደርኩት', |
+| `src/components/TransactionForm.jsx:85` | [VERIFIED] | Transactions — form | የተበደርኩት | iOwe: 'የተበደርኩት', |
+| `src/components/TransactionForm.jsx:86` | [VERIFIED] | Transactions — form | ፈጣን ሙላ | quickFill: 'ፈጣን ሙላ', |
+| `src/components/TransactionForm.jsx:87` | [NEVER-REVIEWED] | Transactions — form | በቅንብሮች ውስጥ ሌሎች ተደጋጋሚ ወጪዎችን ማከል ይችላሉ | recurringHint: 'በቅንብሮች ውስጥ ሌሎች ተደጋጋሚ ወጪዎችን ማከል ይችላሉ', |
+| `src/components/TransactionForm.jsx:88` | [VERIFIED] | Transactions — form | ፈጣን ሙላ | quickFillExamples: 'ፈጣን ሙላ', |
+| `src/components/TransactionForm.jsx:89` | [NEVER-REVIEWED] | Transactions — form | ኪራይ | rent: 'ኪራይ', |
+| `src/components/TransactionForm.jsx:90` | [NEVER-REVIEWED] | Transactions — form | እቁብ | equb: 'እቁብ', |
+| `src/components/TransactionForm.jsx:91` | [VERIFIED] | Transactions — form | መጠን | amountUpper: 'መጠን', |
+| `src/components/TransactionForm.jsx:92` | [NEVER-REVIEWED] | Transactions — form | የክፍያ ዘዴ | paymentMethod: 'የክፍያ ዘዴ', |
+| `src/components/TransactionForm.jsx:93` | [NEVER-REVIEWED] | Transactions — form | አዲስ ደንበኛ ይመልከቱ | addNewCustomer: 'አዲስ ደንበኛ ይመልከቱ', |
+| `src/components/TransactionForm.jsx:94` | [VERIFIED] | Transactions — form | ስልክ (አማራጭ) | phoneOptional: 'ስልክ (አማራጭ)', |
+| `src/components/TransactionForm.jsx:95` | [VERIFIED] | Transactions — form | የመክፍያ ቀን ይምረጡ | chooseDueDate: 'የመክፍያ ቀን ይምረጡ', |
+| `src/components/TransactionForm.jsx:96` | [NEVER-REVIEWED] | Transactions — form | ↑ ስም ይተይቡ | blockerName: '↑ ስም ይተይቡ', |
+| `src/components/TransactionForm.jsx:97` | [NEVER-REVIEWED] | Transactions — form | ↑ የመክፈያ ቀን ይምረጡ | blockerDue: '↑ የመክፈያ ቀን ይምረጡ', |
+| `src/components/TransactionForm.jsx:98` | [NEVER-REVIEWED] | Transactions — form | ↑ ስልክ ስህተት | blockerPhone: '↑ ስልክ ስህተት', |
+| `src/components/TransactionForm.jsx:99` | [VERIFIED] | Transactions — form | ተደጋጋሚ ወጪ አክል | addRecurringTitle: 'ተደጋጋሚ ወጪ አክል', |
+| `src/components/TransactionForm.jsx:100` | [VERIFIED] | Transactions — form | ይህን ወጪ ለሚቀጥሉ ጊዜያት አስቀምጥ | addRecurringBlurb: 'ይህን ወጪ ለሚቀጥሉ ጊዜያት አስቀምጥ', |
+| `src/components/TransactionForm.jsx:101` | [VERIFIED] | Transactions — form | ምን ላይ ወጪ? | spentOn: 'ምን ላይ ወጪ?', |
+| `src/components/TransactionForm.jsx:102` | [VERIFIED] | Transactions — form | ጠቅላላ ስንት? | howMuchTotal: 'ጠቅላላ ስንት?', |
+| `src/components/TransactionForm.jsx:103` | [VERIFIED] | Transactions — form | ድግግሞሽ | frequency: 'ድግግሞሽ', |
+| `src/components/TransactionForm.jsx:104` | [VERIFIED] | Transactions — form | ዕለታዊ | daily: 'ዕለታዊ', |
+| `src/components/TransactionForm.jsx:105` | [VERIFIED] | Transactions — form | ሳምንታዊ | weekly: 'ሳምንታዊ', |
+| `src/components/TransactionForm.jsx:106` | [VERIFIED] | Transactions — form | ወርሃዊ | monthly: 'ወርሃዊ', |
+| `src/components/TransactionForm.jsx:107` | [VERIFIED] | Transactions — form | አስቀምጥ እና ተጠቀም | addAndUse: 'አስቀምጥ እና ተጠቀም', |
+| `src/components/TransactionForm.jsx:149` | [NEVER-REVIEWED] | Transactions — form | እቁብ | equb: 'እቁብ', |
 | `src/components/TransactionRow.jsx:71` | [NEVER-REVIEWED] | Other | ${settlement.settledCount} ተከፍሏል | ? `${settlement.settledCount} ተከፍሏል` |
 | `src/constants/settings.js:2` | [VERIFIED] | Other | ዕለታዊ | export const FREQ_LABELS_AM = { daily: 'ዕለታዊ', weekly: 'ሳምንታዊ', monthly: 'ወርሃዊ' }; |
 | `src/constants/settings.js:2` | [VERIFIED] | Other | ሳምንታዊ | export const FREQ_LABELS_AM = { daily: 'ዕለታዊ', weekly: 'ሳምንታዊ', monthly: 'ወርሃዊ' }; |
@@ -766,6 +867,8 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/labels/onboarding.js:8` | [DRAFT-REVIEWED-PENDING] | Onboarding — labels | ስምዎን ያስገቡ | *  - namePlaceholder: the AM side is the INLINE literal ('ስምዎን ያስገቡ'); the |
 | `src/labels/onboarding.js:11` | [VERIFIED] | Onboarding — labels | ለምሳሌ ትግስት | *    ('ለምሳሌ ትግስት') was dead in this slot; the now-unused dict key is |
 | `src/labels/onboarding.js:44` | [DRAFT-REVIEWED-PENDING] | Onboarding — labels | በዚህ ስልክ ብቻ ተቀምጧል — ኢንተርኔት ሲገኝ ማገናኘት ይችላሉ | am: 'በዚህ ስልክ ብቻ ተቀምጧል — ኢንተርኔት ሲገኝ ማገናኘት ይችላሉ', |
+| `src/labels/onboarding.js:57` | [DRAFT-REVIEWED-PENDING] | Onboarding — labels | ይህ ስልክ ቁጥር ቀድሞ ተመዝግቧል | am: 'ይህ ስልክ ቁጥር ቀድሞ ተመዝግቧል', |
+| `src/labels/onboarding.js:61` | [DRAFT-REVIEWED-PENDING] | Onboarding — labels | ይህ ቁጥር በሌላ ማስታወሻ ጥቅም ላይ ስለሚውል ይህ አልተፈጠረም። ያለ ቁጥር ይቀጥሉ፣ ወይም ሌላ ቁጥር ያስገቡ። | am: 'ይህ ቁጥር በሌላ ማስታወሻ ጥቅም ላይ ስለሚውል ይህ አልተፈጠረም። ያለ ቁጥር ይቀጥሉ፣ ወይም ሌላ ቁጥር ያስገቡ።', |
 | `src/labels/settings.js:28` | [DRAFT-REVIEWED-PENDING] | Settings — labels | ${done} ከ ${total} ተዋቅሯል | am: ({ done, total }) => `${done} ከ ${total} ተዋቅሯል`, |
 | `src/labels/shared.js:4` | [VERIFIED] | Shared labels | ብር | * Extracted because TransactionForm uses 'ብር'/'birr' in 6 places and other |
 | `src/labels/shared.js:10` | [VERIFIED] | Shared labels | ብር | * NOTE (zero term decisions): 'ብር' (AM) vs 'birr' (EN) inconsistency preserved |
@@ -824,8 +927,6 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/utils/ethiopianCalendar.js:78` | [NEVER-REVIEWED] | Utils & stores | ሳም ${nextWeekParts.day} | { label: `ሳም ${nextWeekParts.day}`, value: nextWeek.getTime(), day: nextWeekParts.day, display: formatEthiopianShort(nextWeek) }, |
 | `src/utils/payPageLink.js:56` | [NEVER-REVIEWED] | Utils & stores | ሰላም! ለ${who} የካቶርን ክፈያ በዚህ ማገናኛ መክፈል ይችላሉ። የሚከፈል መጠን: ${amt} ብር። | return `ሰላም! ለ${who} የካቶርን ክፈያ በዚህ ማገናኛ መክፈል ይችላሉ። የሚከፈል መጠን: ${amt} ብር።`; |
 | `src/utils/photoProof.js:65` | [NEVER-REVIEWED] | Utils & stores | ${count} ፎቶ${count === 1 ? '' : 'ዎች'} | if (lang === 'am') return `${count} ፎቶ${count === 1 ? '' : 'ዎች'}`; |
-| `src/utils/reminderData.js:56` | [NEVER-REVIEWED] | Utils & stores | No activity yet today. Record your first sale! ዛሬውን ሽያጭ ይመዝግቡ። | body: "No activity yet today. Record your first sale! ዛሬውን ሽያጭ ይመዝግቡ።", |
-| `src/utils/reminderData.js:72` | [NEVER-REVIEWED] | Utils & stores | Don't forget to record today's sales. ዛሬውን ሽያጭ ይመዝግቡ። | body: "Don't forget to record today's sales. ዛሬውን ሽያጭ ይመዝግቡ።", |
 | `src/utils/reminders.js:18` | [NEVER-REVIEWED] | Utils & stores | ሰላም {name}፣ ለ{shop} {amount} ብር ዱቤ አለዎት። ሲቻልዎ ያስታውሱ። እናመሰግናለን። | am: 'ሰላም {name}፣ ለ{shop} {amount} ብር ዱቤ አለዎት። ሲቻልዎ ያስታውሱ። እናመሰግናለን።', |
 | `src/utils/reminders.js:24` | [NEVER-REVIEWED] | Utils & stores | ሰላም {name}፣ ለ{shop} {amount} ብር ዱቤ ይከፍሉ። እባክዎ በቅርብ ይምጡ። | am: 'ሰላም {name}፣ ለ{shop} {amount} ብር ዱቤ ይከፍሉ። እባክዎ በቅርብ ይምጡ።', |
 | `src/utils/reminders.js:30` | [NEVER-REVIEWED] | Utils & stores | ሰላም {name}፣ የ{amount} ብር ዱቤ ለ{shop} አልተከፈለም። እባክዎ ዛሬ ያስተናግዱ። | am: 'ሰላም {name}፣ የ{amount} ብር ዱቤ ለ{shop} አልተከፈለም። እባክዎ ዛሬ ያስተናግዱ።', |
@@ -984,36 +1085,15 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/components/analytics/SimpleAnalytics.jsx:200` | [NEVER-REVIEWED] | `inline-ternary` | Reports & story | of | ከ |
 | `src/components/analytics/SimpleAnalytics.jsx:200` | [NEVER-REVIEWED] | `inline-ternary` | Reports & story | transactions | ግብይቶች |
 | `src/components/analytics/SimpleAnalytics.jsx:210` | [NEVER-REVIEWED] | `inline-ternary` | Reports & story | All Events | ሁሉም ክስተቶች |
-| `src/components/AppBottomNav.jsx:5` | [NEVER-REVIEWED] | `locale-object` | App shell | Today | የዛሬ |
-| `src/components/AppBottomNav.jsx:6` | [VERIFIED] | `locale-object` | App shell | Credit | ዱቤ |
-| `src/components/AppBottomNav.jsx:7` | [VERIFIED] | `locale-object` | App shell | Report | ሪፖርት |
-| `src/components/AppBottomNav.jsx:8` | [NEVER-REVIEWED] | `locale-object` | App shell | Staff | ሰራተኞች |
-| `src/components/AppBottomNav.jsx:9` | [VERIFIED] | `locale-object` | App shell | More | ተጨማሪ |
+| `src/components/AppBottomNav.jsx:6` | [NEVER-REVIEWED] | `locale-object` | App shell | Today | የዛሬ |
+| `src/components/AppBottomNav.jsx:7` | [VERIFIED] | `locale-object` | App shell | Credit | ዱቤ |
+| `src/components/AppBottomNav.jsx:8` | [VERIFIED] | `locale-object` | App shell | Report | ሪፖርት |
+| `src/components/AppBottomNav.jsx:9` | [NEVER-REVIEWED] | `locale-object` | App shell | Staff | ሰራተኞች |
+| `src/components/AppBottomNav.jsx:10` | [VERIFIED] | `locale-object` | App shell | More | ተጨማሪ |
 | `src/components/AppHeader.jsx:141` | [NEVER-REVIEWED] | `inline-ternary` | App shell | Notifications | ማስጠንቂቾች |
-| `src/components/AppShell.jsx:1164` | [VERIFIED] | `inline-ternary` | Other | Entry deleted | ተሰርዟል |
-| `src/components/AppShell.jsx:1172` | [NEVER-REVIEWED] | `inline-ternary` | Other | Restored ✓ | ተመልሷል ✓ |
-| `src/components/AppShell.jsx:1446` | [NEVER-REVIEWED] | `inline-ternary` | Other | All reminders sent | ሁሉም ማሳሰቢያዎች ተልከዋል |
-| `src/components/AskNotebookFAB.jsx:10` | [NEVER-REVIEWED] | `inline-ternary` | Other | Ask my notebook | ማስታወሻ ደብተርዎን ይጠይቁ |
-| `src/components/AskNotebookFAB.jsx:49` | [NEVER-REVIEWED] | `inline-ternary` | Other | Ask | ጠይቅ |
-| `src/components/AuthGate.jsx:127` | [NEVER-REVIEWED] | `inline-ternary` | Auth & onboarding | Please sign in first, then enter the code | በመጀመሪያ ይግቡ ከዚያ ኮዱን ይጠቀሙ |
-| `src/components/BankDataSharing.jsx:9` | [NEVER-REVIEWED] | `data-row` | Other | Commercial Bank of Ethiopia | የኢትዮጵያ ንግድ ባንክ |
-| `src/components/BankDataSharing.jsx:10` | [NEVER-REVIEWED] | `data-row` | Other | Dashen Bank | ዳሸን ባንክ |
-| `src/components/BankDataSharing.jsx:11` | [NEVER-REVIEWED] | `data-row` | Other | Awash Bank | አዋሽ ባንክ |
-| `src/components/BankDataSharing.jsx:12` | [NEVER-REVIEWED] | `data-row` | Other | Wegagen Bank | ወጋገን ባንክ |
-| `src/components/BankDataSharing.jsx:13` | [NEVER-REVIEWED] | `data-row` | Other | National Bank of Ethiopia (NBE) | የኢትዮጵያ ብሔራዊ ባንክ |
-| `src/components/BankDataSharing.jsx:59` | [NEVER-REVIEWED] | `inline-ternary` | Other | Revoke access for this bank? | ይህን ባንክ ይቀሩ? |
-| `src/components/BankDataSharing.jsx:69` | [NEVER-REVIEWED] | `inline-ternary` | Other | Bank Data Sharing | የባንክ ውሂብ ማጋራት |
-| `src/components/BankDataSharing.jsx:76` | [NEVER-REVIEWED] | `inline-ternary` | Other | Grant Access | ባንክ ያክሉ |
-| `src/components/BankDataSharing.jsx:77` | [NEVER-REVIEWED] | `inline-ternary` | Other | Revoke | ይቀሩ |
-| `src/components/BankDataSharing.jsx:78` | [VERIFIED] | `inline-ternary` | Other | Active | ንቁ |
-| `src/components/BankDataSharing.jsx:79` | [NEVER-REVIEWED] | `inline-ternary` | Other | Select a bank | ባንክ ይምረጡ |
-| `src/components/BankDataSharing.jsx:80` | [NEVER-REVIEWED] | `inline-ternary` | Other | What to share | የማጋራት ምርጫዎች |
-| `src/components/BankDataSharing.jsx:81` | [NEVER-REVIEWED] | `inline-ternary` | Other | Sales data | የሽያጭ መረጃ |
-| `src/components/BankDataSharing.jsx:82` | [NEVER-REVIEWED] | `inline-ternary` | Other | Credit (dubie) data | የዱቤ መረጃ |
-| `src/components/BankDataSharing.jsx:83` | [NEVER-REVIEWED] | `inline-ternary` | Other | Customer info (name, phone) | የደንበኛ መረጃ (ስም፣ ስልክ) |
-| `src/components/BankDataSharing.jsx:84` | [NEVER-REVIEWED] | `inline-ternary` | Other | ⚠️ Includes PII — opt-in only | ⚠️ ስም እና ስልክ ብቻ |
-| `src/components/BankDataSharing.jsx:85` | [NEVER-REVIEWED] | `inline-ternary` | Other | Confirm | ያረጋግጡ |
-| `src/components/BankDataSharing.jsx:86` | [VERIFIED] | `inline-ternary` | Other | Cancel | ሰርዝ |
+| `src/components/AppShell.jsx:1182` | [VERIFIED] | `inline-ternary` | Other | Entry deleted | ተሰርዟል |
+| `src/components/AppShell.jsx:1190` | [NEVER-REVIEWED] | `inline-ternary` | Other | Restored ✓ | ተመልሷል ✓ |
+| `src/components/AppShell.jsx:1464` | [NEVER-REVIEWED] | `inline-ternary` | Other | All reminders sent | ሁሉም ማሳሰቢያዎች ተልከዋል |
 | `src/components/BusinessSelector.jsx:68` | [NEVER-REVIEWED] | `t-helper` | Other | Switch shop | ሱቅ ቀይር |
 | `src/components/CameraCapture.jsx:133` | [NEVER-REVIEWED] | `inline-ternary` | Other | Take a photo | ፎቶ ያንሱ |
 | `src/components/CameraCapture.jsx:138` | [VERIFIED] | `inline-ternary` | Other | Close | ዝጋ |
@@ -1150,34 +1230,34 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/components/CustomerTelegramConnectSheet.jsx:273` | [NEVER-REVIEWED] | `inline-ternary` | Other | Copied! | ተቀድቷል! |
 | `src/components/CustomerTelegramConnectSheet.jsx:274` | [NEVER-REVIEWED] | `inline-ternary` | Other | Copy link | አገናኝ ቅዳ |
 | `src/components/CustomerTelegramConnectSheet.jsx:283` | [NEVER-REVIEWED] | `inline-ternary` | Other | 🔢 Use a code instead | 🎲 በኮድ አገናኝ |
-| `src/components/CustomerTransactionSheet.jsx:194` | [NEVER-REVIEWED] | `inline-ternary` | Customers | − Payment | − ክፍያ |
-| `src/components/CustomerTransactionSheet.jsx:195` | [NEVER-REVIEWED] | `inline-ternary` | Customers | + Credit | + ዱቤ |
-| `src/components/CustomerTransactionSheet.jsx:197` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Update | አስተካክል |
-| `src/components/CustomerTransactionSheet.jsx:199` | [VERIFIED] | `inline-ternary` | Customers | Save Payment | ክፍያ አስቀምጥ |
-| `src/components/CustomerTransactionSheet.jsx:200` | [VERIFIED] | `inline-ternary` | Customers | Save Credit | ዱቤ አስቀምጥ |
-| `src/components/CustomerTransactionSheet.jsx:309` | [VERIFIED] | `inline-ternary` | Customers | Back | ተመለስ |
-| `src/components/CustomerTransactionSheet.jsx:410` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Payment Method | የክፍያ ዘዴ |
-| `src/components/CustomerTransactionSheet.jsx:514` | [NEVER-REVIEWED] | `inline-ternary` | Customers | photos | ፎቶዎች |
-| `src/components/CustomerTransactionSheet.jsx:565` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Quick items: | ፈጣን ዕቃዎች: |
-| `src/components/CustomerTransactionSheet.jsx:600` | [NEVER-REVIEWED] | `inline-ternary` | Customers | 🧺 ${validLineItems.length} items | 🧺 ${validLineItems.length} ዕቃዎች |
-| `src/components/CustomerTransactionSheet.jsx:601` | [NEVER-REVIEWED] | `inline-ternary` | Customers | 🧺 Break down into items | 🧺 ብዙ ዕቃዎች ይከፋፍሉ |
-| `src/components/CustomerTransactionSheet.jsx:613` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Tap saved item to add | ለማከል ይጫኑ |
-| `src/components/CustomerTransactionSheet.jsx:651` | [NEVER-REVIEWED] | `inline-ternary` | Customers | item ${idx + 1} | ዕቃ ${idx + 1} |
-| `src/components/CustomerTransactionSheet.jsx:669` | [VERIFIED] | `inline-ternary` | Customers | Remove | አስወግድ |
-| `src/components/CustomerTransactionSheet.jsx:692` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Add first item | የመጀመሪያ ዕቃ ጨምር |
-| `src/components/CustomerTransactionSheet.jsx:693` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Add another item | ሌላ ዕቃ ጨምር |
-| `src/components/CustomerTransactionSheet.jsx:700` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Items total | የዕቃዎች ድምር |
-| `src/components/CustomerTransactionSheet.jsx:701` | [VERIFIED] | `inline-ternary` | Customers | birr | ብር |
-| `src/components/CustomerTransactionSheet.jsx:714` | [VERIFIED] | `inline-ternary` | Customers | Items exceed | በላይ |
-| `src/components/CustomerTransactionSheet.jsx:714` | [VERIFIED] | `inline-ternary` | Customers | Unaccounted | ቀሪ |
-| `src/components/CustomerTransactionSheet.jsx:729` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Use items sum as total | መጠን ከድምር ጋር ይሞላ |
-| `src/components/CustomerTransactionSheet.jsx:776` | [VERIFIED] | `inline-ternary` | Customers | Pick | ምረጥ |
-| `src/components/CustomerTransactionSheet.jsx:827` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Overpayment | የጨረ ክፍያ |
-| `src/components/CustomerTransactionSheet.jsx:847` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Payment amount | የክፍያ መጠን |
-| `src/components/CustomerTransactionSheet.jsx:855` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Current balance | የተከፈለ ድምር |
-| `src/components/CustomerTransactionSheet.jsx:863` | [VERIFIED] | `inline-ternary` | Customers | Excess | ትርፍ |
-| `src/components/CustomerTransactionSheet.jsx:878` | [VERIFIED] | `inline-ternary` | Customers | Cancel | ሰርዝ |
-| `src/components/CustomerTransactionSheet.jsx:886` | [VERIFIED] | `inline-ternary` | Customers | Continue | ቀጥል |
+| `src/components/CustomerTransactionSheet.jsx:195` | [NEVER-REVIEWED] | `inline-ternary` | Customers | − Payment | − ክፍያ |
+| `src/components/CustomerTransactionSheet.jsx:196` | [NEVER-REVIEWED] | `inline-ternary` | Customers | + Credit | + ዱቤ |
+| `src/components/CustomerTransactionSheet.jsx:198` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Update | አስተካክል |
+| `src/components/CustomerTransactionSheet.jsx:200` | [VERIFIED] | `inline-ternary` | Customers | Save Payment | ክፍያ አስቀምጥ |
+| `src/components/CustomerTransactionSheet.jsx:201` | [VERIFIED] | `inline-ternary` | Customers | Save Credit | ዱቤ አስቀምጥ |
+| `src/components/CustomerTransactionSheet.jsx:315` | [VERIFIED] | `inline-ternary` | Customers | Back | ተመለስ |
+| `src/components/CustomerTransactionSheet.jsx:416` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Payment Method | የክፍያ ዘዴ |
+| `src/components/CustomerTransactionSheet.jsx:520` | [NEVER-REVIEWED] | `inline-ternary` | Customers | photos | ፎቶዎች |
+| `src/components/CustomerTransactionSheet.jsx:571` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Quick items: | ፈጣን ዕቃዎች: |
+| `src/components/CustomerTransactionSheet.jsx:606` | [NEVER-REVIEWED] | `inline-ternary` | Customers | 🧺 ${validLineItems.length} items | 🧺 ${validLineItems.length} ዕቃዎች |
+| `src/components/CustomerTransactionSheet.jsx:607` | [NEVER-REVIEWED] | `inline-ternary` | Customers | 🧺 Break down into items | 🧺 ብዙ ዕቃዎች ይከፋፍሉ |
+| `src/components/CustomerTransactionSheet.jsx:619` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Tap saved item to add | ለማከል ይጫኑ |
+| `src/components/CustomerTransactionSheet.jsx:657` | [NEVER-REVIEWED] | `inline-ternary` | Customers | item ${idx + 1} | ዕቃ ${idx + 1} |
+| `src/components/CustomerTransactionSheet.jsx:675` | [VERIFIED] | `inline-ternary` | Customers | Remove | አስወግድ |
+| `src/components/CustomerTransactionSheet.jsx:698` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Add first item | የመጀመሪያ ዕቃ ጨምር |
+| `src/components/CustomerTransactionSheet.jsx:699` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Add another item | ሌላ ዕቃ ጨምር |
+| `src/components/CustomerTransactionSheet.jsx:706` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Items total | የዕቃዎች ድምር |
+| `src/components/CustomerTransactionSheet.jsx:707` | [VERIFIED] | `inline-ternary` | Customers | birr | ብር |
+| `src/components/CustomerTransactionSheet.jsx:720` | [VERIFIED] | `inline-ternary` | Customers | Items exceed | በላይ |
+| `src/components/CustomerTransactionSheet.jsx:720` | [VERIFIED] | `inline-ternary` | Customers | Unaccounted | ቀሪ |
+| `src/components/CustomerTransactionSheet.jsx:735` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Use items sum as total | መጠን ከድምር ጋር ይሞላ |
+| `src/components/CustomerTransactionSheet.jsx:782` | [VERIFIED] | `inline-ternary` | Customers | Pick | ምረጥ |
+| `src/components/CustomerTransactionSheet.jsx:833` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Overpayment | የጨረ ክፍያ |
+| `src/components/CustomerTransactionSheet.jsx:853` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Payment amount | የክፍያ መጠን |
+| `src/components/CustomerTransactionSheet.jsx:861` | [NEVER-REVIEWED] | `inline-ternary` | Customers | Current balance | የተከፈለ ድምር |
+| `src/components/CustomerTransactionSheet.jsx:869` | [VERIFIED] | `inline-ternary` | Customers | Excess | ትርፍ |
+| `src/components/CustomerTransactionSheet.jsx:884` | [VERIFIED] | `inline-ternary` | Customers | Cancel | ሰርዝ |
+| `src/components/CustomerTransactionSheet.jsx:892` | [VERIFIED] | `inline-ternary` | Customers | Continue | ቀጥል |
 | `src/components/DeleteConfirmDialog.jsx:20` | [VERIFIED] | `inline-ternary` | Other | birr | ብር |
 | `src/components/EditTransactionSheet.jsx:436` | [NEVER-REVIEWED] | `inline-ternary` | Other | photos | ፎቶዎች |
 | `src/components/EditTransactionSheet.jsx:521` | [NEVER-REVIEWED] | `inline-ternary` | Other | DISCOUNT APPLIED | ቅናሽ ተደርጓል |
@@ -1210,10 +1290,6 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/components/InlineDatePicker.jsx:372` | [VERIFIED] | `inline-ternary` | Other | Cancel | ተው |
 | `src/components/InlineDatePicker.jsx:381` | [NEVER-REVIEWED] | `inline-ternary` | Other | Confirm | አረጋግጥ |
 | `src/components/InlineDatePicker.jsx:444` | [VERIFIED] | `inline-ternary` | Other | Today | ዛሬ |
-| `src/components/JoinPage.jsx:253` | [NEVER-REVIEWED] | `inline-ternary` | Auth & onboarding | Sorry | ይቅርታ |
-| `src/components/JoinPage.jsx:257` | [NEVER-REVIEWED] | `inline-ternary` | Auth & onboarding | Go to Gebya | ወደ ጌባያ ይሂዱ |
-| `src/components/JoinPage.jsx:276` | [NEVER-REVIEWED] | `inline-ternary` | Auth & onboarding | Cashier | ካሸር |
-| `src/components/JoinPage.jsx:276` | [NEVER-REVIEWED] | `inline-ternary` | Auth & onboarding | Viewer | ተመልካች |
 | `src/components/MembersPanel.jsx:41` | [NEVER-REVIEWED] | `inline-ternary` | Other | Member added ✓ | ተጨምሯል ✓ |
 | `src/components/MembersPanel.jsx:42` | [NEVER-REVIEWED] | `inline-ternary` | Other | Already on the list | አስቀድሞ አለ |
 | `src/components/MembersPanel.jsx:48` | [NEVER-REVIEWED] | `inline-ternary` | Other | Error: | ስህተት፡ |
@@ -1305,31 +1381,7 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/components/OwnerActivityDashboard.jsx:405` | [NEVER-REVIEWED] | `inline-ternary` | Admin | Staff | ሰራተኛ |
 | `src/components/OwnerActivityDashboard.jsx:406` | [NEVER-REVIEWED] | `inline-ternary` | Admin | Owner | ባለቤት |
 | `src/components/OwnerActivityDashboard.jsx:425` | [VERIFIED] | `inline-ternary` | Admin | birr | ብር |
-| `src/components/PartialPaymentSheet.jsx:118` | [VERIFIED] | `inline-ternary` | Other | Back | ተመለስ |
-| `src/components/PartialPaymentSheet.jsx:122` | [NEVER-REVIEWED] | `inline-ternary` | Other | ½ Partial Payment | ½ ከፊል ክፍያ |
-| `src/components/PartialPaymentSheet.jsx:133` | [NEVER-REVIEWED] | `inline-ternary` | Other | Total Amount | ጠቅላላ መጠን |
-| `src/components/PartialPaymentSheet.jsx:136` | [VERIFIED] | `inline-ternary` | Other | ETB | ብር |
-| `src/components/PartialPaymentSheet.jsx:143` | [VERIFIED] | `inline-ternary` | Other | Amount Received | የተቀበሉት መጠን |
-| `src/components/PartialPaymentSheet.jsx:160` | [VERIFIED] | `inline-ternary` | Other | birr | ብር |
-| `src/components/PartialPaymentSheet.jsx:165` | [VERIFIED] | `inline-ternary` | Other | birr | ብር |
-| `src/components/PartialPaymentSheet.jsx:165` | [VERIFIED] | `inline-ternary` | Other | Remaining Dubie | ቀሪ ዱቤ |
-| `src/components/PartialPaymentSheet.jsx:170` | [NEVER-REVIEWED] | `inline-ternary` | Other | Amount received equals total — use "Paid" instead. | የተቀበሉት ሙሉ ነው — "ሙሉ" ይምረጡ |
-| `src/components/PartialPaymentSheet.jsx:178` | [NEVER-REVIEWED] | `inline-ternary` | Other | How was the amount paid? | የተቀበሉት እንዴት ተከፈለ? |
-| `src/components/PartialPaymentSheet.jsx:192` | [VERIFIED] | `inline-ternary` | Other | ETB | ብር |
-| `src/components/PartialPaymentSheet.jsx:192` | [VERIFIED] | `inline-ternary` | Other | via | በ |
-| `src/components/PartialPaymentSheet.jsx:200` | [NEVER-REVIEWED] | `inline-ternary` | Other | Customer (for remaining Dubie) | ደንበኛ (ለቀሪው ዱቤ) |
-| `src/components/PartialPaymentSheet.jsx:208` | [NEVER-REVIEWED] | `inline-ternary` | Other | Type customer name... | ስም ይተይቡ... |
-| `src/components/PartialPaymentSheet.jsx:220` | [VERIFIED] | `inline-ternary` | Other | BAL | ዱቤ |
-| `src/components/PartialPaymentSheet.jsx:226` | [VERIFIED] | `inline-ternary` | Other | Add as new customer | እንደ አዲስ ደንበኛ አክል |
-| `src/components/PartialPaymentSheet.jsx:232` | [VERIFIED] | `inline-ternary` | Other | No customer found | ደንበኛ አልተገኘም |
-| `src/components/PartialPaymentSheet.jsx:241` | [VERIFIED] | `inline-ternary` | Other | Add | አክል |
-| `src/components/PartialPaymentSheet.jsx:262` | [VERIFIED] | `inline-ternary` | Other | BAL | ዱቤ |
-| `src/components/PartialPaymentSheet.jsx:272` | [NEVER-REVIEWED] | `inline-ternary` | Other | optional | አማራጭ |
-| `src/components/PartialPaymentSheet.jsx:272` | [NEVER-REVIEWED] | `inline-ternary` | Other | Remaining Due Date | የቀሪው መክፈያ ቀን |
-| `src/components/PartialPaymentSheet.jsx:305` | [VERIFIED] | `inline-ternary` | Other | Pick | ምረጥ |
-| `src/components/PartialPaymentSheet.jsx:317` | [NEVER-REVIEWED] | `inline-ternary` | Other | Select or add a customer above | ከላይ ደንበኛ ይምረጡ ወይም ያክሉ |
-| `src/components/PartialPaymentSheet.jsx:333` | [NEVER-REVIEWED] | `inline-ternary` | Other | Saving... | በማስቀመጥ ላይ... |
-| `src/components/PartialPaymentSheet.jsx:334` | [NEVER-REVIEWED] | `inline-ternary` | Other | Save Partial Payment | ከፊል ክፍያ አስቀምጥ |
+| `src/components/PayPage.jsx:251` | [NEVER-REVIEWED] | `inline-ternary` | Auth & onboarding | Loading payment details… | የክፍያ መረጃ በመጫን ላይ… |
 | `src/components/PeriodInsights.jsx:103` | [NEVER-REVIEWED] | `inline-ternary` | Other | TOP SELLERS | ብዙ የተሸጡ |
 | `src/components/PhotoAttachment.jsx:11` | [NEVER-REVIEWED] | `inline-ternary` | Other | View photo | ፎቶ ይመልከቱ |
 | `src/components/PhotoAttachment.jsx:12` | [VERIFIED] | `inline-ternary` | Other | Close | ዝጋ |
@@ -1666,27 +1718,6 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/components/settings/NotificationPreferences.jsx:368` | [NEVER-REVIEWED] | `inline-ternary` | Settings | What to receive | ምን ይላኩ |
 | `src/components/settings/NotificationPreferences.jsx:373` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Saving... | በመቀየር... |
 | `src/components/settings/NotificationPreferences.jsx:429` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Reset to defaults | ወደ ነባሪ ተመልስ |
-| `src/components/settings/PasswordSettings.jsx:16` | [NEEDS-FIX] | `inline-ternary` | Auth & onboarding | Password must be at least 6 characters | የሚስጥር ቃል መዲዛ መስከቨሪ ነው 6 በላይ ከአይነት |
-| `src/components/settings/PasswordSettings.jsx:25` | [NEVER-REVIEWED] | `inline-ternary` | Auth & onboarding | Sign in required | መለያ ያስፈልጋል። ይግቡ። |
-| `src/components/settings/PasswordSettings.jsx:31` | [NEEDS-FIX] | `inline-ternary` | Auth & onboarding | Password saved successfully | የሚስጥር ቃል መዲዛ በተሳካ ሁኔታ ተለዋዋጭ ይሆናል |
-| `src/components/settings/PasswordSettings.jsx:37` | [NEEDS-FIX] | `inline-ternary` | Auth & onboarding | Failed to save password | የሚስጥር ቃል መዲዛ አልተሳካም |
-| `src/components/settings/PasswordSettings.jsx:44` | [NEEDS-FIX] | `inline-ternary` | Auth & onboarding | You will use OTP again. Remove password? | እንደገና OTP መረጃ ለማጠቃቀል ይሁኑ፣ የሚስጥር ቃል መዲዛ ነው ለማስወገድ? |
-| `src/components/settings/PasswordSettings.jsx:51` | [NEVER-REVIEWED] | `inline-ternary` | Auth & onboarding | Sign in required | መለያ ያስፈልጋል። ይግቡ። |
-| `src/components/settings/PasswordSettings.jsx:57` | [NEEDS-FIX] | `inline-ternary` | Auth & onboarding | Password removed successfully | የሚስጥር ቃል መዲዛ በተሳካ ሁኔታ ተለዋዋጭ ይሆናል |
-| `src/components/settings/PasswordSettings.jsx:62` | [NEEDS-FIX] | `inline-ternary` | Auth & onboarding | Failed to remove password | የሚስጥር ቃል መዲዛ አልተለወደደም |
-| `src/components/settings/PasswordSettings.jsx:75` | [NEEDS-FIX] | `inline-ternary` | Auth & onboarding | PASSWORD LOGIN | የሚስጥር ቃል መዲዛ |
-| `src/components/settings/PasswordSettings.jsx:91` | [NEEDS-FIX] | `inline-ternary` | Auth & onboarding | Remove Password | የሚስጥር ቃል መዲዛ አስudya |
-| `src/components/settings/PasswordSettings.jsx:93` | [NEEDS-FIX] | `inline-ternary` | Auth & onboarding | Remove Password | የሚስጥር ቃል መዲዛ አስudya |
-| `src/components/settings/PasswordSettings.jsx:100` | [NEEDS-FIX] | `inline-ternary` | Auth & onboarding | New Password | የሚስጥር ቃል መዲዛ |
-| `src/components/settings/PasswordSettings.jsx:106` | [NEVER-REVIEWED] | `inline-ternary` | Auth & onboarding | 6-32 characters | 6-32 ሰምዶች |
-| `src/components/settings/PasswordSettings.jsx:110` | [NEEDS-FIX] | `inline-ternary` | Auth & onboarding | New Password | የሚስጥር ቃል መዲዛ |
-| `src/components/settings/PasswordSettings.jsx:117` | [NEVER-REVIEWED] | `inline-ternary` | Auth & onboarding | Hide | ዝርዝር ይመልስ |
-| `src/components/settings/PasswordSettings.jsx:118` | [NEVER-REVIEWED] | `inline-ternary` | Auth & onboarding | Show | ተወድህ ነው |
-| `src/components/settings/PasswordSettings.jsx:122` | [NEVER-REVIEWED] | `inline-ternary` | Auth & onboarding | Hide | ዝርዝር ይመልስ |
-| `src/components/settings/PasswordSettings.jsx:123` | [NEVER-REVIEWED] | `inline-ternary` | Auth & onboarding | Show | ተወድህ ነው |
-| `src/components/settings/PasswordSettings.jsx:130` | [NEEDS-FIX] | `inline-ternary` | Auth & onboarding | Set Password | የሚስጥር ቃል መዲዛ ያስገቡ |
-| `src/components/settings/PasswordSettings.jsx:133` | [NEVER-REVIEWED] | `inline-ternary` | Auth & onboarding | Saving... | በመያየዝ... |
-| `src/components/settings/PasswordSettings.jsx:134` | [NEEDS-FIX] | `inline-ternary` | Auth & onboarding | Set Password | የሚስጥር ቃል መዲዛ ያስገቡ |
 | `src/components/settings/PaymentChannelsSection.jsx:63` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Payment channels | የክፍያ መንገዶች |
 | `src/components/settings/PaymentChannelsSection.jsx:76` | [NEVER-REVIEWED] | `inline-ternary` | Settings | configured | ተዋቅሯል |
 | `src/components/settings/PaymentChannelsSection.jsx:93` | [VERIFIED] | `inline-ternary` | Settings | Search banks and wallets... | ባንኮች እና ዋሌቶችን ፈልጉ... |
@@ -1713,25 +1744,6 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/components/settings/ReminderSettings.jsx:128` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Enable reminders | ማስታወቂያ አድረጹ |
 | `src/components/settings/ReminderSettings.jsx:138` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Frequency: | ድግግሞሽ: |
 | `src/components/settings/ReminderSettings.jsx:147` | [VERIFIED] | `inline-ternary` | Settings | Reminder frequency | ድግግሞሽ |
-| `src/components/settings/SettingsGroupedPage.jsx:110` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Empty | ባዶ |
-| `src/components/settings/SettingsGroupedPage.jsx:112` | [NEVER-REVIEWED] | `inline-ternary` | Settings | ${activeItems.length} saved items | ${activeItems.length} እቃዎች ተቀምጠዋል |
-| `src/components/settings/SettingsGroupedPage.jsx:113` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Add to get started | ለመጀመር ይጨምሩ |
-| `src/components/settings/SettingsGroupedPage.jsx:115` | [NEVER-REVIEWED] | `inline-ternary` | Settings | None | ባዶ |
-| `src/components/settings/SettingsGroupedPage.jsx:117` | [NEVER-REVIEWED] | `inline-ternary` | Settings | ${recurringCount} monthly bills | ${recurringCount} ወርሃዊ ወጪ |
-| `src/components/settings/SettingsGroupedPage.jsx:118` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Rent, internet, electricity, etc. | ኪራይ፣ ኢንተርኔት፣ ወዘተ |
-| `src/components/settings/SettingsGroupedPage.jsx:122` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Set up a payment channel | አንድ መንገድ ያዋቅሩ |
-| `src/components/settings/SettingsGroupedPage.jsx:167` | [NEVER-REVIEWED] | `inline-ternary` | Settings | No name | ስም የለም |
-| `src/components/settings/SettingsGroupedPage.jsx:168` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Partial | ይጨምሩ |
-| `src/components/settings/SettingsGroupedPage.jsx:168` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Set | ተዋቅሯል |
-| `src/components/settings/SettingsGroupedPage.jsx:213` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Overdue threshold | የዘገዬ ጊዜ |
-| `src/components/settings/SettingsGroupedPage.jsx:256` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Notification preferences | የማስጠንቂያ ምርጫ |
-| `src/components/settings/SettingsGroupedPage.jsx:268` | [NEVER-REVIEWED] | `inline-ternary` | Settings | AUTO REMINDERS | ራስ-ሰር ማስታወቂያ |
-| `src/components/settings/SettingsGroupedPage.jsx:283` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Empty | ባዶ |
-| `src/components/settings/SettingsGroupedPage.jsx:317` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Dark/light mode, hide amounts | ጨለማ/ብርሃን ሁነታ፣ መጠኖችን ደብቅ |
-| `src/components/settings/SettingsGroupedPage.jsx:329` | [NEVER-REVIEWED] | `inline-ternary` | Settings | EN | አማ |
-| `src/components/settings/SettingsGroupedPage.jsx:335` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Language | ቋንቋ |
-| `src/components/settings/SettingsGroupedPage.jsx:348` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Switch to አማር‌ኛ | አማር‌ኛ በመረጡት |
-| `src/components/settings/SettingsGroupedPage.jsx:360` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Get answers, report a problem | ጥያቄዎችን ያግኙ፡ ችግር ያመልክቱ |
 | `src/components/settings/tabs/DataTab.jsx:25` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Empty | ባዶ |
 | `src/components/settings/tabs/DataTab.jsx:58` | [VERIFIED] | `inline-ternary` | Settings | Your Data | የእርስዎ ውሂብ |
 | `src/components/settings/tabs/DataTab.jsx:77` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Display & Privacy | ማሳያ እና ግላዊነት |
@@ -1776,11 +1788,11 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/components/SettingsPage.jsx:217` | [NEVER-REVIEWED] | `inline-ternary` | Settings | Switch to አማር‌ኛ | አማር‌ኛ በመረጡት |
 | `src/components/SettingsPage.jsx:382` | [NEVER-REVIEWED] | `inline-ternary` | Settings | App info | መስመርቻ መረጃ |
 | `src/components/SettingsPage.jsx:389` | [NEVER-REVIEWED] | `inline-ternary` | Settings | more taps | ተጨማሪ መታ |
-| `src/components/SideNav.jsx:5` | [NEVER-REVIEWED] | `locale-object` | App shell | Today | የዛሬ |
-| `src/components/SideNav.jsx:6` | [VERIFIED] | `locale-object` | App shell | Credit | ዱቤ |
-| `src/components/SideNav.jsx:7` | [VERIFIED] | `locale-object` | App shell | Report | ሪፖርት |
-| `src/components/SideNav.jsx:8` | [NEVER-REVIEWED] | `locale-object` | App shell | Staff | ሰራተኞች |
-| `src/components/SideNav.jsx:9` | [VERIFIED] | `locale-object` | App shell | More | ተጨማሪ |
+| `src/components/SideNav.jsx:6` | [NEVER-REVIEWED] | `locale-object` | App shell | Today | የዛሬ |
+| `src/components/SideNav.jsx:7` | [VERIFIED] | `locale-object` | App shell | Credit | ዱቤ |
+| `src/components/SideNav.jsx:8` | [VERIFIED] | `locale-object` | App shell | Report | ሪፖርት |
+| `src/components/SideNav.jsx:9` | [NEVER-REVIEWED] | `locale-object` | App shell | Staff | ሰራተኞች |
+| `src/components/SideNav.jsx:10` | [VERIFIED] | `locale-object` | App shell | More | ተጨማሪ |
 | `src/components/staff/ReconStatusBadge.jsx:4` | [NEVER-REVIEWED] | `t-helper` | Staff | Waiting for your review | ሰራተኛ ልኳል |
 | `src/components/staff/ReconStatusBadge.jsx:5` | [NEVER-REVIEWED] | `t-helper` | Staff | You reviewed — needs finalize | ባለቤት ተመልክቷል |
 | `src/components/staff/ReconStatusBadge.jsx:6` | [NEVER-REVIEWED] | `t-helper` | Staff | Difference found | አልተስማማም |
@@ -2081,107 +2093,10 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/components/TimelineView.jsx:61` | [NEVER-REVIEWED] | `inline-ternary` | Other | Export | ላክ |
 | `src/components/TimelineView.jsx:98` | [NEVER-REVIEWED] | `inline-ternary` | Other | No entries yet | ምንም እንቅስቃሴ የለም |
 | `src/components/TimelineView.jsx:127` | [NEVER-REVIEWED] | `inline-ternary` | Other | Record | መዝገብ |
-| `src/components/TodayBusiness.jsx:62` | [NEVER-REVIEWED] | `inline-ternary` | Other | · today's sales | · የዛሬ ሽያጭ |
-| `src/components/TodayBusiness.jsx:86` | [NEVER-REVIEWED] | `inline-ternary` | Other | 💵 Cash | 💵 ጥሬ ገንዘብ |
-| `src/components/TodayBusiness.jsx:87` | [NEVER-REVIEWED] | `inline-ternary` | Other | 📱 Digital | 📱 ዲጂታል |
-| `src/components/TodayBusiness.jsx:88` | [NEVER-REVIEWED] | `inline-ternary` | Other | 📤 Expenses | 📤 ወጪ |
-| `src/components/TodayBusiness.jsx:89` | [NEVER-REVIEWED] | `inline-ternary` | Other | 💰 Collections | 💰 የዕዳ መሰብሰብ |
-| `src/components/TodayBusiness.jsx:97` | [NEVER-REVIEWED] | `inline-ternary` | Other | Partial payments | ከፊል ክፍያዎች |
-| `src/components/TodayBusiness.jsx:99` | [NEVER-REVIEWED] | `inline-ternary` | Other | 💵 Received · cash | 💵 በጥሬ የተቀበለ |
-| `src/components/TodayBusiness.jsx:100` | [NEVER-REVIEWED] | `inline-ternary` | Other | 📱 Received · bank/wallet | 📱 በባንክ/ዋሌት የተቀበለ |
-| `src/components/TodayBusiness.jsx:101` | [NEVER-REVIEWED] | `inline-ternary` | Other | ↩ Still owed (Dubie) | ↩ ገና ያልተከፈለ (ዱቤ) |
-| `src/components/TodayBusiness.jsx:105` | [NEVER-REVIEWED] | `inline-ternary` | Other | 💵 Cash you should have | 💵 ሊኖርህ የሚገባ ገንዘብ |
-| `src/components/TodayBusiness.jsx:108` | [NEVER-REVIEWED] | `inline-ternary` | Other | ↓ Cash in hand | ↓ በእጅህ ያለ ገንዘብ |
-| `src/components/TodayBusiness.jsx:110` | [NEVER-REVIEWED] | `inline-ternary` | Other | 📊 Difference | 📊 ልዩነት |
-| `src/components/TodayBusiness.jsx:122` | [NEVER-REVIEWED] | `inline-ternary` | Other | Cash I counted | የቆጠርኩት ጥሬ ገንዘብ |
-| `src/components/TodayBusiness.jsx:123` | [NEVER-REVIEWED] | `inline-ternary` | Other | Cash in hand | በእጅህ ያለ ገንዘብ |
-| `src/components/TodayBusiness.jsx:150` | [NEVER-REVIEWED] | `inline-ternary` | Other | Check | አረጋግጥ |
-| `src/components/TodayBusiness.jsx:151` | [VERIFIED] | `inline-ternary` | Other | Close | ዝጋ |
 | `src/components/TodayTab.jsx:125` | [VERIFIED] | `inline-ternary` | Other | ENTRIES | ምዝገባዎች |
 | `src/components/TodayTab.jsx:128` | [VERIFIED] | `inline-ternary` | Other | Share | አጋራ |
 | `src/components/TodayTab.jsx:135` | [VERIFIED] | `inline-ternary` | Other | No entries yet | ገና ምንም ምዝገባ የለም |
 | `src/components/TodayTab.jsx:136` | [VERIFIED] | `inline-ternary` | Other | Tap above to start | ለመጀመር ከላይ ይጫኑ |
-| `src/components/TransactionForm.jsx:299` | [VERIFIED] | `inline-ternary` | Transactions — form | ETB | ብር |
-| `src/components/TransactionForm.jsx:302` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | Save Credit · ${fmt(sellingPrice)} ETB | ዱቤ አስቀምጥ · ${fmt(sellingPrice)} ${currency} |
-| `src/components/TransactionForm.jsx:303` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | Save ${fmt(sellingPrice)} ETB | አስቀምጥ · ${fmt(sellingPrice)} ${currency} |
-| `src/components/TransactionForm.jsx:304` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | Add amount to save photo sale | ለፎቶ ሽያጭ መጠን ያክሉ |
-| `src/components/TransactionForm.jsx:304` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | Save | አስቀምጥ |
-| `src/components/TransactionForm.jsx:310` | [VERIFIED] | `inline-ternary` | Transactions — form | Back | ተመለስ |
-| `src/components/TransactionForm.jsx:310` | [VERIFIED] | `inline-ternary` | Transactions — form | Back | ተመለስ |
-| `src/components/TransactionForm.jsx:315` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | Recording as ${actorLabel} | በ${actorLabel} እየተመዘገበ |
-| `src/components/TransactionForm.jsx:319` | [VERIFIED] | `inline-ternary` | Transactions — form | Cancel | ሰርዝ |
-| `src/components/TransactionForm.jsx:328` | [VERIFIED] | `inline-ternary` | Transactions — form | Amount | መጠን |
-| `src/components/TransactionForm.jsx:342` | [VERIFIED] | `inline-ternary` | Transactions — form | Note (optional) | ማስታወሻ (አማራጭ) |
-| `src/components/TransactionForm.jsx:347` | [VERIFIED] | `inline-ternary` | Transactions — form | Take or choose photo | ፎቶ አክል |
-| `src/components/TransactionForm.jsx:351` | [VERIFIED] | `inline-ternary` | Transactions — form | Add details... | ዝርዝሩን ይመዝቡ... |
-| `src/components/TransactionForm.jsx:358` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | Proof photos | ፎቶ |
-| `src/components/TransactionForm.jsx:397` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | CUSTOMER | ደንበኛ |
-| `src/components/TransactionForm.jsx:400` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | Type customer name... | ስም ይተይቡ... |
-| `src/components/TransactionForm.jsx:416` | [VERIFIED] | `inline-ternary` | Transactions — form | Add as new customer | እንደ አዲስ ደንበኛ አክል |
-| `src/components/TransactionForm.jsx:422` | [VERIFIED] | `inline-ternary` | Transactions — form | No customer found | ደንበኛ አልተገኘም |
-| `src/components/TransactionForm.jsx:431` | [VERIFIED] | `inline-ternary` | Transactions — form | Add | አክል |
-| `src/components/TransactionForm.jsx:453` | [VERIFIED] | `inline-ternary` | Transactions — form | BAL | ዱቤ |
-| `src/components/TransactionForm.jsx:462` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | optional | አማራጭ |
-| `src/components/TransactionForm.jsx:462` | [VERIFIED] | `inline-ternary` | Transactions — form | WHEN IS IT DUE? | መቼ ይከፍላል? |
-| `src/components/TransactionForm.jsx:495` | [VERIFIED] | `inline-ternary` | Transactions — form | Pick | ምረጥ |
-| `src/components/TransactionForm.jsx:510` | [VERIFIED] | `inline-ternary` | Transactions — form | Amount Received | የተቀበሉት መጠን |
-| `src/components/TransactionForm.jsx:523` | [VERIFIED] | `inline-ternary` | Transactions — form | birr | ብር |
-| `src/components/TransactionForm.jsx:528` | [VERIFIED] | `inline-ternary` | Transactions — form | birr | ብር |
-| `src/components/TransactionForm.jsx:528` | [VERIFIED] | `inline-ternary` | Transactions — form | Credit owed | ቀሪ ዱቤ |
-| `src/components/TransactionForm.jsx:533` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | Amount received is the full sale — use "Paid" instead. | የተቀበሉት ሙሉ ነው — "ሙሉ" ይምረጡ |
-| `src/components/TransactionForm.jsx:538` | [VERIFIED] | `inline-ternary` | Transactions — form | ETB | ብር |
-| `src/components/TransactionForm.jsx:538` | [VERIFIED] | `inline-ternary` | Transactions — form | via | በ |
-| `src/components/TransactionForm.jsx:545` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | CUSTOMER | ደንበኛ |
-| `src/components/TransactionForm.jsx:548` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | Type customer name... | ስም ይተይቡ... |
-| `src/components/TransactionForm.jsx:564` | [VERIFIED] | `inline-ternary` | Transactions — form | Add as new customer | እንደ አዲስ ደንበኛ አክል |
-| `src/components/TransactionForm.jsx:570` | [VERIFIED] | `inline-ternary` | Transactions — form | No customer found | ደንበኛ አልተገኘም |
-| `src/components/TransactionForm.jsx:579` | [VERIFIED] | `inline-ternary` | Transactions — form | Add | አክል |
-| `src/components/TransactionForm.jsx:601` | [VERIFIED] | `inline-ternary` | Transactions — form | BAL | ዱቤ |
-| `src/components/TransactionForm.jsx:610` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | optional | አማራጭ |
-| `src/components/TransactionForm.jsx:610` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | REMAINING DUE DATE | የቀሪው መክፈያ ቀን |
-| `src/components/TransactionForm.jsx:643` | [VERIFIED] | `inline-ternary` | Transactions — form | Pick | ምረጥ |
-| `src/components/TransactionForm.jsx:655` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | Add or pick a customer above | ከላይ ደንበኛ ይምረጡ ወይም ያክሉ |
-| `src/components/TransactionForm.jsx:659` | [VERIFIED] | `inline-ternary` | Transactions — form | Saved | ተቀምጧል |
-| `src/components/TransactionForm.jsx:661` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | Saved on this phone · Syncs later | በዚህ ስልክ ተቀምጧል · በኋላ ይመሳሰላል |
-| `src/components/TransactionForm.jsx:680` | [VERIFIED] | `inline-ternary` | Transactions — form | Back | ተመለስ |
-| `src/components/TransactionForm.jsx:686` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | Clear | አጽዳ |
-| `src/components/TransactionForm.jsx:697` | [VERIFIED] | `inline-ternary` | Transactions — form | DIRECTION | አቅጣጫ |
-| `src/components/TransactionForm.jsx:699` | [VERIFIED] | `inline-ternary` | Transactions — form | I owe them | የተበደርኩት |
-| `src/components/TransactionForm.jsx:699` | [VERIFIED] | `inline-ternary` | Transactions — form | They owe me | ያበደርኩት |
-| `src/components/TransactionForm.jsx:710` | [VERIFIED] | `inline-ternary` | Transactions — form | QUICK-FILL | ፈጣን ሙላ |
-| `src/components/TransactionForm.jsx:715` | [VERIFIED] | `inline-ternary` | Transactions — form | birr | ብር |
-| `src/components/TransactionForm.jsx:720` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | You can add more recurring expenses in Settings | በቅንብሮች ውስጥ ሌሎች ተደጋጋሚ ወጪዎችን ማከል ይችላሉ |
-| `src/components/TransactionForm.jsx:725` | [VERIFIED] | `inline-ternary` | Transactions — form | QUICK-FILL (EXAMPLES) | ፈጣን ሙላ |
-| `src/components/TransactionForm.jsx:727` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | Rent | ኪራይ |
-| `src/components/TransactionForm.jsx:727` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | እቁብ | እቁብ |
-| `src/components/TransactionForm.jsx:739` | [VERIFIED] | `inline-ternary` | Transactions — form | AMOUNT | መጠን |
-| `src/components/TransactionForm.jsx:746` | [VERIFIED] | `inline-ternary` | Transactions — form | birr | ብር |
-| `src/components/TransactionForm.jsx:759` | [VERIFIED] | `inline-ternary` | Transactions — form | Take or choose photo | ፎቶ አክል |
-| `src/components/TransactionForm.jsx:770` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | Proof photos | ፎቶ |
-| `src/components/TransactionForm.jsx:792` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | Payment Method | የክፍያ ዘዴ |
-| `src/components/TransactionForm.jsx:810` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | CUSTOMER | ደንበኛ |
-| `src/components/TransactionForm.jsx:812` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | Type customer name... | ስም ይተይቡ... |
-| `src/components/TransactionForm.jsx:820` | [VERIFIED] | `inline-ternary` | Transactions — form | ETB | ብር |
-| `src/components/TransactionForm.jsx:826` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | Add new customer | አዲስ ደንበኛ ይመልከቱ |
-| `src/components/TransactionForm.jsx:838` | [VERIFIED] | `inline-ternary` | Transactions — form | PHONE (OPTIONAL) | ስልክ (አማራጭ) |
-| `src/components/TransactionForm.jsx:853` | [VERIFIED] | `inline-ternary` | Transactions — form | WHEN IS IT DUE? | መቼ ይከፍላል? |
-| `src/components/TransactionForm.jsx:883` | [VERIFIED] | `inline-ternary` | Transactions — form | Pick | ምረጥ |
-| `src/components/TransactionForm.jsx:886` | [VERIFIED] | `inline-ternary` | Transactions — form | Please select a due date | የመክፍያ ቀን ይምረጡ |
-| `src/components/TransactionForm.jsx:899` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | ↑ Enter customer name | ↑ ስም ይተይቡ |
-| `src/components/TransactionForm.jsx:900` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | ↑ Pick due date | ↑ የመክፈያ ቀን ይምረጡ |
-| `src/components/TransactionForm.jsx:901` | [NEVER-REVIEWED] | `inline-ternary` | Transactions — form | ↑ Phone format invalid | ↑ ስልክ ስህተት |
-| `src/components/TransactionForm.jsx:908` | [VERIFIED] | `inline-ternary` | Transactions — form | Saved | ተቀምጧል |
-| `src/components/TransactionForm.jsx:917` | [VERIFIED] | `inline-ternary` | Transactions — form | Add recurring expense | ተደጋጋሚ ወጪ አክል |
-| `src/components/TransactionForm.jsx:920` | [VERIFIED] | `inline-ternary` | Transactions — form | Save this as a recurring expense to reuse it anytime | ይህን ወጪ ለሚቀጥሉ ጊዜያት አስቀምጥ |
-| `src/components/TransactionForm.jsx:923` | [VERIFIED] | `inline-ternary` | Transactions — form | What did you spend on? | ምን ላይ ወጪ? |
-| `src/components/TransactionForm.jsx:924` | [VERIFIED] | `inline-ternary` | Transactions — form | Add details... | ዝርዝሩን ይመዝቡ... |
-| `src/components/TransactionForm.jsx:928` | [VERIFIED] | `inline-ternary` | Transactions — form | How much total? | ጠቅላላ ስንት? |
-| `src/components/TransactionForm.jsx:932` | [VERIFIED] | `inline-ternary` | Transactions — form | birr | ብር |
-| `src/components/TransactionForm.jsx:936` | [VERIFIED] | `inline-ternary` | Transactions — form | Frequency | ድግግሞሽ |
-| `src/components/TransactionForm.jsx:938` | [VERIFIED] | `inline-ternary` | Transactions — form | Daily | ዕለታዊ |
-| `src/components/TransactionForm.jsx:938` | [VERIFIED] | `inline-ternary` | Transactions — form | Monthly | ወርሃዊ |
-| `src/components/TransactionForm.jsx:938` | [VERIFIED] | `inline-ternary` | Transactions — form | Weekly | ሳምንታዊ |
-| `src/components/TransactionForm.jsx:947` | [VERIFIED] | `inline-ternary` | Transactions — form | Add & Use | አስቀምጥ እና ተጠቀም |
 | `src/components/TransactionRow.jsx:27` | [VERIFIED] | `inline-ternary` | Other | Payment | ክፍያ |
 | `src/components/TransactionRow.jsx:28` | [VERIFIED] | `inline-ternary` | Other | Credit | ዱቤ |
 | `src/components/TransactionRow.jsx:29` | [VERIFIED] | `inline-ternary` | Other | Reversal | ሰርዝ |
@@ -2211,11 +2126,6 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/components/TxRow.jsx:116` | [VERIFIED] | `inline-ternary` | Other | Excess | በላይ |
 | `src/components/TxRow.jsx:116` | [VERIFIED] | `inline-ternary` | Other | Unaccounted | ቀሪ |
 | `src/components/TxRow.jsx:117` | [VERIFIED] | `inline-ternary` | Other | birr | ብር |
-| `src/hooks/useCustomers.js:124` | [VERIFIED] | `inline-ternary` | Other | Customer updated | ተስተካክሏል |
-| `src/hooks/useCustomers.js:289` | [VERIFIED] | `inline-ternary` | Other | Entry updated | ተስተካክሏል |
-| `src/hooks/useCustomers.js:293` | [VERIFIED] | `inline-ternary` | Other | Could not update entry | ማስተካከል አልተሳካም |
-| `src/hooks/useCustomers.js:322` | [VERIFIED] | `inline-ternary` | Other | Could not reverse entry | ሰርዝ አልተሳካም |
-| `src/hooks/useCustomers.js:325` | [VERIFIED] | `inline-ternary` | Other | Entry reversed | ተሰርዟል |
 | `src/hooks/useShopOps.js:47` | [NEVER-REVIEWED] | `inline-ternary` | Other | Already exists | ይህ አስቀድሞ አለ |
 | `src/labels/onboarding.js:25` | [DRAFT-REVIEWED-PENDING] | `locale-object` | Onboarding — labels | Two ways to use Gebya | ገበያን ለመጠቀም ሁለት መንገዶች |
 | `src/labels/onboarding.js:26` | [DRAFT-REVIEWED-PENDING] | `locale-object` | Onboarding — labels | Select Account Type | የአጠቃቀም አይነት ይምረጡ |
@@ -2234,6 +2144,8 @@ These carry the most review risk: without an English sibling the reviewer must w
 | `src/labels/onboarding.js:39` | [DRAFT-REVIEWED-PENDING] | `locale-object` | Onboarding — labels | Enter a valid phone number | እባክዎ ትክክለኛ ስልክ ቁጥር ያስገቡ |
 | `src/labels/onboarding.js:40` | [DRAFT-REVIEWED-PENDING] | `locale-object` | Onboarding — labels | Saving... | በማስቀመጥ ላይ... |
 | `src/labels/onboarding.js:41` | [DRAFT-REVIEWED-PENDING] | `locale-object` | Onboarding — labels | Start | ጀምር |
+| `src/labels/onboarding.js:63` | [DRAFT-REVIEWED-PENDING] | `locale-object` | Onboarding — labels | Continue without number | ያለ ቁጥር ቀጥሉ |
+| `src/labels/onboarding.js:64` | [DRAFT-REVIEWED-PENDING] | `locale-object` | Onboarding — labels | Change number | ቁጥር ይቀይሩ |
 | `src/labels/settings.js:9` | [DRAFT-REVIEWED-PENDING] | `locale-object` | Settings — labels | Set shop name | የሱቅ ስም ያስገቡ |
 | `src/labels/settings.js:10` | [DRAFT-REVIEWED-PENDING] | `locale-object` | Settings — labels | Add shop phone number | የስልክ ቁጥር ያስገቡ |
 | `src/labels/settings.js:11` | [DRAFT-REVIEWED-PENDING] | `locale-object` | Settings — labels | Set up a payment channel | የክፍያ መንገድ ያዋቅሩ |
@@ -2324,10 +2236,10 @@ Ordered by blast radius, not by effort.
 
 | Priority | Work | Why |
 | --- | --- | --- |
-| 1 | Re-derive the 23 broken strings in section 3 | Shipped UI shows non-Amharic to every Amharic user who signs in. The password surface alone is on the login path. |
-| 2 | Ratify the 95 label entries in section 4 | They are byte-locked by tests, so changing wording is a deliberate act with test fallout. |
-| 3 | Settle terminology across the 1297 inline pairs | The same English word is translated several different ways in different screens. This is the drift that only a human can settle. |
-| 4 | Give the 448 Amharic-only strings an English anchor | No sibling means no review is possible. Either add the EN half or accept these as translator-owned copy. |
+| 1 | Re-derive the 0 broken strings in section 3 | Shipped UI shows non-Amharic to every Amharic user who signs in. The password surface alone is on the login path. |
+| 2 | Ratify the 99 label entries in section 4 | They are byte-locked by tests, so changing wording is a deliberate act with test fallout. |
+| 3 | Settle terminology across the 1111 inline pairs | The same English word is translated several different ways in different screens. This is the drift that only a human can settle. |
+| 4 | Give the 583 Amharic-only strings an English anchor | No sibling means no review is possible. Either add the EN half or accept these as translator-owned copy. |
 | 5 | Decide register: Latin vs Ethiopic numerals in Amharic copy | Already an open question in `R2-LABELS-DRAFT.md` for the unsynced-records block. It is not isolated to that block. |
 
 ## 7. Guard rails already in place

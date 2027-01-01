@@ -2,11 +2,17 @@ import { describe, it, expect } from 'vitest';
 import { COPY as payCopy } from '../src/components/PartialPaymentSheet.jsx';
 import { COPY as todayCopy } from '../src/components/TodayBusiness.jsx';
 import { COPY as settingsCopy } from '../src/components/settings/SettingsGroupedPage.jsx';
+import { COPY as transactionCopy } from '../src/components/TransactionForm.jsx';
+import { COPY as authPromptCopy } from '../src/components/shell/AuthRequiredPrompt.jsx';
+import { COPY as joinCopy } from '../src/components/JoinPage.jsx';
 
 const screens = [
   ['PartialPaymentSheet', payCopy],
   ['TodayBusiness', todayCopy],
   ['SettingsGroupedPage', settingsCopy],
+  ['TransactionForm', transactionCopy],
+  ['AuthRequiredPrompt', authPromptCopy],
+  ['JoinPage', joinCopy],
 ];
 
 describe('P9 screen COPY objects', () => {

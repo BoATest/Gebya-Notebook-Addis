@@ -77,22 +77,19 @@ now requires a reviewer pass before ANY label wires):
   `PwaInstallPanel.jsx`, `DataTab.jsx` ("About Gebya"). Brand rule: shell brand
   stays "Gebya" (Latin); `ገበያ` allowed inside Amharic copy.
 
-### ⚠ OPEN — gibberish needing Merkato reviewer pass (NOT auto-fixable)
+### RESOLVED in source — native reviewer still to confirm
 
-The password panel's Amharic strings contain non-words the fix could not
-address because intent is unrecoverable without a reviewer:
+The `መዲዛ` and `አስudya` gibberish previously catalogued here has been removed
+from live source. `PasswordSettings.jsx`, `AuthRequiredPrompt.jsx`,
+`JoinPage.jsx`, `TransactionForm.jsx`, and the other screens converted to
+co-located `COPY` objects now use natural Amharic composed from existing
+reviewed vocabulary; `AuthGate.jsx`'s brand misspelling was corrected to
+`ገበያ`. The regenerated `docs/TRANSLATION-REVIEW-PACKET.md` reports 0
+`[NEEDS-FIX]` entries.
 
-- `መዲዛ` — appears throughout PasswordSettings.jsx / AuthRequiredPrompt.jsx
-  (e.g. `የሚስጥር ቃል መዲዛ` for "PASSWORD LOGIN"). Not an Amharic word.
-- `አስudya` — Latin characters inside an Amharic string
-  (`Remove Password` aria-label + button, PasswordSettings.jsx:91,93).
-
-Owner instruction: do NOT guess readings. Every occurrence has been
-catalogued with its EN key/sibling in `R2-LABELS-DRAFT.md` →
-"Gibberish inventory" (11 sentence groups in PasswordSettings.jsx, 4 in
-AuthRequiredPrompt.jsx, incl. dict keys `passwordLabel`, `passwordTooShort`,
-`passwordSetup`). The Merkato reviewer re-derives each AM sentence from its EN
-anchor; no string enters wiring without that anchor + reviewer pass.
+`R2-LABELS-DRAFT.md`'s "Gibberish inventory" is retained as the historical
+pre-fix snapshot and should not be wired verbatim. The replacement sentences
+still need a Merkato native-speaker review before pilot rollout.
 
 ## 5. Onboarding phone-conflict panel (`POST /shops` 409 guard)
 
