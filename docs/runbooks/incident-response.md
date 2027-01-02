@@ -16,7 +16,7 @@ Keep this simple: stabilize first, communicate, then fix and learn. One person c
 2. **Capture evidence before changing anything.** Copy the failing `request_id` from the response or `X-Request-Id`, timestamp with timezone, URL, user/shop context (never passwords, OTPs, or tokens), and recent deploy/commit SHA. Export or note relevant log lines; logs rotate.
 3. **Check health.** `GET https://<api-host>/api/healthz` for liveness. If a readiness probe exists, check it too. Check Vercel deployment status, Neon/Supabase status, and recent CI/deploy activity.
 4. **Contain.**
-   - Bad deploy: roll back the frontend and/or API bundle per [`REVERT.md`](../../REVERT.md).
+   - Bad deploy: roll back the frontend and/or API bundle per the [rollback runbook](./rollback.md).
    - Suspected data corruption from sync: set `SYNC_MAINTENANCE=1` on the API project so `/api/sync/push` returns 503 with `retry_after`; tell users to keep devices online but stop retrying manually.
    - Leaked secret: rotate the secret in the provider, then redeploy. Never paste the secret in chat or the incident doc.
    - Cross-tenant exposure or account takeover: use admin tooling only to revoke sessions/devices, preserve evidence, and notify the owner; involve the data owner before further data access.

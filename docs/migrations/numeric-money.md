@@ -1,5 +1,12 @@
 # Migration Plan: Money Columns `real` → `numeric(12,2)` (Option B)
 
+> **Location and status note:** This procedure was moved from the repo root to
+> `docs/migrations/numeric-money.md`. The draft status below records the state
+> when the plan was written; migrations `0007_money_numeric` and
+> `0008_perf_indexes` are now present in `lib/db/drizzle`. Verify the target
+> database state and complete the pre-flight steps before running or rolling
+> back any migration.
+
 **Status: DRAFT — awaiting explicit approval. Nothing has been executed against any database.**
 **Date:** 2026-09-30 · **Scope:** Gebya production DB (Neon), `lib/db` schema, api-server, frontend guards.
 

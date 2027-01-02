@@ -77,7 +77,7 @@ before every api-server deploy.
 | **R2.1** | Labels module — refactor ALL inline `lang === 'am' ? … : …` ternaries to one central labels file. **No visible change.** E2E imports strings from it; Merkato reviewer workflow consumes it. Ships first, alone. | low |
 | **R2.2** | Notification 5-group collapsibles **inside existing tabs**. Visible win. | low |
 | **R2.3** | Grouped single page + My Account panel + `can_edit_settings` enforcement (first consumers — currently 0), behind a feature flag, **default off**. | medium |
-| **R2.4** | Owner dogfood week → flip flag → delete old layout + old specs. **REVERT.md**: documented 2-minute flip-back. | process |
+| **R2.4** | Owner dogfood week → flip flag → delete old layout + old specs. **docs/runbooks/rollback.md**: documented 2-minute flip-back. | process |
 
 ## Definition of Done (owner pre-committed — agent CANNOT self-declare)
 
@@ -86,7 +86,7 @@ before every api-server deploy.
       names, real amounts — empty states hide layout issues)
 - [ ] Labels signed by Merkato reviewer
 - [ ] Dogfood week completes with zero P1 issues
-- [ ] Revert plan (REVERT.md) documented
+- [ ] Revert plan (docs/runbooks/rollback.md) documented
 - [ ] `setup_completed_at` live in production
 
 ## R2 doc additions (binding)

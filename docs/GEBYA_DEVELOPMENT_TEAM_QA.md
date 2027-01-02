@@ -3,7 +3,7 @@
 **Document:** `docs/GEBYA_DEVELOPMENT_TEAM_QA.md`
 **Purpose:** Complete, honest answers to the 25-question "Questions for the Gebya Development Team" questionnaire (sections A–H), grounded directly in the current codebase (branch `master`, commit `e90457e`), **plus Section I — a go-to-market plan for reaching the first 1,000 shopkeepers**, including the growth levers already built into the code, the scaling prerequisites, the expert-team roles required, and the KPI dashboard to run the push.
 **Prepared:** November 2026
-**Evidence basis:** Source code in `artifacts/gebya`, `artifacts/api-server`, `lib/*`, plus the repository's own audit documents (`RELEASE_READINESS_AUDIT.md`, `CRITICAL_AUDIT_FINDINGS.md`, `CREDIT_FLOW_AUDIT.md`, `SYNC_V2_BACKUP_RESTORE_SUMMARY.md`, `RBAC_IMPLEMENTATION_SUMMARY.md`, `FIELD_TEST_PROTOCOL.md`, `GEBYA_PLATFORM_DEEP_DIVE.md`), re-verified against current code where the documents conflicted.
+**Evidence basis:** Source code in `artifacts/gebya`, `artifacts/api-server`, `lib/*`, plus the repository's own audit documents (`docs/archive/RELEASE_READINESS_AUDIT.md`, `docs/archive/CRITICAL_AUDIT_FINDINGS.md`, `docs/archive/CREDIT_FLOW_AUDIT.md`, `docs/archive/SYNC_V2_BACKUP_RESTORE_SUMMARY.md`, `docs/archive/RBAC_IMPLEMENTATION_SUMMARY.md`, `docs/operations/field-test-protocol.md`, `docs/reference/platform-deep-dive.md`), re-verified against current code where the documents conflicted.
 
 > **How to read this document.** Every claim is tagged ✅ (verified working in code), ⚠️ (partially built / needs work), or 🙈 (built but hidden / not visible to normal users). Where the repository's own audit documents disagree with each other, we say so explicitly rather than picking a side. Anything we could not verify in code is marked **[unverified]**.
 
@@ -46,7 +46,7 @@
 
 **3. Credit / Notebook module (ዱቤ / Merro) — ✅ (the most complete module)**
 - **Customer list** with search by name/note, overdue flags, status pills, per-customer balances (`CustomerList.jsx`).
-- **Add customer**: single required field (name/identifier — nicknames like "baby's mother" supported by design, per `spec.md`); optional phone with strict Ethiopian `+251` validation (9 digits starting 9 or 7), note, Telegram username, optional customer photo (camera stream compressed to <80 KB JPEG).
+- **Add customer**: single required field (name/identifier — nicknames like "baby's mother" supported by design, per `docs/product/product-spec.md`); optional phone with strict Ethiopian `+251` validation (9 digits starting 9 or 7), note, Telegram username, optional customer photo (camera stream compressed to <80 KB JPEG).
 - **Credit direction**: ያበደርኩት ("they owe me") vs የተበደርኩት ("I owe them") — shown as a badge in the credit list.
 - **Add credit**: amount required; optional item note, due date, multi-item **basket breakdown** sub-sheet, catalog quick-chips.
 - **Record payment**: amount required, optional note, payment-method mapping (Cash / telebirr / banks), **partial payments** with **FIFO automatic allocation** across outstanding credits (`fifoAllocatePayment`), overpayment **hard-blocked**, one-tap **Mark Fully Paid**.
@@ -100,9 +100,9 @@
 | Module | Status | What's missing |
 |---|---|---|
 | **Amharic translation quality** | ⚠️ | All AM strings were **machine-translated and not yet reviewed by a native speaker** — an explicit warning sits at the top of `context/LangContext.jsx`: *"Do NOT ship to production without completing this review."* The credit-flow audit also found newer UI elements (basket breakdown, overdue flags, overpayment warnings) still falling back to English when አማ is selected. |
-| **Cloud sync (cross-device)** | ⚠️ | Sync v2 is built and tested, but `CRITICAL_AUDIT_FINDINGS.md` (July 2026) flagged a **cross-device local-id collision that can duplicate customer records and split balances**, plus **silent conflict overwrites without audit** and mid-push crash data-loss risk. The Sync v2 rework (outbox + version-aware upsert) targets these — but the documents conflict on what's fully fixed; see Q25. |
-| **Conflict-resolution UI** | ⚠️ | A **conflict warning indicator exists** (the offline status strip / header renders `syncStore.conflictWarning` with details — verified in `OfflineStatusStrip.jsx`), but there is still **no owner-facing flow to actually resolve offline edit collisions** — the server detects conflicts; a human-resolution UI remains on the "hardening still needed" list from `RBAC_IMPLEMENTATION_SUMMARY.md`. |
-| **Automated reminders** | ⚠️ | Manual nudges/reminder sheets exist (`ReminderSheet.jsx`, `CustomerReminderHistory.jsx`, server `reminders.ts` with tests, reminder settings), but **scheduled/due-date automation** is deliberately not enabled — `spec.md` says keep reminders disabled by default. |
+| **Cloud sync (cross-device)** | ⚠️ | Sync v2 is built and tested, but `docs/archive/CRITICAL_AUDIT_FINDINGS.md` (July 2026) flagged a **cross-device local-id collision that can duplicate customer records and split balances**, plus **silent conflict overwrites without audit** and mid-push crash data-loss risk. The Sync v2 rework (outbox + version-aware upsert) targets these — but the documents conflict on what's fully fixed; see Q25. |
+| **Conflict-resolution UI** | ⚠️ | A **conflict warning indicator exists** (the offline status strip / header renders `syncStore.conflictWarning` with details — verified in `OfflineStatusStrip.jsx`), but there is still **no owner-facing flow to actually resolve offline edit collisions** — the server detects conflicts; a human-resolution UI remains on the "hardening still needed" list from `docs/archive/RBAC_IMPLEMENTATION_SUMMARY.md`. |
+| **Automated reminders** | ⚠️ | Manual nudges/reminder sheets exist (`ReminderSheet.jsx`, `CustomerReminderHistory.jsx`, server `reminders.ts` with tests, reminder settings), but **scheduled/due-date automation** is deliberately not enabled — `docs/product/product-spec.md` says keep reminders disabled by default. |
 | **Telegram invite notifications** | ⚠️ | Wired, but delivery depends on `TELEGRAM_BOT_TOKEN` + invitee's linked Telegram session; otherwise invite shows "Notification Pending" without blocking. |
 | **Admin toolkit** | ⚠️/🙈 | `AdminPortal.jsx` + dashboard/shop-detail/metrics views, support tickets, SMS channel, broadcasts exist (`docs/ADMIN_TOOLKIT.md`), but the release audit listed "admin tools for data quality not yet built" and "analytics not instrumented" as gaps. Internal operations tooling, not finished product. |
 | **Monetization / entitlements** | ⚠️/🙈 | `entitlements.js` defines FREE/PLUS tiers; a lazy `/pay` route (`PayPage.jsx`) exists, but payment collection is not a finished user-facing flow. |
@@ -114,7 +114,7 @@
 
 ### Q3. Features intentionally NOT built (and why)
 
-From `spec.md` and its design rules:
+From `docs/product/product-spec.md` and its design rules:
 
 1. **Full inventory management** — "do not build full inventory or full POS in this task." Gebya is a notebook, not a POS. (Inventory is deferred to Phase 2+ on the roadmap.)
 2. **Full POS / checkout** — same rule; the app records, it does not ring up sales.
@@ -145,7 +145,7 @@ Yes — several things:
 ### Q5. Full journey of a new Shop Owner, first open → daily use
 
 1. **Open the app** (browser or installed PWA). After the first load it is served from the service-worker-cached app shell, so it opens even with poor connectivity.
-2. **Onboarding** (`OnboardingScreen.jsx`): collects **shop name** and **language preference** (Amharic or English) — deliberately minimal, well under 2 minutes, and writes the `intro_seen` flag plus settings to the local `settings` table. (Verified: the intro-slides flow described in `replit.md` now lives *inside* `OnboardingScreen.jsx` — the separate `IntroSlides.jsx` file no longer exists. A separate router-style `pages/OnboardingPage.jsx` with Owner / Staff / Quick-Start account-type selection exists but is **not wired** into the live shell.)
+2. **Onboarding** (`OnboardingScreen.jsx`): collects **shop name** and **language preference** (Amharic or English) — deliberately minimal, well under 2 minutes, and writes the `intro_seen` flag plus settings to the local `settings` table. (Verified: the intro-slides flow described in `docs/archive/replit.md` now lives *inside* `OnboardingScreen.jsx` — the separate `IntroSlides.jsx` file no longer exists. A separate router-style `pages/OnboardingPage.jsx` with Owner / Staff / Quick-Start account-type selection exists but is **not wired** into the live shell.)
 3. **Identity gate** (`AuthGate.jsx`): the owner can **skip** (single-device, local-only mode — no account required) or **register/login with phone OTP**. Skipping is a first-class path, honoring the "no forced login" design rule.
 4. **First action** — the app lands on the **Today tab**. If nothing is recorded yet, the empty state (📒 icon + amber hint arrow) points at the **ሸጠሁ** button. Tapping it, entering an amount, and saving takes seconds, and the **4-second undo toast** protects against mistakes.
 5. **Daily loop from then on:**
@@ -201,7 +201,7 @@ This is where the offline-first architecture pays off:
 
 ### Q9. How many taps does it take to: add a customer, record a credit, record a payment, see balance, send a reminder?
 
-The design target in `spec.md` is **under 10 seconds each**; the UI is built for that. Approximate tap counts from the current UI (exact count varies with state — e.g., whether the customer already exists):
+The design target in `docs/product/product-spec.md` is **under 10 seconds each**; the UI is built for that. Approximate tap counts from the current UI (exact count varies with state — e.g., whether the customer already exists):
 
 | Action | Typical taps | Path |
 |---|---|---|
@@ -213,7 +213,7 @@ The design target in `spec.md` is **under 10 seconds each**; the UI is built for
 
 Notes:
 - The amount field is a large "hero" input with Birr-aware parsing (`fmtInput`/`parseInput`) to prevent entry errors; defaults are smart (Today pre-selected, Cash default).
-- The Amharic cheat sheet in `FIELD_TEST_PROTOCOL.md` shows the canonical flows in 3–5 numbered steps each — consistent with the counts above.
+- The Amharic cheat sheet in `docs/operations/field-test-protocol.md` shows the canonical flows in 3–5 numbered steps each — consistent with the counts above.
 - Multi-item credits (basket) and photos add steps but are optional, never required.
 
 ### Q10. Does the credit/notebook part work fully offline? What happens with no internet?
@@ -302,7 +302,7 @@ Notes:
 
 - ✅ **Structural coverage is complete**: full `AM` dictionary + `AM_OVERRIDES` exist alongside English (~1,500 lines of strings in `context/dictionaries.js`); every screen uses the `t()` helper, so switching to አማ translates the UI wherever mapped. Amharic number-word parsing works for voice, and dates display in the Ethiopian calendar.
 - 🚨 **The code itself forbids calling it production-ready**: the top of `LangContext.jsx` carries a hard warning that all AM strings are **machine-translated and require native-speaker review** — *"especially financial/business terminology, verb forms, and formal/informal register. Do NOT ship to production without completing this review."*
-- ⚠️ **Known gaps** (from `CREDIT_FLOW_AUDIT.md`): newer elements — "Basket Item Breakdown", overdue flags, overpayment warnings — still show English fallbacks in some cases when አማ is selected. A `lint:i18n` script catches character/encoding issues, but not translation completeness.
+- ⚠️ **Known gaps** (from `docs/archive/CREDIT_FLOW_AUDIT.md`): newer elements — "Basket Item Breakdown", overdue flags, overpayment warnings — still show English fallbacks in some cases when አማ is selected. A `lint:i18n` script catches character/encoding issues, but not translation completeness.
 - ✅ **Default language is now አማ** (changed from `en` to `am` in `LangContext.jsx` during this review session — verified in code; existing users keep their saved preference via localStorage).
 
 **Verdict:** the plumbing for "fully Amharic" exists and አማ is now the default, but a **native-speaker translation audit is a mandatory pre-pilot task** (also: fill the known gaps).
@@ -377,8 +377,8 @@ Notes:
 
 **No.** Honest status:
 
-- The repository contains a **prepared but not executed** field-test plan (`FIELD_TEST_PROTOCOL.md`): 5–10 shops, 2 weeks, daily observation logs, success metrics (60% complete 7+ sales, 50% open without reminder, 40% willing to pay 50 birr/month, etc.), failure-mode playbook, and an Amharic cheat sheet.
-- `RELEASE_READINESS_AUDIT.md` explicitly states user testing is **"UNTESTED — No user testing conducted yet."**
+- The repository contains a **prepared but not executed** field-test plan (`docs/operations/field-test-protocol.md`): 5–10 shops, 2 weeks, daily observation logs, success metrics (60% complete 7+ sales, 50% open without reminder, 40% willing to pay 50 birr/month, etc.), failure-mode playbook, and an Amharic cheat sheet.
+- `docs/archive/RELEASE_READINESS_AUDIT.md` explicitly states user testing is **"UNTESTED — No user testing conducted yet."**
 - All "validation" so far is **team-internal + code-level testing** (44 test files in `artifacts/gebya/tests` + api-server suites: offline ledger, sync, staff events, telegram, onboarding, design smoke…). That proves the software behaves as built — it does not prove real shopkeepers will use it.
 - **Feedback received so far: none from real users.** Any statement about "user feedback" would be inaccurate.
 
@@ -407,7 +407,7 @@ Everything above is verified on developer hardware/emulators. Real risks: old lo
 
 **Required conditions before handover (all cheap, all listed in the repo's own documents):**
 1. **Native Amharic translation audit** (the code's own hard warning) — including the known English-fallback gaps.
-2. **Verify the remaining `CRITICAL_AUDIT_FINDINGS.md` criticals** — two are already confirmed fixed in current code (the broken CORS callback no longer exists; RBAC now checks per-member permissions). Remaining to verify: duplicate-record race, conflict overwrite auditing, identity store backing. Re-run the api-server test suite.
+2. **Verify the remaining `docs/archive/CRITICAL_AUDIT_FINDINGS.md` criticals** — two are already confirmed fixed in current code (the broken CORS callback no longer exists; RBAC now checks per-member permissions). Remaining to verify: duplicate-record race, conflict overwrite auditing, identity store backing. Re-run the api-server test suite.
 3. **Deploy + smoke-test the API server** (OTP, sync, Telegram, backup) in its production home — or explicitly pilot in **skip-login local-only mode** so the pilot doesn't depend on the server.
 4. **Set default language to አማ**, pre-configure payment providers, and follow the **field-test protocol**: assisted setup, cheat sheet, weekly visits.
 5. **Backup discipline**: have each pilot user enable cloud backup or CSV-export weekly until automatic backups exist.
@@ -422,12 +422,12 @@ With those conditions, the release audit's own recommendation aligns: *"Launch t
 ### Q25. Anything important not asked that we should know?
 
 1. **The repository's own audit documents disagree with each other — and that's the most important thing to know.**
-   - `SYNC_V2_BACKUP_RESTORE_SUMMARY.md` (June 2026) describes sync hardening as *complete* (version-aware conflicts, pagination, outbox, backup/restore) and `RBAC_IMPLEMENTATION_SUMMARY.md` describes RBAC as *enforced server-side*.
-   - `CRITICAL_AUDIT_FINDINGS.md` (July 2026, later) declares **"NOT PRODUCTION READY"** with 7 criticals: incomplete CORS syntax in `app.ts`, cross-device duplicate records, silent conflict overwrites, sync mid-push data loss, RBAC permission checks bypassed, in-memory identity store, and others.
+   - `docs/archive/SYNC_V2_BACKUP_RESTORE_SUMMARY.md` (June 2026) describes sync hardening as *complete* (version-aware conflicts, pagination, outbox, backup/restore) and `docs/archive/RBAC_IMPLEMENTATION_SUMMARY.md` describes RBAC as *enforced server-side*.
+   - `docs/archive/CRITICAL_AUDIT_FINDINGS.md` (July 2026, later) declares **"NOT PRODUCTION READY"** with 7 criticals: incomplete CORS syntax in `app.ts`, cross-device duplicate records, silent conflict overwrites, sync mid-push data loss, RBAC permission checks bypassed, in-memory identity store, and others.
    - **Fresh spot-check (this document's preparation, Nov 2026):** two flagged criticals appear **stale/fixed in current code** — `app.ts` has been refactored into a 6-line re-export of the built bundle (the broken CORS callback no longer exists there), and `routes/rbac.ts` now resolves per-member permissions (`resolvePermissions(role, member.permissions)`) and enforces `ctx.permissions[requiredPermission] === true` before allowing a route.
-   - **Full verification completed (this session):** all seven flagged criticals were re-checked against current code with a green api-server test run (348 passed / 0 failed) — verdict table in Section K. `CRITICAL_AUDIT_FINDINGS.md` is **stale**. Multi-device sync is now evidence-supported; real concurrent-use testing is still wise before broad enablement, and the offline single-device pilot is unaffected either way.
+   - **Full verification completed (this session):** all seven flagged criticals were re-checked against current code with a green api-server test run (348 passed / 0 failed) — verdict table in Section K. `docs/archive/CRITICAL_AUDIT_FINDINGS.md` is **stale**. Multi-device sync is now evidence-supported; real concurrent-use testing is still wise before broad enablement, and the offline single-device pilot is unaffected either way.
 
-2. **Documentation drift is significant.** `replit.md` describes features (IntroSlides, Whisper pipeline) that may have evolved; the deep-dive says "Gebya is fully client-side" while sync/admin/bank code exists; docs span June–July 2026. Before any external evaluation, consolidate to **one source-of-truth document** and prune the ~40 root-level status files.
+2. **Documentation drift is significant.** `docs/archive/replit.md` describes features (IntroSlides, Whisper pipeline) that may have evolved; the deep-dive says "Gebya is fully client-side" while sync/admin/bank code exists; docs span June–July 2026. Before any external evaluation, consolidate to **one source-of-truth document** and prune the ~40 root-level status files.
 
 3. **Privacy claim vs. telemetry tension.** The privacy model says "no analytics tracking without opt-in," yet the code contains an analytics store, event tracking, and **Sentry error tracking wired in**. Sentry sends error reports (possibly with context) to a third party. For the promised trust position, either gate Sentry/analytics behind explicit consent or document exactly what leaves the phone.
 
@@ -467,7 +467,7 @@ Ethiopian micro-retail is a **trust-and-proximity market**: owners adopt tools t
 | Stage | Target | Mechanism |
 |---|---|---|
 | 0. Fix pre-pilot blockers | (see Q24 conditions) | Amharic review, critical-fix verification, server deploy |
-| 1. Supervised pilot | 10–20 shops, 2 weeks | The prepared `FIELD_TEST_PROTOCOL.md` — execute it *as written* |
+| 1. Supervised pilot | 10–20 shops, 2 weeks | The prepared `docs/operations/field-test-protocol.md` — execute it *as written* |
 | 2. Pilot-to-case-studies | 5 quantified stories | "Almaz increased collections by X%" — the protocol's "funder sentence" per shop |
 | 3. Cluster expansion | 100–200 shops | Geographic clusters (merkato + 2–3 neighborhood hubs); weekly in-person visits; referrals from happy pilot shops (ask on day 14: "show one friend") |
 | 4. Channel scaling | 500–1,000 shops | Supplier/wholesaler partnerships, Telegram commerce communities, shop-association intros, and the in-product pay-page/report-share loops |
@@ -491,12 +491,12 @@ Ethiopian micro-retail is a **trust-and-proximity market**: owners adopt tools t
 
 | Role | Why | Evidence from repo |
 |---|---|---|
-| **Field ops / GTM lead** (Amharic-native, merkato-familiar) | Runs pilot → cluster expansion; owns the cheat sheet, weekly visits, referrals | `FIELD_TEST_PROTOCOL.md` is written but has no owner |
+| **Field ops / GTM lead** (Amharic-native, merkato-familiar) | Runs pilot → cluster expansion; owns the cheat sheet, weekly visits, referrals | `docs/operations/field-test-protocol.md` is written but has no owner |
 | **Amharic content/UX writer (native speaker)** | Translation audit + onboarding copy + reminder templates + video scripts | `LangContext.jsx` hard-blocks launch without this |
 | **QA on low-end Android devices** | Infinix/Tecno verification: PWA install, offline, voice, performance | All tests so far run on dev hardware |
 | **DevOps / platform engineer** | Server uptime for OTP/sync/Telegram/backup; Vercel + Postgres ops; monitoring | API server is production-critical the moment sync is sold |
 | **Support agent (Telegram-first)** | Support tickets/SMS/broadcast tooling already exists (`docs/ADMIN_TOOLKIT.md`) — needs a human on the other end | AdminPortal support modules are built, unused |
-| **Security reviewer** | Verify remaining audit criticals; secrets hygiene; OTP abuse/rate limits | `CRITICAL_AUDIT_FINDINGS.md` |
+| **Security reviewer** | Verify remaining audit criticals; secrets hygiene; OTP abuse/rate limits | `docs/archive/CRITICAL_AUDIT_FINDINGS.md` |
 | **Data analyst (part-time)** | Turns pilot logs + (once enabled) analytics into the case studies that fuel stage 3 | Deep-dive §16 defines the metrics already |
 
 ### I.5 The KPI dashboard to run the 1,000-client push
@@ -539,7 +539,7 @@ Track weekly, per cohort (targets from the repo's own docs):
 
 ### J.2 Sharpened facts (from code verification, beyond the second opinion)
 
-1. **All seven audit criticals are now verified against current code (this session)** — see the verdict table in Section K. The flagged CORS/RBAC/identity-store/duplicate-record/conflict/rate-limiter issues are fixed or addressed in today's architecture; `CRITICAL_AUDIT_FINDINGS.md` is **stale**. Multi-device sync is now evidence-supported (real concurrent-use testing is still wise before broad enablement).
+1. **All seven audit criticals are now verified against current code (this session)** — see the verdict table in Section K. The flagged CORS/RBAC/identity-store/duplicate-record/conflict/rate-limiter issues are fixed or addressed in today's architecture; `docs/archive/CRITICAL_AUDIT_FINDINGS.md` is **stale**. Multi-device sync is now evidence-supported (real concurrent-use testing is still wise before broad enablement).
 2. **`.env` files sit in the repo root of a public fork** — check `JWT_SECRET` / `TELEGRAM_BOT_TOKEN` are not committed *before anything else* (10-minute task, real consequences).
 3. **Telemetry consent — PARTIALLY DONE this session:** Sentry error reporting now has a user consent gate + a visible Settings toggle (Section K, #2–3). **Still open:** gating/activating behavioral analytics (`eventTracking.js`) before the pilot so the two weeks are measurable.
 4. **Growth-loop branding is pilot work, not "later" work** — add "Recorded with Gebya ገበያ" + install link to shared report text and reminder/pay-page messages now; pilot shops will share reports anyway.
@@ -568,7 +568,7 @@ The following fixes were implemented, built, and tested during this review (the 
 - Playwright `staff-activity-feed.spec.ts`: navigation now works (#9); the remaining data-render assertion is a **pre-existing** mock issue unrelated to these changes
 - **Duplicate-record race (audit critical #2) — fresh evidence:** `syncEngine.js` pull now matches server rows by `transaction_id` first, then by the `(remote_local_id, device_id)` composite, with an explicit code comment ("avoids duplicate rows when two devices auto-increment to the same local id") and collects `pullConflicts`. Strong indication the race is addressed; a full verification pass (including server-side tests) is still recommended before any multi-device pilot.
 
-**Audit criticals verdict table (all 7 re-checked this session; `CRITICAL_AUDIT_FINDINGS.md` is stale):**
+**Audit criticals verdict table (all 7 re-checked this session; `docs/archive/CRITICAL_AUDIT_FINDINGS.md` is stale):**
 
 | # | Audit finding (July 2026) | Verdict now | Evidence |
 |---|---|---|---|
@@ -594,7 +594,7 @@ The following fixes were implemented, built, and tested during this review (the 
 | **Days 2–4** | ~~Critical-fix verification + api-server test run~~ **✅ done** — all 7 criticals verified (K verdict table), api-server suite green (348/0); Sentry consent gate **✅ done** (K #2–3); analytics gating still open |
 | **Days 4–6** | QA on 3 low-end Androids (Infinix/Tecno): install, offline, voice, performance; build the daily observation spreadsheet from the protocol |
 | **Days 6–7** | Recruit 10–20 shops per protocol criteria; print Amharic cheat sheets; confirm pilot mode (local/skip-login + weekly backup during visits); brand share/pay-page text |
-| **Weeks 1–2** | Execute `FIELD_TEST_PROTOCOL.md` exactly — assisted setup, daily logs, weekly visits, day-14 questions |
+| **Weeks 1–2** | Execute `docs/operations/field-test-protocol.md` exactly — assisted setup, daily logs, weekly visits, day-14 questions |
 | **Week 3** | Go/no-go review against the thresholds in J.4 |
 
 ### J.4 Go/no-go thresholds (pilot decision rule)

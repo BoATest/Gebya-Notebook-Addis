@@ -2,7 +2,7 @@
 
 Offline-first bookkeeping PWA for Ethiopian small shops: record sales and expenses in seconds, track customer credit (ብድር) and supplier balances, manage staff with role-based permissions, and optionally sync to the cloud for backup, multi-device use and Telegram reminders. A separate bank/DFI dashboard (`bank.html`) reads consented shop reports for lending decisions.
 
-> **Start here.** The 40+ other `*.md` files in the repo root are historical session notes and audit snapshots. This README, [`REVERT.md`](./REVERT.md) and the files in [`plans/`](./plans/README.md) are the current, maintained docs.
+> **Start here.** Use the [documentation map](./docs/README.md) to find current guides, runbooks, architecture notes, and plans. Historical session notes and audit snapshots live in [`docs/archive/`](./docs/archive/README.md) and are not current operating instructions.
 
 ## Repository layout
 
@@ -25,7 +25,7 @@ docs/           Design specs, translation inventory, admin toolkit.
 - **Client first, offline by default.** All shop data lives in IndexedDB (`artifacts/gebya/src/db.js`, currently schema v28). The app is usable with no network; writes are queued in `sync_outbox` and pushed by `artifacts/gebya/src/utils/syncEngine.js` when online.
 - **Cloud sync & auth.** `api-server` authenticates with phone OTP (Telegram or SMS delivery), optional Google sign-in and optional password. Browser sessions use an httpOnly cookie (`__Host-gebya_token` in production, `gebya_token` in development; `Secure` in production, `SameSite=Lax`, `Path=/`); JWTs (`JWT_SECRET`) are never returned in auth response bodies or stored by the web client. Browser requests go to the same-origin `/api` path, which the frontend Vercel project rewrites to the API project so the session cookie remains first-party. Non-browser clients and cron jobs may still send `Authorization: Bearer`. `/api/sync/push` and `/api/sync/pull` move rows per business; `/api/sync/pull` enforces the member's permissions (for example `can_view_reports = false` members never receive report rows).
 - **Roles and permissions.** Members belong to a business with a role (`owner`, `manager`, `trusted_staff`, `cashier`, `viewer`) and per-member overrides for five keys: `can_manage_team`, `can_delete_records`, `can_edit_settings`, `can_add_records`, `can_view_reports` (`lib/db/src/schema/permission-defaults.ts`). Role hierarchy is enforced on the server: managers can tune staff permissions but cannot edit owners or other managers, and only owners add managers. The device UI hides the Report tab and stops rendering it when `can_view_reports` is off.
-- **Money.** Server-side amounts are stored as `numeric(12,2)` (Postgres returns strings; API/client code parses before arithmetic). See `MIGRATION_PLAN_NUMERIC_MONEY.md`.
+- **Money.** Server-side amounts are stored as `numeric(12,2)` (Postgres returns strings; API/client code parses before arithmetic). See [`docs/migrations/numeric-money.md`](./docs/migrations/numeric-money.md).
 - **Reminders & notifications.** Vercel Cron hits `/api/telegram/reminders/run` (daily), `/api/admin/warmup` and `/api/notifications/cleanup`; all cron routes require `CRON_SECRET` as a Bearer token. Web push uses VAPID keys; optional email via SendGrid; optional SMS.
 - **Bank / DFI surface.** `bank.html` → `src/bank-main.tsx` renders the bank dashboard; shop reports are built in `src/api/analytics.js` and stored/matched in `/api/bank/*`.
 - **Platform admin.** `/api/admin/*` is protected by `PLATFORM_ADMIN_PHONES` / `PLATFORM_ADMIN_EMAILS` allowlists plus DB membership.
@@ -57,7 +57,7 @@ Single source of truth. Copy the examples into `.env` files (never commit `.env`
 
 | Variable | Required | What it does / failure mode if missing |
 | --- | --- | --- |
-| `DATABASE_URL` | Yes | Postgres connection string (Neon in production). DB routes fail at runtime without it. Apply migrations in `lib/db/migrations` — see `MIGRATION_PLAN_NUMERIC_MONEY.md`. |
+| `DATABASE_URL` | Yes | Postgres connection string (Neon in production). DB routes fail at runtime without it. Apply migrations in `lib/db/migrations` — see [`docs/migrations/numeric-money.md`](./docs/migrations/numeric-money.md). |
 | `JWT_SECRET` | Yes | Signs auth tokens. Server throws at boot if unset (also in `business-legacy.ts`). |
 | `JOIN_CODE_SIGNING_KEY` | Yes | HMAC key for shop join codes. Server throws at boot if unset; a random fallback would break verification across serverless instances. |
 | `CORS_ORIGIN` | Production yes | Comma-separated allowed origins (e.g. `https://<frontend>.vercel.app`). In production, if no origin matches, cross-origin requests are rejected. `VERCEL_URL` and `FRONTEND_URL` are also allowed automatically. |
@@ -125,7 +125,7 @@ Before opening a PR that touches onboarding, owner home, Settings, Team or Repor
 
 ## Deployment & rollback
 
-Production is two Vercel projects (frontend + API). Rollback steps for code, the API bundle, database migrations and feature flags are in [`REVERT.md`](./REVERT.md).
+Production is two Vercel projects (frontend + API). Rollback steps for code, the API bundle, database migrations and feature flags are in [`docs/runbooks/rollback.md`](./docs/runbooks/rollback.md).
 
 ## Known issues / limitations
 
@@ -134,30 +134,19 @@ Production is two Vercel projects (frontend + API). Rollback steps for code, the
 - **i18n is fragmented** across ~1000 inline ternaries; there is no single dictionary for most screens.
 - **Backup snapshots (`/api/backup/*`) are per user, not per business**, and are limited to 10 snapshots of up to 10 MB each. They are optional-path and not part of the sync flow.
 - **Device approval/revocation endpoints are legacy** (`/api/devices/:device_id/*`); unassigned devices (`shop_id` NULL) can only be acted on by the user who registered them.
-- **Database migrations `0007_money_numeric` / `0008_perf_indexes`** must be applied with the procedure in `MIGRATION_PLAN_NUMERIC_MONEY.md`; do not run pre-numeric code against a numeric database. Migration `lib/db/drizzle/0009_tenant_scoped_unique_keys.sql` widens sync uniqueness to include `business_id` and must be applied in a `SYNC_MAINTENANCE=1` window before deploying API code that targets the new conflict keys (see ADR 0002).
+- **Database migrations `0007_money_numeric` / `0008_perf_indexes`** must be applied with the procedure in [`docs/migrations/numeric-money.md`](./docs/migrations/numeric-money.md); do not run pre-numeric code against a numeric database. Migration `lib/db/drizzle/0009_tenant_scoped_unique_keys.sql` widens sync uniqueness to include `business_id` and must be applied in a `SYNC_MAINTENANCE=1` window before deploying API code that targets the new conflict keys (see ADR 0002).
 - **First-run surface is large** (~97 components on the Today tab bundle). See `plans/launch-readiness-batch.md` for the proposed narrowing.
 
-## Documentation index
+## Documentation map
 
-| Document | Status | Purpose |
-| --- | --- | --- |
-| `README.md` (this file) | Current | Product overview, architecture, env vars, verification. |
-| [`REVERT.md`](./REVERT.md) | Current | Rollback runbook: frontend, API, bundle, DB migrations, flags. |
-| [`plans/README.md`](./plans/README.md) | Current | Launch-readiness plan index and status. |
-| [`plans/launch-readiness-batch.md`](./plans/launch-readiness-batch.md) | Current | What shipped in the launch-readiness batch and what remains. |
-| [`plans/monetization-decision.md`](./plans/monetization-decision.md) | Open decision | Who pays and how. |
-| [`plans/d2-reminder-paylink-spike.md`](./plans/d2-reminder-paylink-spike.md) | Spike | Putting a pay/statement link in Telegram reminders. |
-| [`plans/p9-i18n-consolidation.md`](./plans/p9-i18n-consolidation.md) | Plan | Consolidating inline Amharic/English ternaries. |
-| [`plans/pilot-kit.md`](./plans/pilot-kit.md) | Current | First-cohort pilot runbook and activation metrics. |
-| [`AGENTS.md`](./AGENTS.md) | Current | Working conventions and commands for coding agents. |
-| `MIGRATION_PLAN_NUMERIC_MONEY.md` | Reference | Money column migration + rollback (§4). |
-| [`docs/security/permission-matrix.md`](./docs/security/permission-matrix.md) | Current | Executable server permission/tenant rules and test mapping. |
-| [`docs/security/threat-model.md`](./docs/security/threat-model.md) | Current | Threat model for auth, invites, sync, sharing, and operations. |
-| [`docs/security/known-exposed-credentials.md`](./docs/security/known-exposed-credentials.md) | Action required | Historical public git objects exposed two env values; rotation checklist. |
-| [`docs/runbooks/`](./docs/runbooks/) | Current | Incident response, observability, backup/restore, load-testing runbooks. |
-| [`docs/adr/`](./docs/adr/) | Current | Architecture decision records (session revocation, tenant-scoped sync keys, conflict model). |
-| [`plans/production-readiness-template.md`](./plans/production-readiness-template.md) | Current | Production-readiness checklist for features and PRs. |
-| [`plans/load-test-baseline.md`](./plans/load-test-baseline.md) | Current (staging run pending) | First bottleneck, local limiter verification, harness baseline, and staging load-test plan. |
-| `docs/` | Reference | Design specs, R2 permission matrix, translation inventory, admin toolkit. |
-| `.github/workflows/ci.yml` | Reference | The exact CI gates. |
-| Everything else in the repo root (`AUDIT_*`, `*_SUMMARY.md`, `CREATE_PR_NOW.md`, `replit.md`, …) | Superseded | Historical snapshots from earlier sessions; do not trust for current behavior. |
+| Start with | What it covers |
+| --- | --- |
+| [`docs/README.md`](./docs/README.md) | Complete documentation map for guides, architecture, operations, security, reference material, and plans. |
+| [`docs/runbooks/rollback.md`](./docs/runbooks/rollback.md) | Rollback for frontend, API bundle, database migrations, and feature flags. |
+| [`docs/testing.md`](./docs/testing.md) and [`docs/localization.md`](./docs/localization.md) | Test commands and CI gates; English/Amharic terminology, review status, and translation checklist. |
+| [`docs/runbooks/`](./docs/runbooks/README.md), [`docs/operations/field-test-protocol.md`](./docs/operations/field-test-protocol.md), and [`docs/migrations/numeric-money.md`](./docs/migrations/numeric-money.md) | Incident/operations runbooks, first-cohort testing protocol, and money-column migration procedure. |
+| [`docs/security/`](./docs/security/threat-model.md) and [`docs/adr/`](./docs/adr/README.md) | Threat model, permission matrix, credential rotation, and accepted architecture decisions. |
+| [`docs/product/product-spec.md`](./docs/product/product-spec.md), [`docs/product/adaptive-sale-recorder-v2.md`](./docs/product/adaptive-sale-recorder-v2.md), and [`docs/reference/platform-deep-dive.md`](./docs/reference/platform-deep-dive.md) | Product specifications and dated platform reference material. |
+| [`plans/README.md`](./plans/README.md) | Launch-readiness plan, pilot kit, open product decisions, and production-readiness template. |
+| [`docs/archive/README.md`](./docs/archive/README.md) | Historical audits, delivery handoffs, deployment summaries, implementation snapshots, and session plans. |
+| [`AGENTS.md`](./AGENTS.md) and [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) | Working conventions for coding agents and the exact CI gates. |

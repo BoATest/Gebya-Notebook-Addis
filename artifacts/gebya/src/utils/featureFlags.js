@@ -6,7 +6,7 @@
  * The grouped More/Settings page (SHOP / MONEY & CREDIT / MY APP) ships dark.
  * While the flag is OFF, SettingsPage renders the legacy 3-tab layout with zero
  * changes; R2.4 flips the default after the owner dogfood week and deletes the
- * old layout + old specs (REVERT.md documents the 2-minute flip-back).
+ * old layout + old specs (docs/runbooks/rollback.md documents the 2-minute flip-back).
  *
  * Resolution order (first decisive value wins):
  *   1. URL query   ?groupedSettings=1|0        — per-session preview / e2e target
