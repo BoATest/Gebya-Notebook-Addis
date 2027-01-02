@@ -9,6 +9,35 @@
 - Format: plain SQL dump of the `public` schema (`gebya-backup.sql`), uploaded as a GitHub Actions artifact with 30-day retention. Provider-managed schemas and extensions are excluded because a stock Postgres container cannot recreate them; use Neon PITR/branch snapshots for those.
 - This artifact is a pilot safety net, not a full disaster-recovery plan. For production, also enable Neon point-in-time recovery and store an encrypted copy outside GitHub artifacts.
 
+## Local app backup JSON restore
+
+The Settings → Backup & restore flow can import a local JSON backup into IndexedDB on a phone. Restore is validated completely before any local table is changed.
+
+### Accepted file shape
+
+- Top-level JSON object with `gebya_backup_version: 1`.
+- `tables` object containing arrays for a subset of the supported tables; the `transactions` array is required. Supported tables: `transactions`, `customers`, `customer_transactions`, `catalog_entries`, `suppliers`, `supplier_transactions`, `staff_members`, `settings`, `analytics`, `suggestion_log`, `cross_shop_unmatched`, `credit_records`, `credit_payment_logs`, `daily_closings`.
+- Unknown top-level tables, non-array table values, a missing/wrong version, malformed rows, or duplicate primary keys cause the whole restore to be rejected with a user-facing error (`describeRestoreError`, English/Amharic). No table is cleared or partially written in that case.
+- Every row is validated with the zod schemas in `artifacts/gebya/src/components/settings/backup/backupValidation.js` before mutation.
+
+### Shop, tenant and device safety
+
+- A backup that declares an envelope identifier (`business_id`/`businessId`/`tenant_id`/`tenantId` or `shop_id`/`shopId`) or a `gebya_business_id` setting that conflicts with the current phone's business/shop blocks restore (`cross_shop`). Conflicting identifiers inside one backup are rejected (`conflicting_identity`). A fresh phone with no local shop identity may restore, but the backup's tenant fields are still discarded.
+- Settings are an allowlist: shop profile/payment/recovery/closing settings are restored; device IDs, session/auth keys, sync cursors, caches, drafts, privacy flags and unknown keys from the backup are dropped (`droppedSettings`) and never overwrite the current phone. Local-only settings absent from the backup are preserved. The legacy bearer token is not preserved.
+- Entity rows keep `device_id` + `remote_local_id` only as a paired origin from a pulled row; otherwise those fields are stripped so a file cannot impersonate another device. `cross_shop_unmatched.shop_id` is stripped.
+- Restored `settings` and `analytics` rows get fresh `updated_at` timestamps so key-value sync treats them as changed.
+
+### Sync behaviour after restore
+
+- The restore transaction clears the 14 restore tables and the existing `sync_outbox` (stale queued edits must not overwrite restored data).
+- If the phone has an active session (`isSessionActive()`), every restored row in the server-mirrored entity tables (`transactions`, `customers`, `customer_transactions`, `catalog_entries`, `suppliers`, `supplier_transactions`, `staff_members`) is queued in `sync_outbox` in the same transaction. The confirmation dialog tells the user the rows will be queued for sync; after reload the next sync cycle pushes them (subject to the server's per-table row cap, with leftover entries staying queued).
+- If the user is signed out, nothing is queued. The confirmation dialog explicitly labels the restore as local-only: data stays on this phone and will not sync to the cloud. The success toast repeats that it is local-only.
+- Mobile data is not deleted from the cloud by this flow; a signed-out restore never triggers a push.
+
+### Tests
+
+Run `pnpm --filter @workspace/gebya exec vitest run tests/backup-restore.test.mjs`. Coverage includes valid backup restore, settings filtering/preservation, malformed rows, wrong/missing version, cross-shop and conflicting identifiers, duplicate IDs, sanitized provenance, local-only (signed-out) restore, outbox queueing (signed-in), and post-restore push/drain with mocked sync responses.
+
 ## Restore drill procedure
 
 Run this at least once before pilot onboarding and after any schema migration that changes restore assumptions.

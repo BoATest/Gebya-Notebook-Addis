@@ -2,13 +2,17 @@ import { useState } from 'react';
 import { useLang } from '../../../context/LangContext';
 import { fireToast } from '../../Toast';
 import { Trash2 } from 'lucide-react';
-import { clearAllData, restoreFromJSON } from './useBackupData';
+import { clearAllData, previewBackupRestore, restoreFromJSON } from './useBackupData';
+import { describeRestoreError } from './backupRestoreMessages';
+import { isSessionActive } from '../../../utils/syncEngine';
 import ConfirmDialog from '../../ConfirmDialog';
 
 export default function DangerZoneSection({ totalEntries, totalCustomers, t, includeRestore = true, includeStartOver = true }) {
   const { lang } = useLang();
 
   const [restoreTarget, setRestoreTarget] = useState(null);
+  const [restorePreview, setRestorePreview] = useState(null);
+  const [restoreLocalOnly, setRestoreLocalOnly] = useState(false);
   const [showClearStep, setShowClearStep] = useState(0);
   const [showRestoreStep, setShowRestoreStep] = useState(0);
   const [cleared, setCleared] = useState(false);
@@ -17,16 +21,16 @@ export default function DangerZoneSection({ totalEntries, totalCustomers, t, inc
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       try {
         const data = JSON.parse(event.target.result);
-        if (data?.gebya_backup_version !== 1) throw new Error('Not a valid Gebya backup file');
-        if (!data.tables || typeof data.tables !== 'object') throw new Error('Missing tables in backup');
-        if (!Array.isArray(data.tables.transactions)) throw new Error('Missing transactions table');
+        const preview = await previewBackupRestore(data);
         setRestoreTarget(data);
+        setRestorePreview(preview);
+        setRestoreLocalOnly(!isSessionActive());
         setShowRestoreStep(1);
       } catch (err) {
-        fireToast(lang === 'am' ? 'የተበላሸ ምትኬ ፋይል' : 'Invalid backup file', 2400);
+        fireToast(describeRestoreError(err, lang), 3200);
         if (import.meta.env.DEV) console.error(err);
       }
     };
@@ -36,15 +40,33 @@ export default function DangerZoneSection({ totalEntries, totalCustomers, t, inc
 
   const handleRestoreConfirm = async () => {
     try {
-      await restoreFromJSON(restoreTarget);
+      const result = await restoreFromJSON(restoreTarget);
       setRestoreTarget(null);
+      setRestorePreview(null);
       setShowRestoreStep(0);
-      fireToast(lang === 'am' ? '✓ መልሶ ተመለሰ — በመጫን ላይ…' : '✓ Restored — reloading…', 1800);
+      if (result.localOnly) {
+        fireToast(
+          lang === 'am'
+            ? 'በዚህ ስልክ ላይ ብቻ ተመልሷል — ስላልገቡ አይመሳሰልም። በመጫን ላይ…'
+            : 'Restored on this phone only — not signed in, so it will not sync. Reloading…',
+          3200
+        );
+      } else if (result.syncQueued) {
+        fireToast(
+          lang === 'am'
+            ? '✓ ተመልሶ ተመሳስሎ ተጀመረ — በመጫን ላይ…'
+            : '✓ Restored — queued for sync, reloading…',
+          2200
+        );
+      } else {
+        fireToast(lang === 'am' ? '✓ መልሶ ተመለሰ — በመጫን ላይ…' : '✓ Restored — reloading…', 1800);
+      }
       setTimeout(() => window.location.reload(), 1000);
     } catch (err) {
       if (import.meta.env.DEV) console.error('Restore failed:', err);
-      fireToast(lang === 'am' ? 'መልሶ ማስቀመጥ አልተሳካም' : 'Restore failed', 2600);
+      fireToast(describeRestoreError(err, lang), 3200);
       setRestoreTarget(null);
+      setRestorePreview(null);
       setShowRestoreStep(0);
     }
   };
@@ -124,14 +146,22 @@ export default function DangerZoneSection({ totalEntries, totalCustomers, t, inc
       <ConfirmDialog
         open={showRestoreStep === 1}
         title={lang === 'am' ? 'ምትኬ ይመለስ?' : 'Restore from backup?'}
-        message={lang === 'am'
-          ? `ይህ ምትኬ ይዟል: ${restoreTarget?.counts?.transactions || 0} ሽያጭ+ወጪ, ${restoreTarget?.counts?.customers || 0} ደንበኞች, ${restoreTarget?.counts?.suppliers || 0} አቅራቢዎች`
-          : `Backup contains: ${restoreTarget?.counts?.transactions || 0} sales+expenses, ${restoreTarget?.counts?.customers || 0} customers, ${restoreTarget?.counts?.suppliers || 0} suppliers`}
+        message={`${lang === 'am'
+          ? `ይህ ምትኬ ይዟል: ${restorePreview?.counts?.transactions || 0} ሽያጭ+ወጪ, ${restorePreview?.counts?.customers || 0} ደንበኞች, ${restorePreview?.counts?.suppliers || 0} አቅራቢዎች`
+          : `Backup contains: ${restorePreview?.counts?.transactions || 0} sales+expenses, ${restorePreview?.counts?.customers || 0} customers, ${restorePreview?.counts?.suppliers || 0} suppliers`}\n\n${
+          restoreLocalOnly
+            ? (lang === 'am'
+              ? 'አልገቡም። የተመለሰው ውሂብ በዚህ ስልክ ላይ ብቻ ይቀመጣል እና ወደ መደመና አይመሳሰልም።'
+              : 'You are not signed in. Restored data stays on this phone only and will not sync to the cloud.')
+            : (lang === 'am'
+              ? 'ገብተዋል። የተመለሱት ረድፎች ከጫኑ በኋላ ለማመሳሰል ይጠባበቃሉ።'
+              : 'You are signed in. Restored rows will be queued for sync after reload.')
+        }`}
         confirmLabel={lang === 'am' ? 'ቀጥል →' : 'Continue →'}
         cancelLabel={t.cancel}
         tone="default"
         onConfirm={() => setShowRestoreStep(2)}
-        onCancel={() => { setRestoreTarget(null); setShowRestoreStep(0); }}
+        onCancel={() => { setRestoreTarget(null); setRestorePreview(null); setShowRestoreStep(0); }}
       />
 
       <ConfirmDialog
@@ -142,7 +172,7 @@ export default function DangerZoneSection({ totalEntries, totalCustomers, t, inc
         cancelLabel={lang === 'am' ? 'አይ፣ ይተወው' : 'No, keep current data'}
         tone="danger"
         onConfirm={handleRestoreConfirm}
-        onCancel={() => { setShowRestoreStep(0); setRestoreTarget(null); }}
+        onCancel={() => { setShowRestoreStep(0); setRestoreTarget(null); setRestorePreview(null); }}
       />
       </>
       )}
