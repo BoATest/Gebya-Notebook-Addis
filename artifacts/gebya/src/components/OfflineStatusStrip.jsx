@@ -30,7 +30,14 @@ export default function OfflineStatusStrip({
     tone = 'offline';
     label = lang === 'am' ? 'ማመሳሰል አልተሳካም' : 'Sync failed';
     if (syncError) {
-      detail = (lang === 'am' ? 'ስህተት: ' : 'Error: ') + String(syncError).slice(0, 70);
+      // Never surface a raw parser/runtime message (e.g. "Unexpected token
+      // '<'") to the shopkeeper. Anything that looks like an HTML/JSON parse
+      // failure gets a calm, actionable line instead.
+      const raw = String(syncError);
+      const isParserNoise = /unexpected token|not valid json|is not json|<!doctype|<html|unexpected reply/i.test(raw);
+      detail = isParserNoise
+        ? (lang === 'am' ? 'አገልጋዩ ያልተጠበቀ ምላሽ ሰጠ — በኋላ ይሞክራል' : 'Server reply not understood — will retry')
+        : (lang === 'am' ? 'ስህተት: ' : 'Error: ') + raw.slice(0, 70);
     }
   } else if (!pwa?.isOnline) {
     tone = 'offline';
