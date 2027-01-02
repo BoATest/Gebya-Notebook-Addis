@@ -44,6 +44,8 @@ export default function AuthGate({ onAuthenticated, onSkip, shopPhone = '', lang
       skipHint: 'Your data stays on this phone only',
       invalidPhone: 'Please enter a valid Ethiopian phone number',
       otpSent: 'Code sent! Check Telegram',
+      otpSentSms: 'Code sent! Check your SMS',
+      deliveryFailed: 'We could not send your code right now. Please try again in a moment.',
       noTelegram: 'No Telegram? Use without cloud below',
       loginSuccess: 'Signed in successfully',
       genericError: 'Something went wrong. Please try again.',
@@ -70,6 +72,8 @@ export default function AuthGate({ onAuthenticated, onSkip, shopPhone = '', lang
       skipHint: 'መረጃዎ በዚህ ስልክ ላይ ብቻ ይቀመጣል',
       invalidPhone: 'የሚሰራ የኢትዮጵያ ስልክ ቁጥር ያስገቡ',
       otpSent: 'ኮድ ተላክ! ቴሌግራም ያረጋግጡ',
+      otpSentSms: 'ኮድ ተላክ! የጽሑፍ መልእክትዎን ያረጋግጡ',
+      deliveryFailed: 'ኮዱን አሁን መላክ አልቻልንም። እባክዎ ከጥቂት ጊዜ በኋላ ይደጉሙ።',
       noTelegram: 'ቴሌግራም የለዎትም? ከዚህ በታች ያለውን ይጠቀሙ',
       loginSuccess: 'በተሳካ ሁኔታ ገብተዋል',
       genericError: 'ችግር ተፈጥሯል። እባክዎ ይደጉሙ።',
@@ -93,10 +97,12 @@ export default function AuthGate({ onAuthenticated, onSkip, shopPhone = '', lang
     setError(null);
     setLoading(true);
     try {
-      await requestOtp(formatted);
+      const sent = await requestOtp(formatted);
       setStep('otp');
-      fireToast(t.otpSent, 3000);
-    } catch (err) { setError(err.message || t.genericError); }
+      fireToast(sent?.channel === 'sms' ? t.otpSentSms : t.otpSent, 3000);
+    } catch (err) {
+      setError(err?.code === 'OTP_DELIVERY_FAILED' ? t.deliveryFailed : (err.message || t.genericError));
+    }
     finally { setLoading(false); }
   }
 

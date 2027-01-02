@@ -146,6 +146,51 @@ describe("POST /api/auth/otp", () => {
     expect(res.body.otp).toBeDefined();
     expect(res.body.otp).toMatch(/^\d{6}$/);
   });
+
+  it("reports delivery failures honestly (R-5): 503 with code and retires the undelivered OTP", async () => {
+    const prevEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      const { sendTelegramTextMessage } = await import("../../services/telegramBotService.js");
+      (sendTelegramTextMessage as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("telegram down"));
+      mockNormalizePhone.mockReturnValue("+251911111111");
+      mockDbSelect.mockReturnValueOnce(chainable([{ telegramChatId: "chat_1" }]));
+      mockDbInsert.mockReturnValue({ values: vi.fn().mockReturnThis(), returning: vi.fn().mockResolvedValue([]) });
+      const updateWhere = vi.fn().mockResolvedValue([]);
+      const updateSet = vi.fn().mockReturnValue({ where: updateWhere });
+      mockDbUpdate.mockReturnValue({ set: updateSet });
+      const handler = findHandler("post", "/otp");
+      const res = makeRes();
+      await handler(makeReq({ body: { phone_number: "0911111111" } }), res, () => {});
+      expect(res.statusCode).toBe(503);
+      expect(res.body).toMatchObject({ ok: false, sent: false, channel: "telegram", code: "OTP_DELIVERY_FAILED" });
+      expect(res.body.error).toMatch(/couldn't send/i);
+      // The undelivered code is retired so it cannot be replayed.
+      expect(updateSet).toHaveBeenCalledWith({ consumed: true });
+      expect(updateWhere).toHaveBeenCalled();
+    } finally {
+      process.env.NODE_ENV = prevEnv;
+    }
+  });
+
+  it("reports the delivery channel on success", async () => {
+    const prevEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      const { sendTelegramTextMessage } = await import("../../services/telegramBotService.js");
+      (sendTelegramTextMessage as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ message_id: "m1" });
+      mockNormalizePhone.mockReturnValue("+251911111111");
+      mockDbSelect.mockReturnValueOnce(chainable([{ telegramChatId: "chat_1" }]));
+      mockDbInsert.mockReturnValue({ values: vi.fn().mockReturnThis(), returning: vi.fn().mockResolvedValue([]) });
+      const handler = findHandler("post", "/otp");
+      const res = makeRes();
+      await handler(makeReq({ body: { phone_number: "0911111111" } }), res, () => {});
+      expect(res.statusCode).toBe(200);
+      expect(res.body).toMatchObject({ ok: true, sent: true, channel: "telegram" });
+    } finally {
+      process.env.NODE_ENV = prevEnv;
+    }
+  });
 });
 
 describe("POST /api/auth/verify", () => {
