@@ -33,9 +33,13 @@ vi.mock('@workspace/db', () => ({
       const text = stmtText(stmt);
       state.executed.push(text);
       const missing = (name: string) => {
-        const e: any = new Error(`relation "${name}" does not exist`);
-        e.code = '42P01';
-        return e;
+        const cause: any = new Error(`relation "${name}" does not exist`);
+        cause.code = '42P01';
+        // DrizzleQueryError wraps driver errors: message is generic and the
+        // PostgreSQL code/message live on `.cause`.
+        const wrapped: any = new Error(`Failed query: SELECT FROM "${name}" params:`);
+        wrapped.cause = cause;
+        return wrapped;
       };
       if (/^SELECT "version" FROM "schema_migrations"/.test(text)) {
         if (!state.ledgerExists) throw missing('schema_migrations');
@@ -91,6 +95,13 @@ describe('versioned schema bootstrap', () => {
     expect(res.previousVersion).toBeNull();
     expect(countMatching(/CREATE TABLE IF NOT EXISTS "schema_migrations"/)).toBe(1);
     expect(countMatching(/ADD COLUMN IF NOT EXISTS/i)).toBeGreaterThan(0);
+    expect(state.ledger).toBe(BOOTSTRAP_VERSION);
+  });
+
+  it('recognises a missing ledger table when Drizzle wraps the pg error in cause', async () => {
+    const res = await runSchemaBootstrap({ apply: true });
+    expect(res.error).toBeUndefined();
+    expect(res.upToDate).toBe(true);
     expect(state.ledger).toBe(BOOTSTRAP_VERSION);
   });
 
