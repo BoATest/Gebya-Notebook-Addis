@@ -169,9 +169,7 @@ test.describe('Archive Customer — full flow', () => {
     // Now restore
     await page.getByRole('button', { name: /restore/i }).click();
     await page.getByRole('button', { name: /^archive$/i }).last().click();
-    await expect(page.getByText(/archive customer/i)).toBeVisible({ timeout: 5000 });
 
-    const archivedAt = await getArchivedAt(page);
-    expect(archivedAt).toBeNull();
+    await expect.poll(() => getArchivedAt(page), { timeout: 5000 }).toBeNull();
   });
 });

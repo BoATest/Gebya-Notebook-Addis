@@ -104,8 +104,8 @@ async function startFreshOwner(page: Page) {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /shop owner/i }).click();
   await page.getByPlaceholder(/enter your name/i).fill('Tigist Shop');
-  await page.getByRole('button', { name: /^\s*start\s*$/i }).click();
-  await expect(page.getByText(/tigist shop/i)).toBeVisible();
+  await page.getByRole('button', { name: /start using gebya|^\s*start\s*$/i }).click();
+  await expect(page.getByRole('button', { name: /recording as tigist shop/i })).toBeVisible({ timeout: 20000 });
 }
 
 function staffRows(rows: any[]) {
@@ -113,36 +113,37 @@ function staffRows(rows: any[]) {
 }
 
 async function saveSale(page: Page, item: string, amount: string) {
-  await page.getByRole('button', { name: /simple/i }).click();
-  await page.getByPlaceholder(/add details|bread|sugar/i).fill(item);
-  await page.getByPlaceholder('0').fill(amount);
-  await page.getByRole('button', { name: /save .*etb/i }).click();
-  await expect(page.getByText(new RegExp(item, 'i'))).toBeVisible();
+  await page.getByLabel('Amount', { exact: true }).fill(amount);
+  await page.getByPlaceholder(/what did you sell/i).fill(item);
+  await page.getByRole('button', { name: /save & next/i }).click();
+  await expect(page.getByRole('status')).toContainText(/sale saved/i);
+  await expect(page.getByText(new RegExp(item, 'i')).first()).toBeVisible();
 }
 
 async function addCustomer(page: Page, name: string) {
-  await page.locator('nav').getByRole('button', { name: /credit|dubie/i }).click();
-  await page.getByRole('button', { name: /add (your first )?customer/i }).click();
-  await page.getByPlaceholder(/e\.g\. tigist|name, nickname/i).fill(name);
-  await page.getByRole('button', { name: /save customer/i }).click({ force: true });
+  await page.locator('nav').getByRole('button', { name: 'Credit', exact: true }).click();
+  await page.getByRole('button', { name: 'Add Customer', exact: true }).click();
+  await page.getByPlaceholder('e.g. Tigist').fill(name);
+  await page.getByRole('button', { name: 'Save customer', exact: true }).click();
   await expect(page.getByText(new RegExp(name, 'i')).first()).toBeVisible();
-  await page.getByText(new RegExp(name, 'i')).first().click();
+  await expect(page.getByRole('button', { name: /^you got/i })).toBeVisible();
 }
 
 async function saveCustomerPayment(page: Page, amount: string) {
   const paymentButton = page.getByRole('button', { name: /^you got/i });
   await expect(paymentButton).toBeVisible();
   await paymentButton.click();
-  await page.locator('input[placeholder="0"]').first().fill(amount);
-  await page.getByRole('button', { name: /save payment/i }).click();
+  await page.getByPlaceholder('0').first().fill(amount);
+  await page.getByRole('button', { name: 'Save Payment', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Save Payment', exact: true })).toBeHidden();
 }
 
 async function saveCustomerCredit(page: Page, amount: string) {
   await page.getByRole('button', { name: /you gave/i }).click();
   await page.getByPlaceholder('0').first().fill(amount);
   await page.getByPlaceholder(/what they took/i).fill('Sugar');
-  await page.getByRole('button', { name: /save (credit|dubie)/i }).click();
-  await expect(page.getByRole('button', { name: /save (credit|dubie)/i })).toBeHidden();
+  await page.getByRole('button', { name: 'Save Credit', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Save Credit', exact: true })).toBeHidden();
 }
 
 test('offline sale queues a staff event and keeps the local ledger after reload', async ({ page, context }) => {

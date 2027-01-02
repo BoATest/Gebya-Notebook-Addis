@@ -73,6 +73,12 @@ async function seedTwoCustomers(page: import('@playwright/test').Page) {
   });
 }
 
+async function openTransferSheet(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: 'More actions', exact: true }).click();
+  await page.getByRole('button', { name: 'Transfer credit', exact: true }).click();
+  await expect(page.getByText('Transfer Credit').first()).toBeVisible({ timeout: 3000 });
+}
+
 test.describe('Transfer Balance — full flow', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
@@ -88,22 +94,18 @@ test.describe('Transfer Balance — full flow', () => {
     await expect(page.getByText('Source Customer', { exact: true }).first()).toBeVisible();
   });
 
-  test('shows transfer button on customer detail', async ({ page }) => {
-    const transferButton = page.locator('[aria-label*="transfer" i]');
-    await expect(transferButton).toBeVisible();
+  test('shows transfer action in the customer More sheet', async ({ page }) => {
+    await page.getByRole('button', { name: 'More actions', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Transfer credit', exact: true })).toBeVisible();
   });
 
   test('opens transfer sheet when transfer button clicked', async ({ page }) => {
-    const transferButton = page.locator('[aria-label*="transfer" i]');
-    await transferButton.click();
-    await expect(page.getByText('Transfer Credit').first()).toBeVisible({ timeout: 3000 });
+    await openTransferSheet(page);
     await expect(page.getByPlaceholder(/type customer name/i)).toBeVisible();
   });
 
   test('searches for target customer and selects', async ({ page }) => {
-    const transferButton = page.locator('[aria-label*="transfer" i]');
-    await transferButton.click();
-    await expect(page.getByText('Transfer Credit').first()).toBeVisible({ timeout: 3000 });
+    await openTransferSheet(page);
 
     await page.getByPlaceholder(/type customer name/i).fill('Target');
     await expect(page.getByText('Target Customer')).toBeVisible();
@@ -113,9 +115,7 @@ test.describe('Transfer Balance — full flow', () => {
   });
 
   test('enters amount and saves transfer', async ({ page }) => {
-    const transferButton = page.locator('[aria-label*="transfer" i]');
-    await transferButton.click();
-    await expect(page.getByText('Transfer Credit').first()).toBeVisible({ timeout: 3000 });
+    await openTransferSheet(page);
 
     await page.getByPlaceholder(/type customer name/i).fill('Target');
     await page.getByText('Target Customer').click();
@@ -127,9 +127,7 @@ test.describe('Transfer Balance — full flow', () => {
   });
 
   test('transfer creates reversal + credit_add in IndexedDB', async ({ page }) => {
-    const transferButton = page.locator('[aria-label*="transfer" i]');
-    await transferButton.click();
-    await expect(page.getByText('Transfer Credit').first()).toBeVisible({ timeout: 3000 });
+    await openTransferSheet(page);
 
     await page.getByPlaceholder(/type customer name/i).fill('Target');
     await page.getByText('Target Customer').click();
@@ -188,9 +186,7 @@ test.describe('Transfer Balance — full flow', () => {
 
   test('transfer updates updated_at on both customers', async ({ page }) => {
     const beforeTransfer = Date.now();
-    const transferButton = page.locator('[aria-label*="transfer" i]');
-    await transferButton.click();
-    await expect(page.getByText('Transfer Credit').first()).toBeVisible({ timeout: 3000 });
+    await openTransferSheet(page);
 
     await page.getByPlaceholder(/type customer name/i).fill('Target');
     await page.getByText('Target Customer').click();
@@ -223,9 +219,7 @@ test.describe('Transfer Balance — full flow', () => {
   });
 
   test('insufficient balance disables save button and shows error', async ({ page }) => {
-    const transferButton = page.locator('[aria-label*="transfer" i]');
-    await transferButton.click();
-    await expect(page.getByText('Transfer Credit').first()).toBeVisible({ timeout: 3000 });
+    await openTransferSheet(page);
 
     await page.getByPlaceholder(/type customer name/i).fill('Target');
     await page.getByText('Target Customer').click();

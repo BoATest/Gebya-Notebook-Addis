@@ -97,4 +97,4 @@ jobs:
       # webServer (vite preview). Extend this list as more specs are
       # verified green — a spec that cannot pass in CI must not ship here.
       - name: Run Playwright E2E
-        run: pnpm exec playwright test tests/settings-tabs.spec.ts tests/design-regression-smoke.spec.ts tests/i18n-english-mode.spec.ts tests/single-sale-cta.spec.ts tests/cookie-auth.spec.ts tests/self-hosted-fonts.spec.ts --project=chromium
+        run: pnpm exec playwright test tests/settings-tabs.spec.ts tests/design-regression-smoke.spec.ts tests/i18n-english-mode.spec.ts tests/single-sale-cta.spec.ts tests/cookie-auth.spec.ts tests/self-hosted-fonts.spec.ts tests/settings-reset.spec.ts tests/offline-sale.spec.ts tests/customer-ledger.spec.ts tests/recovery-nudge.spec.ts tests/shop-check-mobile-smoke.spec.ts tests/adaptive-sale-recorder.spec.ts --project=chromium

@@ -1,0 +1,58 @@
+name: Nightly Playwright E2E
+
+on:
+  schedule:
+    - cron: "15 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-playwright-e2e
+  cancel-in-progress: false
+
+jobs:
+  nightly-playwright:
+    name: Nightly Playwright E2E (full local suite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: artifacts/gebya
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Build frontend
+        run: pnpm build
+      - name: Run full local Playwright suite
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: nightly-results.json
+        run: pnpm exec playwright test --project=chromium --reporter=line,json --trace=on
+      - name: Summarize results
+        if: always()
+        run: |
+          node scripts/summarize-playwright.mjs nightly-results.json nightly-summary.md > summary.txt
+          cat nightly-summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload Playwright artifacts and trend data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-playwright-${{ github.run_id }}
+          if-no-files-found: ignore
+          retention-days: 30
+          path: |
+            artifacts/gebya/test-results
+            artifacts/gebya/nightly-results.json
+            artifacts/gebya/nightly-summary.md

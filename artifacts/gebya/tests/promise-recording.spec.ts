@@ -101,15 +101,10 @@ async function getCustomerField(page: import('@playwright/test').Page, field: st
 }
 
 async function clickPromiseButton(page: import('@playwright/test').Page) {
-  await page.evaluate(() => {
-    const buttons = Array.from(document.querySelectorAll('button'));
-    const btn = buttons.find(b => b.textContent?.includes('Record Promise'));
-    if (btn) btn.click();
-  });
-  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: 'Promise', exact: true }).click();
 }
 
-const NOTE_INPUT = 'input.promise-input[type="text"]';
+const NOTE_INPUT = 'input[placeholder="Note (optional)"]';
 
 test.describe('Promise Recording — full flow', () => {
   test.beforeEach(async ({ page }) => {
@@ -124,11 +119,11 @@ test.describe('Promise Recording — full flow', () => {
     await page.locator('nav').getByRole('button', { name: /credit/i }).click();
     await page.getByRole('button', { name: /promise test/i }).click();
     await expect(page.getByText('Promise Test', { exact: true }).first()).toBeVisible();
-    await expect(page.locator('button').filter({ hasText: /record promise/i }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Promise', exact: true })).toBeVisible();
   });
 
-  test('shows Record Promise button when no promise exists', async ({ page }) => {
-    await expect(page.locator('button').filter({ hasText: /record promise/i }).first()).toBeVisible();
+  test('shows Promise quick action when no promise exists', async ({ page }) => {
+    await expect(page.getByRole('button', { name: 'Promise', exact: true })).toBeVisible();
   });
 
   test('opens promise form with date and note inputs', async ({ page }) => {
@@ -181,13 +176,13 @@ test.describe('Promise Recording — full flow', () => {
     await page.getByRole('button', { name: /save changes/i }).click();
     await expect(page.getByText(/promised to pay/i)).toBeVisible();
 
-    await page.getByRole('button', { name: /clear/i }).click();
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
 
     const promisedDate = await getCustomerField(page, 'promised_pay_date');
     expect(promisedDate).toBeNull();
     const promiseNote = await getCustomerField(page, 'promise_note');
     expect(promiseNote).toBeNull();
-    await expect(page.locator('button').filter({ hasText: /record promise/i }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Promise', exact: true })).toBeVisible();
   });
 
   test('cancel closes form without saving', async ({ page }) => {
