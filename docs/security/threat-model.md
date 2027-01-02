@@ -8,7 +8,7 @@ Last reviewed: 2026-01. Review at every launch slice that changes auth, invites,
 2. Account access: phone OTP, optional passwords, JWT bearer/cookie sessions, device tokens.
 3. Invite codes and invite links that grant staff membership.
 4. Bank-data sharing consent and exported reports.
-5. Operational secrets: `JWT_SECRET`, `JOIN_CODE_SIGNING_KEY`, `CRON_SECRET`, `TELEGRAM_WEBHOOK_SECRET`, `SUPABASE_BACKUP_URL`, payment provider secrets, VAPID keys.
+5. Operational secrets: `JWT_SECRET`, `JOIN_CODE_SIGNING_KEY`, `CRON_SECRET`, `TELEGRAM_WEBHOOK_SECRET`, `BACKUP_DATABASE_URL`, payment provider secrets, VAPID keys.
 6. Service availability during the pilot (login, sync, sale creation, reminders).
 
 ## Actors and trust boundaries
@@ -35,7 +35,7 @@ Last reviewed: 2026-01. Review at every launch slice that changes auth, invites,
 | T8 | OTP brute force or SMS pumping | Per-phone request window and per-OTP attempt cap; 10-minute expiry; OTP hashed at rest; generic responses where applicable | Per-IP limits are generic; consider phone-prefix/provider spend monitoring during pilot |
 | T9 | Forged webhook/cron requests | Telegram webhook requires `TELEGRAM_WEBHOOK_SECRET`; cron routes require `CRON_SECRET`/`REMINDER_CRON_SECRET` or authenticated admin and fail closed when unset | Rotate secrets if logs/env are ever exposed; uptime probe should not depend on secret-bearing routes |
 | T10 | Secret leakage in repo, logs, or PRs | `.env` ignored; `.env.example` documented; request logs scrub URLs and avoid tokens; CI secret scanning/dependency review/static analysis are added in the production-readiness batch | Enable push protection and review scanner findings before pilot |
-| T11 | Loss of production data | Scheduled Supabase `pg_dump` workflow and documented restore drill (see `docs/runbooks/backup-restore.md`) | Drill depends on `SUPABASE_BACKUP_URL`; artifacts are not a substitute for encrypted offsite retention beyond 30 days |
+| T11 | Loss of production data | Scheduled production Neon `pg_dump` workflow and documented restore drill (see `docs/runbooks/backup-restore.md`) | Drill depends on `BACKUP_DATABASE_URL`; artifacts are not a substitute for encrypted offsite retention beyond 30 days |
 | T12 | Abuse or outage under peak load | Rate limits, Express body limits, sync row caps with truncation reporting, load-test harness | Real baseline must run against a staging environment; fix the first measured bottleneck |
 
 ## Out of scope for this pass

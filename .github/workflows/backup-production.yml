@@ -1,4 +1,4 @@
-name: Backup Supabase
+name: Backup production database
 
 on:
   schedule:
@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: backup-supabase
+  group: backup-production
   cancel-in-progress: false
 
 jobs:
@@ -27,24 +27,23 @@ jobs:
 
       - name: Create backup
         env:
-          SUPABASE_BACKUP_URL: ${{ secrets.SUPABASE_BACKUP_URL }}
-          # Supabase rejects non-TLS connections; force libpq to negotiate SSL.
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          # Production requires TLS; force libpq to negotiate SSL.
           PGSSLMODE: require
           PGCONNECT_TIMEOUT: "30"
         run: |
           set -euo pipefail
-          if [ -z "${SUPABASE_BACKUP_URL:-}" ]; then
-            echo "::error::SUPABASE_BACKUP_URL secret is not configured"
+          if [ -z "${BACKUP_DATABASE_URL:-}" ]; then
+            echo "::error::BACKUP_DATABASE_URL secret is not configured"
             exit 1
           fi
-          # Application tables live in `public`. Supabase-managed schemas
-          # (auth, storage, extensions, graphql) need Supabase-provisioned
-          # extensions and are covered by the provider's PITR; keeping the
+          # Application tables live in `public`. Provider-managed schemas and
+          # extensions are covered by the provider's PITR; keeping the
           # portable backup to `public` makes it restorable in stock Postgres.
           /usr/lib/postgresql/17/bin/pg_dump \
             --no-owner --no-privileges --format=plain \
             --schema=public \
-            "$SUPABASE_BACKUP_URL" -f gebya-backup.sql
+            "$BACKUP_DATABASE_URL" -f gebya-backup.sql
           test -s gebya-backup.sql
           ls -lh gebya-backup.sql
 

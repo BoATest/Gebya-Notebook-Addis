@@ -32,7 +32,7 @@ The in-repo uptime workflow probes production every 15 minutes after 3 consecuti
 ## Deployment checklist for observability
 
 - Set `SENTRY_DSN` / `SENTRY_ENVIRONMENT` / `SENTRY_RELEASE` for the API project if backend error tracking is enabled; set the `VITE_SENTRY_*` equivalents for frontend.
-- Optionally set repository variable `UPTIME_URL` to override the default production readiness URL; set `SUPABASE_BACKUP_URL` for scheduled backups.
+- Optionally set repository variable `UPTIME_URL` to override the default production readiness URL; set `BACKUP_DATABASE_URL` for scheduled backups.
 - Confirm the `uptime-check` workflow has run on `master` after deploy and that `/api/readyz` returns 200 from the production API.
 - Backend Sentry reporting is enabled only if `SENTRY_DSN` is set in the API project env; add `SENTRY_ENVIRONMENT` and `SENTRY_RELEASE` for filtering.
 - Verify alerts reach a monitored channel during the pilot; an alert nobody reads is not an alert.

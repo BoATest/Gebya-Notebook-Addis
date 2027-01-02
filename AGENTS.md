@@ -70,7 +70,7 @@ pnpm install --frozen-lockfile
 PORT=4173 BASE_PATH=/ pnpm --dir artifacts/gebya build
 ```
 
-- The manual Supabase backup workflow requires the `SUPABASE_BACKUP_URL` secret and retains its `gebya-backup` artifact for three days.
+- The scheduled production backup workflow requires the `BACKUP_DATABASE_URL` secret (a read-only database role) and retains its `gebya-backup` artifact for 30 days.
 
 ## Verified environment notes
 
