@@ -152,7 +152,7 @@ SELECT count(*) FROM transactions WHERE amount <> ROUND(amount,2);  -- → 0
 
 ## 4. Rollback plan
 
-1. **Snapshot BEFORE anything:** `pg_dump` the Neon production DB (`backup-supabase.yml`-style job or manual `pg_dump $DATABASE_URL > pre_money_migration_$(date).sql`), **plus** a Neon branch/point-in-time snapshot of prod (Neon console → Branch → create from Production; retains until sign-off). Record the LSN/restore point.
+1. **Snapshot BEFORE anything:** `pg_dump` the Neon production DB (`backup-production.yml`-style job or manual `pg_dump $DATABASE_URL > pre_money_migration_$(date).sql`), **plus** a Neon branch/point-in-time snapshot of prod (Neon console → Branch → create from Production; retains until sign-off). Record the LSN/restore point.
 2. **The migration is transaction-wrapped** (`BEGIN/COMMIT` above) — any error mid-flight rolls back automatically; there is no partial state on failure.
 3. **If a problem is discovered AFTER commit:**
    - Preferred: restore the **Neon branch** (instant, no dump replay): point a staging connection at the pre-migration branch, verify, then swap the `DATABASE_URL` (or use Neon's restore-to-branch).

@@ -2,11 +2,11 @@
 
 ## Backup
 
-- Workflow: `.github/workflows/backup-supabase.yml`.
-- Secret: `SUPABASE_BACKUP_URL` (database connection string with permission to run `pg_dump`; never commit or print it).
+- Workflow: `.github/workflows/backup-production.yml`.
+- Secret: `BACKUP_DATABASE_URL` (connection string for the production Neon database using a dedicated read-only `gebya_backup` role; never commit or print it).
 - Schedule: daily at 02:17 UTC (`17 2 * * *`) plus manual `workflow_dispatch`.
-- Format: plain SQL dump of the `public` schema (`gebya-backup.sql`), uploaded as a GitHub Actions artifact with 30-day retention. Supabase-managed schemas (`auth`, `storage`, `extensions`, etc.) are excluded because a stock Postgres container cannot recreate Supabase extensions; use provider PITR for those.
-- This artifact is a pilot safety net, not a full disaster-recovery plan. For production, also enable provider point-in-time recovery and store an encrypted copy outside GitHub artifacts.
+- Format: plain SQL dump of the `public` schema (`gebya-backup.sql`), uploaded as a GitHub Actions artifact with 30-day retention. Provider-managed schemas and extensions are excluded because a stock Postgres container cannot recreate them; use Neon PITR/branch snapshots for those.
+- This artifact is a pilot safety net, not a full disaster-recovery plan. For production, also enable Neon point-in-time recovery and store an encrypted copy outside GitHub artifacts.
 
 ## Restore drill procedure
 

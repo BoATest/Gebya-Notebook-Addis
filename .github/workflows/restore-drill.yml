@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       backup_run_id:
-        description: "Run ID of the Backup Supabase workflow that produced the gebya-backup artifact"
+        description: "Run ID of the Backup production database workflow that produced the gebya-backup artifact"
         required: true
         type: string
 
