@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { usePrivacy } from '../context/PrivacyContext';
 import { fmt } from '../utils/numformat';
 import { formatEthiopianTime } from '../utils/ethiopianCalendar';
+import PhotoAttachment from './PhotoAttachment';
 
 const FILTERS = ['all', 'sale', 'expense', 'collection', 'credit'];
 
@@ -132,6 +133,15 @@ export default function TimelineView({
                   {` · ${paymentLabel(row)}`}
                 </p>
               </div>
+              {(row.photos?.length > 0 || row.photo) && (
+                <PhotoAttachment
+                  photo={row.photo}
+                  photos={row.photos}
+                  lang={lang}
+                  label={lang === 'am' ? 'የመዝገቡን ፎቶ ይመልከቱ' : 'View transaction photo'}
+                  size={40}
+                />
+              )}
               <span style={{
                 fontSize: 14,
                 fontWeight: 800,

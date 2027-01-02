@@ -19,7 +19,9 @@ function StaffTasks({ staff, lang, canManageTeam }) {
   const [newPriority, setNewPriority] = useState('medium');
   const [newDueDate, setNewDueDate] = useState('');
 
-  const loadTasksCallback = useCallback(() => { if (staff?.userId) store.loadTasks(staff.userId); }, [staff?.userId, store.loadTasks]);
+  // This panel keeps its own local task list; only call the store hook if one
+  // is actually wired up (it is optional).
+  const loadTasksCallback = useCallback(() => { if (staff?.userId) store.loadTasks?.(staff.userId); }, [staff?.userId, store.loadTasks]);
 
   useEffect(() => { loadTasksCallback(); }, [loadTasksCallback]);
 

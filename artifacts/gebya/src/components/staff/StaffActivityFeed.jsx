@@ -34,8 +34,10 @@ function StaffActivityFeed({ todayRefreshKey }) {
     return () => { cancelled = true; };
   }, [todayRefreshKey]);
 
-  const activities = store.activities;
-  const loading = store.activitiesLoading;
+  // Defensive: never assume the slice exists (an empty feed renders the
+  // empty state instead of throwing during the first render).
+  const activities = store.activities || [];
+  const loading = store.activitiesLoading || false;
 
   const filters = [
     { key: 'all', label: t('All', 'ሁሉም') },
