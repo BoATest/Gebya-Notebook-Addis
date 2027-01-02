@@ -48,7 +48,7 @@ if (!fs.existsSync(input)) {
     } else {
       markdown += '| Result | Project | Test | Duration | Error |\n| --- | --- | --- | --- | --- |\n';
       for (const row of rows) {
-        const escape = (value) => String(value).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+        const escape = (value) => String(value).replaceAll('\\', '\\\\').replaceAll('|', '\\|').replaceAll('\n', ' ');
         markdown += `| ${row.status} | ${escape(row.project)} | ${escape(row.name)} | ${row.duration} | ${escape(row.message)} |\n`;
       }
     }
