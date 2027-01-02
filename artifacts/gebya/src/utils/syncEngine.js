@@ -1,4 +1,5 @@
 import db from '../db';
+import { readJsonResponse } from './httpJson';
 import { getOrCreateCloudProofDeviceId } from './cloudProof';
 import { camelToSnake, mapPullRow, fetchWithRetry, fetchWithRetryAndAuthRefresh } from './syncEngineHelpers.js';
 import { normalizePulledRow } from './moneyGuard.js';
@@ -694,7 +695,7 @@ class SyncEngine {
     if (!res.ok) {
       let friendly = `Push failed: ${res.status}`;
       try {
-        const errBody = await res.json();
+        const errBody = await readJsonResponse(res, 'Push').catch(() => ({}));
         if (res.status === 403 && errBody.missing_permission) {
           const permLabel = {
             can_add_records: 'record sales & expenses',
@@ -710,7 +711,7 @@ class SyncEngine {
       throw new Error(friendly);
     }
 
-    const response = await res.json();
+    const response = await readJsonResponse(res, 'Push');
 
     // Server acknowledged — retire only the outbox entries the server
     // confirmed it applied. If a table was truncated (results[name].count
@@ -799,7 +800,7 @@ class SyncEngine {
           getToken: getAuthToken,
         }
       );
-      if (serverRes.ok) ({ tables: serverTables = {} } = await serverRes.json());
+      if (serverRes.ok) ({ tables: serverTables = {} } = await readJsonResponse(serverRes, 'Pull'));
     } catch { /* network hiccup — keep local versions, next cycle retries */ }
 
     // Index server rows by origin localId per table.
@@ -890,7 +891,7 @@ class SyncEngine {
           }
         );
         if (!res.ok) throw new Error(`Pull failed: ${res.status}`);
-        const { tables: serverTables, hasMore: pageHasMore, nextCursor, business_id } = await res.json();
+        const { tables: serverTables, hasMore: pageHasMore, nextCursor, business_id } = await readJsonResponse(res, 'Pull');
         if (!serverTables) break;
 
         if (business_id) {
