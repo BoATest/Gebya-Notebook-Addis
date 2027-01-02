@@ -11,13 +11,23 @@ export default defineConfig({
   // Only run Playwright e2e specs (which use the .spec.ts extension). Unit
   // tests run under vitest (.test.mjs / .test.ts) and must be excluded — the
   // default Playwright testMatch also matches .test.mjs and would try to
-  // execute vitest files as specs. These three are vitest specs mis-named as
-  // .spec.ts and are ignored explicitly.
+  // execute vitest files as specs.
+  //
+  // T-1: every vitest spec that happens to use the .spec.ts extension must be
+  // listed here, otherwise `pnpm test:e2e` aborts during collection with
+  // "test.describe() called here" (which is what it used to do). The list is
+  // kept in lockstep with vitest.config.ts `include`; the
+  // `tests/tooling-config.test.mjs` guard fails CI if a vitest spec is missing
+  // from either side.
   testMatch: '**/*.spec.ts',
   testIgnore: [
     '**/duration-format.spec.ts',
-    '**/parseItemDraft.spec.ts',
+    '**/labels-onboarding.spec.ts',
+    '**/labels-settings.spec.ts',
+    '**/labels-transaction-form.spec.ts',
+    '**/notification-groups.spec.ts',
     '**/permissions-store.spec.ts',
+    '**/setup-readiness.spec.ts',
   ],
   fullyParallel: false,
   retries: 0,

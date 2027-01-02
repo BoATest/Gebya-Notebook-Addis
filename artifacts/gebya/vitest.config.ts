@@ -17,6 +17,8 @@ export default defineConfig({
       '!tests/recentRows.test.mjs',
       '!tests/shopStory.test.mjs',
       'tests/**/*.test.mjs',
+      'tests/labels-onboarding.spec.ts',
+      'tests/labels-settings.spec.ts',
       'tests/labels-transaction-form.spec.ts',
       'tests/permissions-store.spec.ts',
       'tests/duration-format.spec.ts',
