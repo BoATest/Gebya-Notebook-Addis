@@ -1,5 +1,11 @@
 // Pure helpers for the sync engine: case conversion, pull-row mapping, and a
-// fetch wrapper with exponential backoff. No module-level state.
+// fetch wrapper with jittered exponential backoff. No module-level state.
+
+import {
+  computeBackoffDelay,
+  isRetryableHttpStatus,
+  parseRetryAfterMs,
+} from './syncRetry.js';
 
 export function camelToSnake(str) {
   return str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
@@ -18,29 +24,57 @@ export function mapPullRow(row) {
   return mapped;
 }
 
-export async function fetchWithRetry(url, options, retries = 3, baseDelay = 1000) {
-  for (let attempt = 0; attempt <= retries; attempt++) {
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function httpError(res) {
+  const status = Number(res?.status) || 0;
+  const statusText = res?.statusText ? `: ${res.statusText}` : '';
+  const err = new Error(`HTTP ${status}${statusText}`);
+  err.name = 'HttpError';
+  err.status = status;
+  return err;
+}
+
+function backoffDelayFor(attempt, baseDelay, maxDelay, random, res) {
+  let delay = computeBackoffDelay(attempt, {
+    baseMs: baseDelay,
+    maxMs: maxDelay,
+    random,
+  });
+  const retryAfter = parseRetryAfterMs(res);
+  if (retryAfter != null) delay = Math.min(maxDelay, Math.max(delay, retryAfter));
+  return delay;
+}
+
+/**
+ * Fetch wrapper with bounded exponential backoff and equal jitter.
+ * Network failures, 408/425/429, and 5xx are retried. Non-retryable 4xx
+ * responses are returned to the caller immediately so it can surface the
+ * server's permission/error body without hammering the API.
+ */
+export async function fetchWithRetry(
+  url,
+  options,
+  retries = 3,
+  baseDelay = 1000,
+  { maxDelay = 30000, random = Math.random } = {},
+) {
+  for (let attempt = 0; ; attempt++) {
+    let res;
     try {
-      const res = await fetch(url, options);
-      if (res.ok) return res;
-      // Don't retry on 4xx errors (client errors)
-      if (res.status >= 400 && res.status < 500) {
-        throw new Error(`HTTP ${res.status}: ${res.statusText}`);
-      }
-      // Retry on 5xx or network errors
-      if (attempt < retries) {
-        const delay = baseDelay * Math.pow(2, attempt);
-        await new Promise((r) => setTimeout(r, delay));
-      } else {
-        throw new Error(`HTTP ${res.status}: ${res.statusText} after ${retries} retries`);
-      }
+      res = await fetch(url, options);
     } catch (err) {
       if (attempt >= retries) throw err;
-      const delay = baseDelay * Math.pow(2, attempt);
-      await new Promise((r) => setTimeout(r, delay));
+      await sleep(backoffDelayFor(attempt, baseDelay, maxDelay, random));
+      continue;
     }
+    if (res.ok) return res;
+    if (!isRetryableHttpStatus(res.status)) return res;
+    if (attempt >= retries) throw httpError(res);
+    await sleep(backoffDelayFor(attempt, baseDelay, maxDelay, random, res));
   }
-  throw new Error("Unreachable");
 }
 
 /**
@@ -51,41 +85,35 @@ export async function fetchWithRetry(url, options, retries = 3, baseDelay = 1000
 export async function fetchWithRetryAndAuthRefresh(
   url,
   options,
-  { retries = 3, baseDelay = 1000, onAuthExpired } = {}
+  { retries = 3, baseDelay = 1000, maxDelay = 30000, random = Math.random, onAuthExpired } = {},
 ) {
   let didRefresh = false;
-  for (let attempt = 0; attempt <= retries; attempt++) {
+  for (let attempt = 0; ; attempt++) {
     const reqOptions = {
       credentials: 'include',
       ...(options || {}),
       headers: { ...((options && options.headers) || {}) },
     };
+    let res;
     try {
-      const res = await fetch(url, reqOptions);
-      if (res.ok) return res;
-      if (res.status === 401 && !didRefresh && typeof onAuthExpired === "function") {
-        try {
-          await onAuthExpired();
-          didRefresh = true;
-          continue; // retry with the refreshed cookie
-        } catch {
-          return res; // refresh failed; surface the original 401
-        }
-      }
-      if (res.status >= 400 && res.status < 500) {
-        throw new Error(`HTTP ${res.status}: ${res.statusText}`);
-      }
-      if (attempt < retries) {
-        const delay = baseDelay * Math.pow(2, attempt);
-        await new Promise((r) => setTimeout(r, delay));
-      } else {
-        throw new Error(`HTTP ${res.status}: ${res.statusText} after ${retries} retries`);
-      }
+      res = await fetch(url, reqOptions);
     } catch (err) {
       if (attempt >= retries) throw err;
-      const delay = baseDelay * Math.pow(2, attempt);
-      await new Promise((r) => setTimeout(r, delay));
+      await sleep(backoffDelayFor(attempt, baseDelay, maxDelay, random));
+      continue;
     }
+    if (res.ok) return res;
+    if (res.status === 401 && !didRefresh && typeof onAuthExpired === 'function') {
+      try {
+        await onAuthExpired();
+        didRefresh = true;
+        continue; // retry with the refreshed cookie
+      } catch {
+        return res; // refresh failed; surface the original 401
+      }
+    }
+    if (!isRetryableHttpStatus(res.status)) return res;
+    if (attempt >= retries) throw httpError(res);
+    await sleep(backoffDelayFor(attempt, baseDelay, maxDelay, random, res));
   }
-  throw new Error("Unreachable");
 }

@@ -22,6 +22,9 @@ export default function SyncDiagnosticSheet({ open, onClose, pwaOnline, onSignIn
   const pendingCount = useSyncStore((s) => s.pendingCount);
   const lastSyncAt = useSyncStore((s) => s.lastSyncAt);
   const businessId = useSyncStore((s) => s.businessId);
+  const retryAttempt = useSyncStore((s) => s.retryAttempt);
+  const nextRetryAt = useSyncStore((s) => s.nextRetryAt);
+  const lastSyncDurationMs = useSyncStore((s) => s.lastSyncDurationMs);
   const [hasToken, setHasToken] = useState(null);
   const [retrying, setRetrying] = useState(false);
 
@@ -46,6 +49,9 @@ export default function SyncDiagnosticSheet({ open, onClose, pwaOnline, onSignIn
     { k: am ? 'የማጠቃለያ ምልክት' : 'Auth token', v: hasToken == null ? '…' : hasToken ? (am ? 'አለ' : 'present') : (am ? 'የለም' : 'missing') },
     { k: am ? 'ለማመሳሰል ያሉ ሪከርዶች' : 'Pending records', v: String(pendingCount) },
     { k: am ? 'የመጨረሻ ማመሳሰል' : 'Last sync', v: timeAgo(lastSyncAt) },
+    { k: am ? 'የመጨረሻ ማመሳሰል ቆይታ' : 'Last sync duration', v: lastSyncDurationMs == null ? (am ? 'የለም' : 'none') : `${lastSyncDurationMs} ms` },
+    { k: am ? 'የድግግሞሽ ሙከራዎች' : 'Retry attempts', v: String(retryAttempt ?? 0) },
+    { k: am ? 'ቀጣይ ድግግሞሽ' : 'Next retry', v: nextRetryAt && nextRetryAt > Date.now() ? `${Math.max(1, Math.ceil((nextRetryAt - Date.now()) / 1000))}s` : (am ? 'የለም' : 'none') },
     { k: am ? 'የንግድ መለያ' : 'Business ID', v: businessId ? String(businessId) : (am ? 'የለም' : 'none') },
   ];
 
