@@ -19,7 +19,7 @@ test('Report dashboard is usable on a cramped phone viewport', async ({ page }) 
   await expect(page.getByText('SHOP STATUS')).toBeVisible();
   await expect(page.getByText("Your day isn't closed yet.")).toBeVisible();
   await expect(page.getByText("TODAY'S BUSINESS")).toBeVisible();
-  await expect(page.getByText('ETB 1,200.00')).toBeVisible();
+  await expect(page.getByText('1,200.00 birr', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Coffee beans').first()).toBeVisible();
   await expect(page.getByRole('button', { name: /search notebook/i })).toBeVisible();
   await expect(page.getByRole('button', { name: /week/i })).toBeVisible();

@@ -6,6 +6,7 @@ import { usePermissionsStore } from '../stores/permissionsStore';
 import { useSyncStore } from '../stores/syncStore';
 import { useSyncRefresh } from '../hooks/useSyncRefresh';
 import { fmt } from '../utils/numformat';
+import { currencyLabel, formatCurrency } from '../utils/currency';
 import { formatEthiopianTime } from '../utils/ethiopianCalendar';
 import { apiFetch } from '../utils/apiFetch.js';
 
@@ -254,7 +255,7 @@ export default function OwnerActivityDashboard({ shopProfile, staffMembers }) {
                 </div>
                 <div className="text-right">
                   <div className="text-xs font-bold text-gray-700">
-                    {row.transactions} {lang === 'am' ? 'ሪኮርዶች' : 'records'} · {fmt(row.amount)} {lang === 'am' ? 'ብር' : 'birr'}
+                    {row.transactions} {lang === 'am' ? 'ሪኮርዶች' : 'records'} · {fmt(row.amount)} {currencyLabel(lang)}
                   </div>
                 </div>
               </div>
@@ -270,7 +271,7 @@ export default function OwnerActivityDashboard({ shopProfile, staffMembers }) {
             {lang === 'am' ? 'የአፈፃፀሚ ሪኮርዶች' : 'Performance Metrics'}
           </span>
           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: 'var(--color-info-bg)', color: 'var(--color-info)' }}>
-            {lang === 'am' ? 'ጠቅላላ' : 'Total'} {fmt(totalSalesAmount)} {lang === 'am' ? 'ብር' : 'ETB'}
+            {lang === 'am' ? 'ጠቅላላ' : 'Total'} {formatCurrency(totalSalesAmount, lang)}
           </span>
         </div>
         {performanceByStaff.length === 0 ? (
@@ -293,8 +294,7 @@ export default function OwnerActivityDashboard({ shopProfile, staffMembers }) {
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-xs font-black" style={{ color: 'var(--color-primary)' }}>{fmt(row.amount)}</div>
-                  <div className="text-[10px] text-gray-500">{lang === 'am' ? 'ብር' : 'ETB'}</div>
+                  <div className="text-xs font-black" style={{ color: 'var(--color-primary)' }}>{formatCurrency(row.amount, lang)}</div>
                 </div>
               </div>
             ))}
@@ -423,7 +423,7 @@ export default function OwnerActivityDashboard({ shopProfile, staffMembers }) {
                   </div>
                   {typeof amount === 'number' && (
                     <div className="mt-0.5 pl-8 text-xs font-bold text-gray-600">
-                      {fmt(amount)} {lang === 'am' ? 'ብር' : 'birr'}
+                      {fmt(amount)} {currencyLabel(lang)}
                     </div>
                   )}
                 </div>

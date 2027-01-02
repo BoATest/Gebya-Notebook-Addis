@@ -4,12 +4,8 @@
  */
 import { useState, useEffect } from 'react';
 import { useLang } from '../context/LangContext';
+import { formatCurrency } from '../utils/currency';
 import { getOverdueCustomerFlags } from '../utils/trustScore';
-
-function fmtBirr(n) {
-  if (n == null) return '0';
-  return Number(n).toLocaleString('en-US');
-}
 
 export default function OverdueCustomerFlags() {
   const { lang } = useLang();
@@ -65,7 +61,7 @@ export default function OverdueCustomerFlags() {
             <div className="min-w-0">
               <span className="font-bold">{flag.display_name}</span>
               <span className="ml-1" style={{ color: 'var(--color-text-muted)' }}>
-                — {fmtBirr(flag.outstanding_amount)} ETB
+                — {formatCurrency(flag.outstanding_amount || 0, lang)}
               </span>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">

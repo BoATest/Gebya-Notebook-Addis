@@ -12,6 +12,7 @@ import { ArrowLeft, Save, X, Plus, Camera, ChevronDown, ChevronUp, AlertTriangle
 import InlineDatePicker from './InlineDatePicker';
 import CameraCapture from './CameraCapture';
 import { fmt, fmtInput, parseInput } from '../utils/numformat';
+import { formatCurrency } from '../utils/currency';
 import { getDueDateOptions } from '../utils/ethiopianCalendar';
 import { CUSTOMER_TRANSACTION_TYPES, isValidCustomerTransactionType } from '../utils/customerTransactionTypes';
 import { useLang } from '../context/LangContext';
@@ -704,7 +705,7 @@ function CustomerTransactionSheet({
                   <div className="text-xs pt-2 space-y-1" style={{ borderTop: '1px solid var(--color-border)' }}>
                     <div className="flex justify-between" style={{ color: 'var(--color-text)' }}>
                       <span>{lang === 'am' ? 'የዕቃዎች ድምር' : 'Items total'}:</span>
-                      <span className="font-bold">{fmt(lineItemsTotal)} {lang === 'am' ? 'ብር' : 'birr'}</span>
+                      <span className="font-bold">{formatCurrency(lineItemsTotal, lang)}</span>
                     </div>
                     {parsedAmount > 0 && Math.abs(breakdownDelta) > 0.01 && (
                       <button

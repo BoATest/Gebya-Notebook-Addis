@@ -1,46 +1,47 @@
 {
   "generatedFor": "Gebya Notebook — bilingual (EN/AM) string audit",
   "dictionaryCounts": {
-    "EN": 416,
-    "AM": 406,
-    "EN_OVERRIDES": 174,
-    "AM_OVERRIDES": 528
+    "EN": 418,
+    "AM": 399,
+    "EN_OVERRIDES": 178,
+    "AM_OVERRIDES": 527
   },
-  "dictionaryRecords": 558,
+  "dictionaryRecords": 591,
   "inlineEntries": 1841,
   "labelEntries": 99,
   "byStatus": {
-    "[NEVER-REVIEWED]": 1409,
-    "[VERIFIED]": 906,
-    "[DRAFT-REVIEWED-PENDING]": 183
+    "[NEVER-REVIEWED]": 1447,
+    "[VERIFIED]": 859,
+    "[DRAFT-REVIEWED-PENDING]": 184,
+    "[ENGLISH-ONLY]": 41
   },
   "byKind": {
-    "inline-ternary": 800,
-    "amharic-only": 583,
+    "inline-ternary": 775,
+    "amharic-only": 608,
     "locale-object": 147,
     "t-helper": 311,
     "label-object": 99,
-    "dictionary-key": 558
+    "dictionary-key": 591
   },
   "byScreen": {
     "Customers": 139,
-    "Other": 402,
-    "Admin": 154,
+    "Other": 391,
+    "Admin": 149,
     "Reports & story": 131,
     "App shell": 31,
-    "Auth & onboarding": 133,
+    "Auth & onboarding": 139,
     "Settlements": 89,
-    "Settings": 236,
+    "Settings": 251,
     "Settings — grouped draft": 66,
     "Staff": 241,
-    "Suppliers": 64,
-    "Transactions — form": 58,
+    "Suppliers": 59,
+    "Transactions — form": 57,
     "Onboarding — labels": 46,
     "Settings — labels": 56,
     "Shared labels": 4,
     "Transactions — labels": 31,
-    "Utils & stores": 59,
-    "Context dictionaries (global)": 558
+    "Utils & stores": 60,
+    "Context dictionaries (global)": 591
   },
   "needsFixCount": 0
 }

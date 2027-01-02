@@ -5,6 +5,7 @@
 // Stale-while-revalidate: skips refetch if lastFetchedAt < 60s ago.
 
 import { useEffect, useCallback, useState } from 'react';
+import { currencyLabel } from '../utils/currency';
 import { X } from 'lucide-react';
 import { useNotificationsStore } from '../stores/notificationsStore';
 import { useAppStore } from '../stores/appStore';
@@ -321,7 +322,7 @@ export default function NotificationPanel({ onClose }) {
                       <div className="flex items-center gap-2 mt-1">
                         {notif.amount != null && (
                           <span className="text-[11px] font-bold" style={{ color: TYPE_TEXT[notif.type] || 'var(--color-text-muted)' }}>
-                            {fmt(notif.amount)} {lang === 'am' ? 'ብር' : 'birr'}
+                            {fmt(notif.amount)} {currencyLabel(lang)}
                           </span>
                         )}
                         <span className="text-[10px]" style={{ color: 'var(--color-text-soft)' }}>

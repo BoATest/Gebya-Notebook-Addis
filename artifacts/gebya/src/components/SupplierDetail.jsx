@@ -12,6 +12,7 @@
 // Touch targets ≥44px · privacy mode · Ethiopian calendar.
 
 import { useEffect, useMemo, useState } from 'react';
+import { currencyLabel } from '../utils/currency';
 import {
   ArrowLeft, Pencil, Truck, CreditCard, Wallet,
 } from 'lucide-react';
@@ -259,7 +260,7 @@ function SupplierDetail({
           }}>
             {fmt(balance)}
             <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--color-text-soft)', marginLeft: 4 }}>
-              {lang === 'am' ? 'ብር' : 'birr'}
+              {currencyLabel(lang)}
             </span>
           </p>
         </div>

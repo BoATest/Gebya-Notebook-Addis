@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { currencyLabel } from '../../utils/currency';
 import { useLang } from '../../context/LangContext';
 import { fmt, parseInput } from '../../utils/numformat';
 import { fireToast } from '../Toast';
@@ -86,7 +87,7 @@ export default function CatalogPanel({ catalogEntries, onSaveCatalogEntry, onTog
               inputMode="decimal"
               value={catalogForm.default_price}
               onChange={e => setCatalogForm(prev => ({ ...prev, default_price: e.target.value.replace(/[^\d.,]/g, '') }))}
-              placeholder={lang === 'am' ? 'ብር' : 'birr'}
+              placeholder={currencyLabel(lang)}
               className="w-full px-4 py-3 border-2 rounded-xl text-sm focus:outline-none"
               style={{ borderColor: 'var(--color-border)' }}
             />

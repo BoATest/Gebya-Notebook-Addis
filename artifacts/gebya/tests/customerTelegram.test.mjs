@@ -200,11 +200,11 @@ describe('buildCustomerLedgerTelegramMessage', () => {
     });
     expect(msg).toContain('🏪 Tigist Shop');
     expect(msg).toContain('🧾 Credit Added');
-    expect(msg).toContain('+500.00 ETB');
+    expect(msg).toContain('+500.00 birr');
     expect(msg).toContain('👤 Almaz');
     expect(msg).toContain('📦 Tea');
-    expect(msg).toContain('Previous: 0.00 ETB');
-    expect(msg).toContain('New: 500.00 ETB');
+    expect(msg).toContain('Previous: 0.00 birr');
+    expect(msg).toContain('New: 500.00 birr');
     expect(msg).toContain('🔢 Ref: TX0001');
   });
 
@@ -216,8 +216,8 @@ describe('buildCustomerLedgerTelegramMessage', () => {
       createdAt: Date.now(), referenceCode: null,
     });
     expect(msg).toContain('💰 Payment Received');
-    expect(msg).toContain('-300.00 ETB');
-    expect(msg).toContain('Remaining: 200.00 ETB');
+    expect(msg).toContain('-300.00 birr');
+    expect(msg).toContain('Remaining: 200.00 birr');
   });
 
   it('omits item note when not provided for credit', () => {

@@ -19,7 +19,7 @@ test('inline sale details become an itemized row and persist the item breakdown'
   await expect(page.getByPlaceholder('Item...').first()).toHaveValue('Charger');
   await expect(page.getByRole('button', { name: 'Delete' }).first()).toBeVisible();
   await expect(page.getByText('TOTAL', { exact: true })).toBeVisible();
-  await expect(page.getByText('500.00 ETB')).toBeVisible();
+  await expect(page.getByText('500.00 birr')).toBeVisible();
 
   const saveSale = page.getByRole('button', { name: /save & next/i });
   await expect(saveSale).toContainText('500.00');

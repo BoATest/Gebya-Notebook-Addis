@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Search, X, Download, ChevronRight, SlidersHorizontal, ArrowUpDown, Plus } from 'lucide-react';
 import { fmt } from '../utils/numformat';
+import { currencyLabel } from '../utils/currency';
 import { useLang } from '../context/LangContext';
 import SortSheet from './SortSheet';
 
@@ -51,7 +52,7 @@ function SupplierRow({ supplier, onSelect, t }) {
 }
 
 export default function SupplierList({ suppliers = [], onSelectSupplier, onAddSupplier, onDownloadClick }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [sortBy, setSortBy] = useState('balance');
@@ -116,7 +117,7 @@ export default function SupplierList({ suppliers = [], onSelectSupplier, onAddSu
         <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>{t.totalIOwe}</p>
         <p className="text-3xl font-extrabold leading-tight" style={{ color: 'var(--color-text)' }}>
           {fmt(totalIowe)}
-          <span className="text-base font-semibold ml-1">ETB</span>
+          <span className="text-base font-semibold ml-1">{currencyLabel(lang)}</span>
         </p>
         <p className="text-xs mt-1" style={{ color: 'var(--color-text-muted)' }}>
           {t.creditCustomersLine.replace('{count}', String(allCount)).replace('{overdue}', '0')}

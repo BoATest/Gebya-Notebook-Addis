@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { usePrivacy } from '../context/PrivacyContext';
 import { fmt } from '../utils/numformat';
+import { formatCurrency } from '../utils/currency';
 import MoneyFlowBar from './MoneyFlowBar';
 
 // Screen copy kept in one place per language for native review (P9).
@@ -98,7 +99,7 @@ export default function TodayBusiness({
       >
         <div style={{ textAlign: 'left' }}>
           <p style={{ fontSize: 20, fontWeight: 950, color: 'var(--color-text)', lineHeight: 1.1 }}>
-            ETB {H(total)}
+            {hidden ? '••••' : formatCurrency(total, lang)}
           </p>
           <p style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', marginTop: 2 }}>
             {personName
@@ -124,10 +125,10 @@ export default function TodayBusiness({
 
       {expanded && (
         <div style={{ padding: '0 16px 14px', borderTop: '1px solid var(--color-bg-hover)', paddingTop: 10 }}>
-          <Row label={c.cash} value={cashExpected} hidden={hidden} />
-          <Row label={c.digital} value={digital} hidden={hidden} />
-          <Row label={c.expenses} value={expenses} hidden={hidden} color='var(--color-danger)' />
-          <Row label={c.collections} value={collections} hidden={hidden} />
+          <Row lang={lang} label={c.cash} value={cashExpected} hidden={hidden} />
+          <Row lang={lang} label={c.digital} value={digital} hidden={hidden} />
+          <Row lang={lang} label={c.expenses} value={expenses} hidden={hidden} color='var(--color-danger)' />
+          <Row lang={lang} label={c.collections} value={collections} hidden={hidden} />
           {m.partialCount > 0 && (
             <>
               <div style={{ height: 1, background: 'var(--color-bg-disabled)', margin: '6px 0' }} />
@@ -137,16 +138,16 @@ export default function TodayBusiness({
               }}>
                 ½ {c.partialPayments} ({m.partialCount})
               </p>
-              <Row label={c.receivedCash} value={m.partialReceivedCash || 0} hidden={hidden} color='var(--color-success)' />
-              <Row label={c.receivedBankWallet} value={m.partialReceivedTransfer || 0} hidden={hidden} color='var(--color-accent-amber)' />
-              <Row label={c.stillOwed} value={m.partialRemaining || 0} hidden={hidden} color='var(--color-accent-amber)' />
+              <Row lang={lang} label={c.receivedCash} value={m.partialReceivedCash || 0} hidden={hidden} color='var(--color-success)' />
+              <Row lang={lang} label={c.receivedBankWallet} value={m.partialReceivedTransfer || 0} hidden={hidden} color='var(--color-accent-amber)' />
+              <Row lang={lang} label={c.stillOwed} value={m.partialRemaining || 0} hidden={hidden} color='var(--color-accent-amber)' />
             </>
           )}
           <div style={{ height: 1, background: 'var(--color-bg-disabled)', margin: '6px 0' }} />
-          <Row label={c.cashYouShouldHave} value={cashYouShouldHave} hidden={hidden} bold />
+          <Row lang={lang} label={c.cashYouShouldHave} value={cashYouShouldHave} hidden={hidden} bold />
           {showClosing && closingState.done && (
             <>
-              <Row label={c.cashInHandRow} value={closingState.cashInHand || 0} hidden={hidden} />
+              <Row lang={lang} label={c.cashInHandRow} value={closingState.cashInHand || 0} hidden={hidden} />
               <Row
                 label={c.difference}
                 value={diff}
@@ -196,7 +197,7 @@ export default function TodayBusiness({
   );
 }
 
-function Row({ label, value, hidden, color, bold }) {
+function Row({ label, value, hidden, color, bold, lang }) {
   return (
     <div style={{
       display: 'flex',
@@ -210,7 +211,7 @@ function Row({ label, value, hidden, color, bold }) {
         fontWeight: bold ? 800 : 700,
         color: color || 'var(--color-text)',
       }}>
-        {hidden ? '••••' : `ETB ${fmt(value || 0)}`}
+        {hidden ? '••••' : formatCurrency(value || 0, lang)}
       </span>
     </div>
   );

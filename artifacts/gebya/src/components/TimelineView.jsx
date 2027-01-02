@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { usePrivacy } from '../context/PrivacyContext';
-import { fmt } from '../utils/numformat';
+import { formatCurrency } from '../utils/currency';
 import { formatEthiopianTime } from '../utils/ethiopianCalendar';
 import PhotoAttachment from './PhotoAttachment';
 
@@ -148,7 +148,7 @@ export default function TimelineView({
                 color: row.report_kind === 'expense' ? 'var(--color-danger)' : 'var(--color-success)',
                 flexShrink: 0,
               }}>
-                {hidden ? '••••' : `${fmt(row.amount || 0)} ETB`}
+                {hidden ? '••••' : formatCurrency(row.amount || 0, lang)}
               </span>
             </div>
           ))}

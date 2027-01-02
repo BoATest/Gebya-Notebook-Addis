@@ -1,8 +1,8 @@
-import { fmt } from '../utils/numformat';
+import { formatCurrency } from '../utils/currency';
 
 /**
  * RunningTotalPill (Phase 8c)
- * Compact live counter: "Today: 1,200 ETB · 5 sales"
+ * Compact live counter: "Today 1,200.00 birr · 5 sales"
  * Presentational only — parent computes totals.
  */
 export default function RunningTotalPill({ total = 0, count = 0, creditCount = 0, lang = 'en', label = null, onTap, compact = false }) {
@@ -35,7 +35,7 @@ export default function RunningTotalPill({ total = 0, count = 0, creditCount = 0
         {t('Today', 'ዛሬ')}
       </span>
       <span style={{ fontSize: compact ? 13 : 15, fontWeight: 900, color: 'var(--color-success, #047857)', lineHeight: 1 }}>
-        {fmt(total)} ETB
+        {formatCurrency(total, lang)}
       </span>
       <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-muted)', lineHeight: 1 }}>
         · {count} {t(count === 1 ? 'sale' : 'sales', count === 1 ? 'ሽያጭ' : 'ሽያጮች')}

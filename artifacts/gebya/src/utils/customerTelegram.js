@@ -81,7 +81,7 @@ export function buildCustomerLedgerTelegramMessage({
 }) {
   const isPayment = type === CUSTOMER_TRANSACTION_TYPES.PAYMENT;
   const title = isPayment ? '💰 Payment Received' : '🧾 Credit Added';
-  const signedAmount = `${isPayment ? '-' : '+'}${fmt(amount)} ETB`;
+  const signedAmount = `${isPayment ? '-' : '+'}${fmt(amount)} birr`;
 
   return [
     `🏪 ${shopName || 'Gebya'}`,
@@ -92,8 +92,8 @@ export function buildCustomerLedgerTelegramMessage({
     `👤 ${customerName || 'Customer'}`,
     !isPayment && itemNote ? `📦 ${itemNote}` : null,
     '',
-    `Previous: ${fmt(previousBalance)} ETB`,
-    `${isPayment ? 'Remaining' : 'New'}: ${fmt(updatedBalance)} ETB`,
+    `Previous: ${fmt(previousBalance)} birr`,
+    `${isPayment ? 'Remaining' : 'New'}: ${fmt(updatedBalance)} birr`,
     '',
     `📅 ${formatEthiopian(createdAt || Date.now())}`,
     referenceCode ? `🔢 Ref: ${referenceCode}` : null,

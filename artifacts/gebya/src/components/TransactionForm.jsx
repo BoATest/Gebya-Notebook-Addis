@@ -127,7 +127,7 @@ export const COPY = {
     birr: 'birr',
     creditOwed: 'Credit owed',
     fullReceivedWarning: 'Amount received is the full sale — use "Paid" instead.',
-    currency: 'ETB',
+    currency: 'birr',
     via: 'via',
     remainingDueDate: 'REMAINING DUE DATE',
     selectOrAddCustomer: 'Add or pick a customer above',

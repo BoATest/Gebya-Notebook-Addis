@@ -22,6 +22,7 @@ import {
   computePeriodVerdict,
 } from '../utils/shopStory';
 import { fmt } from '../utils/numformat';
+import { formatCurrency } from '../utils/currency';
 import { fireToast } from './Toast';
 import db, { getAllSettlements } from '../db';
 
@@ -465,30 +466,30 @@ export default function ReportView({
   // Share summary — plain text for Telegram/WhatsApp via the existing
   // ShareModal flow. Privacy mode masks every amount.
   const buildShareText = useCallback(() => {
-    const H = (v) => (hidden ? '••••' : fmt(v || 0));
+    const H = (v) => (hidden ? '••••' : formatCurrency(v || 0, lang));
     const shopName = shopProfile?.name || (lang === 'am' ? 'ሱቅ' : 'My shop');
     const lines = lang === 'am'
       ? [
           `📒 ${shopName} · ${timeRangeLabel}`,
-          `🛒 ጠቅላላ ሽያጭ: ${H(metrics.totalSold)} ETB`,
-          `📤 ወጪ: ${H(metrics.spentToday)} ETB`,
-          `💰 የዕዳ መሰብሰብ: ${H(metrics.creditCollected)} ETB`,
-          `📝 አዲስ ዱቤ: ${H(metrics.newDubie)} ETB`,
-          `💵 የሚጠበቅ ጥሬ ገንዘብ: ${H(metrics.cashExpected)} ETB`,
+          `🛒 ጠቅላላ ሽያጭ: ${H(metrics.totalSold)}`,
+          `📤 ወጪ: ${H(metrics.spentToday)}`,
+          `💰 የዕዳ መሰብሰብ: ${H(metrics.creditCollected)}`,
+          `📝 አዲስ ዱቤ: ${H(metrics.newDubie)}`,
+          `💵 የሚጠበቅ ጥሬ ገንዘብ: ${H(metrics.cashExpected)}`,
         ]
       : [
           `📒 ${shopName} · ${timeRangeLabel}`,
-          `🛒 Total sales: ${H(metrics.totalSold)} ETB`,
-          `📤 Expenses: ${H(metrics.spentToday)} ETB`,
-          `💰 Debt collected: ${H(metrics.creditCollected)} ETB`,
-          `📝 New credit given: ${H(metrics.newDubie)} ETB`,
-          `💵 Cash expected: ${H(metrics.cashExpected)} ETB`,
+          `🛒 Total sales: ${H(metrics.totalSold)}`,
+          `📤 Expenses: ${H(metrics.spentToday)}`,
+          `💰 Debt collected: ${H(metrics.creditCollected)}`,
+          `📝 New credit given: ${H(metrics.newDubie)}`,
+          `💵 Cash expected: ${H(metrics.cashExpected)}`,
         ];
     const top = salesSummary?.topItems?.[0];
     if (top) {
       lines.push(lang === 'am'
-        ? `🏅 ብዙ የተሸጠ: ${top.name} · ${H(top.revenue)} ETB`
-        : `🏅 Top seller: ${top.name} · ${H(top.revenue)} ETB`);
+        ? `🏅 ብዙ የተሸጠ: ${top.name} · ${H(top.revenue)}`
+        : `🏅 Top seller: ${top.name} · ${H(top.revenue)}`);
     }
     // Viral signature: every shared report advertises the app.
     lines.push('', '—— Gebya ገበያ');
@@ -753,8 +754,8 @@ export default function ReportView({
                 </p>
                 <p style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--color-text-muted)', marginBottom: 10 }}>
                   {lang === 'am'
-                    ? `የሚጠበቅ: 💵 ${hidden ? '••••' : fmt(metrics.cashExpected)} · 📱 ${hidden ? '••••' : fmt(metrics.transferRecorded)} ETB`
-                    : `Expected: 💵 ${hidden ? '••••' : fmt(metrics.cashExpected)} cash · 📱 ${hidden ? '••••' : fmt(metrics.transferRecorded)} digital`}
+                    ? `የሚጠበቅ: 💵 ${hidden ? '••••' : formatCurrency(metrics.cashExpected, lang)} · 📱 ${hidden ? '••••' : formatCurrency(metrics.transferRecorded, lang)}`
+                    : `Expected: 💵 ${hidden ? '••••' : formatCurrency(metrics.cashExpected, lang)} cash · 📱 ${hidden ? '••••' : formatCurrency(metrics.transferRecorded, lang)} digital`}
                 </p>
                 <button
                   type="button"
