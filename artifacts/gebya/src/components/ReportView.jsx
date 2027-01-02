@@ -1,3 +1,4 @@
+import { escapeCsv as csvEscape } from '../utils/csv.js';
 import { useMemo, useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { Eye, EyeOff, Search, Share2 } from 'lucide-react';
 import { useLang } from '../context/LangContext';
@@ -357,16 +358,6 @@ export default function ReportView({
 
   const handleExport = useCallback(() => {
     const header = ['date', 'type', 'amount', 'item_or_person', 'payment', 'status'];
-    const csvEscape = (v) => {
-      if (v == null) return '';
-      let s = String(v);
-      // Neutralize spreadsheet formula injection: values starting with = + - @
-      // (or a tab/CR) would execute as formulas when opened in Excel/Sheets.
-      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-      return s.includes(',') || s.includes('"') || s.includes('\n')
-        ? `"${s.replace(/"/g, '""')}"`
-        : s;
-    };
     const rows = reportRows.map(row => [
       row.created_at ? new Date(row.created_at).toISOString() : '',
       row.report_kind || row.type,
