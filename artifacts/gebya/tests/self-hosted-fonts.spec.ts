@@ -10,7 +10,8 @@ test.describe('self-hosted fonts and asset surfaces', () => {
     const externalUrls: string[] = [];
     const fontResponses: { url: string; status: number }[] = [];
     page.on('request', (req) => {
-      if (/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(req.url())) externalUrls.push(req.url());
+      const host = new URL(req.url()).hostname;
+      if (host === 'fonts.googleapis.com' || host === 'fonts.gstatic.com') externalUrls.push(req.url());
     });
     page.on('response', (res) => {
       if (res.url().includes('/assets/noto-sans-ethiopic-') && res.url().endsWith('.woff2')) {
@@ -26,7 +27,8 @@ test.describe('self-hosted fonts and asset surfaces', () => {
     const csp = response?.headers()['content-security-policy'] ?? '';
     expect(csp).toContain("style-src 'self' 'unsafe-inline'");
     expect(csp).toContain("font-src 'self' data:");
-    expect(csp).not.toMatch(/fonts\.googleapis\.com|fonts\.gstatic\.com/);
+    expect(csp).not.toContain('fonts.googleapis.com');
+    expect(csp).not.toContain('fonts.gstatic.com');
 
     expect(externalUrls).toEqual([]);
     expect(fontResponses.length).toBeGreaterThan(0);
