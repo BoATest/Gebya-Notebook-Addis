@@ -96,8 +96,13 @@ export default function PhotoAttachment({ photo, photos, lang = 'en', label, siz
           aria-modal="true"
           aria-label={viewLabel}
           onClick={(e) => {
+            // The viewer can be rendered inside a clickable row (timeline /
+            // report entries). Stop bubbling so closing the viewer never
+            // activates the row behind it (e.g. opening the edit sheet).
+            e.stopPropagation();
             if (e.target === e.currentTarget) setOpen(false);
           }}
+          onPointerDown={(e) => e.stopPropagation()}
           style={{
             position: 'fixed',
             inset: 0,

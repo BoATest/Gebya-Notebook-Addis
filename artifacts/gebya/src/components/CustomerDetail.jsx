@@ -34,6 +34,7 @@ import CustomerReminderHistory from './CustomerReminderHistory';
 import { TransactionRow, transactionLabel, transactionStatusBadge } from '@/components/TransactionRow';
 import { TelegramIcon, initialsOf, telegramState, DAY_MS } from "./customerDetailHelpers";
 import { useAppStore } from '../stores/appStore';
+import PhotoAttachment from './PhotoAttachment';
 
 
 // ─── component ────────────────────────────────────────────────────────
@@ -744,7 +745,9 @@ function CustomerDetail({
         const now = Date.now();
         const isMissed = promiseDateVal && promiseDateVal < now;
         const isToday = promiseDateVal && Math.abs(promiseDateVal - now) < 86400000;
-        const showPromise = !!promiseDateVal && onRecordPromise;
+        // On the Promises tab the full promise card (with its own Clear) is
+        // rendered below, so the compact context row would duplicate it.
+        const showPromise = !!promiseDateVal && onRecordPromise && activeTab !== 'promises';
         const showReminder = customer.has_overdue;
         if (!showPromise && !showReminder) return null;
         return (
@@ -876,7 +879,7 @@ function CustomerDetail({
                   </span>
                   <button
                     type="button"
-                    onClick={() => onClearPromise(customer.id)}
+                    onClick={handleClearPromiseExt}
                     style={{
                       background: 'none', border: 'none',
                       fontSize: '0.65rem', fontWeight: 700, color: '#8b9086',
@@ -1138,10 +1141,14 @@ function CustomerDetail({
 
         {/* Connected vertical timeline (points 7-9) */}
         {(() => {
+          // `filteredRows` already applies the type filter (credit/pay) and the
+          // search box against the canonical ledger types (credit_add /
+          // payment / reversal) and the item note. Only the date-range filter
+          // is local to this view, so do not re-filter by the legacy
+          // 'credit'/'pay' type names here: doing so silently dropped every
+          // repayment row and every search hit.
           const now = Date.now();
           let rows = filteredRows.filter(r => !r.isPromise);
-          if (filterType === 'credit') rows = rows.filter(r => r.type === 'credit' || r.type === 'credit_allocation');
-          else if (filterType === 'pay') rows = rows.filter(r => r.type === 'pay' || r.type === 'payment_allocation' || r.type === 'credit_payment');
           if (dateRange !== 'all') {
             const min = now - Number(dateRange) * 86400000;
             rows = rows.filter(r => (r.created_at || 0) >= min);
@@ -1160,16 +1167,27 @@ function CustomerDetail({
             if (d !== lastDate) { groups.push({ date: d, items: [] }); lastDate = d; }
             groups[groups.length - 1].items.push(tx);
           });
-          const isPayment = (tx) => tx.type === 'pay' || tx.type === 'payment_allocation' || tx.type === 'credit_payment';
-          const dotColor = (tx) => isPayment(tx) ? '#1b7a3d' : '#c0392b';
-          const amtColor = (tx) => isPayment(tx) ? '#1b7a3d' : '#c0392b';
-          const amtSign = (tx) => isPayment(tx) ? '−' : '+';
+          const isPayment = (tx) => tx.type === CUSTOMER_TRANSACTION_TYPES.PAYMENT;
+          const isReversal = (tx) => tx.type === CUSTOMER_TRANSACTION_TYPES.REVERSAL;
+          const dotColor = (tx) => isPayment(tx) ? '#1b7a3d' : isReversal(tx) ? '#8b9086' : '#c0392b';
+          const amtColor = (tx) => isPayment(tx) ? '#1b7a3d' : isReversal(tx) ? '#8b9086' : '#c0392b';
+          const amtSign = (tx) => isPayment(tx) ? '−' : isReversal(tx) ? '−' : '+';
           const label = (tx) => {
-            if (tx.item) return tx.item;
-            return isPayment(tx) ? (lang === 'am' ? 'ክፍያ' : 'Payment') : (lang === 'am' ? 'ዱቤ' : 'Credit');
+            const note = tx.item_note || tx.item_name || tx.item || '';
+            if (note) return note;
+            if (isPayment(tx)) return lang === 'am' ? 'ክፍያ' : 'Payment';
+            if (isReversal(tx)) return lang === 'am' ? 'ተመላሽ' : 'Reversal';
+            return lang === 'am' ? 'ዱቤ' : 'Credit';
           };
-          const sub = (tx) => tx.note || (isPayment(tx) ? (lang === 'am' ? 'ክፍል ተቀባይቷል' : 'Payment received') : (lang === 'am' ? 'ዱቤ ተሰጥቷል' : 'Credit given'));
+          const sub = (tx) => tx.note || (isPayment(tx)
+            ? (lang === 'am' ? 'ክፍያ ተቀብሏል' : 'Payment received')
+            : isReversal(tx)
+              ? (lang === 'am' ? 'ተመላሽ ተደርጓል' : 'Reversed')
+              : (lang === 'am' ? 'ዱቤ ተሰጥቷል' : 'Credit given'));
           const timeStr = (ts) => { try { return new Date(ts).toLocaleTimeString(lang === 'am' ? 'am-ET' : 'en-GB', { hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
+          const photoLabel = (tx) => tx.type === CUSTOMER_TRANSACTION_TYPES.PAYMENT
+            ? (lang === 'am' ? 'የክፍያ ፎቶ ይመልከቱ' : 'View payment photo')
+            : (lang === 'am' ? 'የዕቃ ፎቶ ይመልከቱ' : 'View item photo');
           return (
             <div style={{ margin: '0 14px 16px' }}>
               {groups.map((g) => (
@@ -1193,6 +1211,15 @@ function CustomerDetail({
                             <span style={{ fontSize: '0.68rem', color: '#8b9086', whiteSpace: 'nowrap' }}>{timeStr(tx.created_at)}</span>
                           </div>
                         </div>
+                        {(tx.photos?.length > 0 || tx.photo) && (
+                          <PhotoAttachment
+                            photo={tx.photo}
+                            photos={tx.photos}
+                            lang={lang}
+                            label={photoLabel(tx)}
+                            size={44}
+                          />
+                        )}
                       </div>
                     ))}
                   </div>

@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// The preview build registers a PWA service worker. Once it controls the
+// page it answers navigations and API fetches itself, so `page.route()`
+// mocks for /api/events/activity never run and the feed stays empty.
+// Blocking service workers keeps the mocked API in charge for this spec
+// (the spec exercises the UI states, not offline caching).
+test.use({ serviceWorkers: 'block' });
+
 async function setTestAuthToken(page: Page) {
   await page.evaluate(async () => {
     const open = indexedDB.open('GebyaDB');
@@ -181,7 +188,8 @@ test('Staff Activity Feed filter narrows to one event type', async ({ page }) =>
   await startOwnerAndOpenActivity(page);
   await page.getByText(/older/i).click();
 
-  await page.getByRole('button', { name: /sales/i }).click();
+  // Filter chips are rendered with role="tab" inside the "Filter activities" tablist.
+  await page.getByRole('tab', { name: /sales/i }).click();
   await expect(page.getByText('Coffee')).toBeVisible();
   await expect(page.getByText('Sugar')).toHaveCount(0);
   await expect(page.getByText('Almaz')).toHaveCount(0);

@@ -65,6 +65,17 @@ function getEffectiveRoleLabel(member, overrides, lang) {
 
 export const useStaffStore = create((set, get) => ({
 
+  // ─── Activity feed / attendance / tasks ───
+  // These slices are written by setState() from the staff panels; they MUST
+  // have initial values or any consumer reading them before the first fetch
+  // (e.g. StaffActivityFeed's `activities.filter`) crashes the Staff page.
+  activities: [],
+  activitiesLoading: false,
+  records: [],
+  recordsLoading: false,
+  tasks: [],
+  tasksLoading: false,
+
   // ─── Cloud members ───
   cloudMembers: null,
   membersLoading: false,

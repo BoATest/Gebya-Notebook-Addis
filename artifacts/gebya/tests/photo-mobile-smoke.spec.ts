@@ -106,7 +106,10 @@ for (const width of [360, 390]) {
     await expectNoHorizontalOverflow(page);
 
     await page.locator('nav').getByRole('button', { name: /report/i }).click();
-    await page.getByRole('button', { name: /view transaction photo/i }).click();
+    // Both the sale and the credit ledger row carry proof photos on the
+    // Report tab; the newest row comes first.
+    await expect(page.getByRole('button', { name: /view transaction photo/i }).first()).toBeVisible();
+    await page.getByRole('button', { name: /view transaction photo/i }).first().click();
     await expect(page.getByRole('dialog', { name: /view transaction photo/i })).toBeVisible();
     await page.getByRole('button', { name: /close/i }).click();
     await expectNoHorizontalOverflow(page);
