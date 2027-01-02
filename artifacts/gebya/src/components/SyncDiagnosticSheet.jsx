@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { X, RefreshCw } from 'lucide-react';
 import { useSyncStore } from '../stores/syncStore';
-import { getSyncEngine, getAuthToken } from '../utils/syncEngine';
+import { getSyncEngine, isSessionActive } from '../utils/syncEngine';
 import { useLang } from '../context/LangContext';
 
 function timeAgo(ts) {
@@ -26,7 +26,7 @@ export default function SyncDiagnosticSheet({ open, onClose, pwaOnline, onSignIn
 
   useEffect(() => {
     let alive = true;
-    getAuthToken().then((tok) => { if (alive) setHasToken(Boolean(tok)); }).catch(() => { if (alive) setHasToken(false); });
+    setHasToken(isSessionActive());
     return () => { alive = false; };
   }, [open]);
 

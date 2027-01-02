@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 //   offline save -> record kept locally -> reconnect -> outbox drains -> strip clears.
 //
 // Strategy notes:
-// - /api/auth/me is mocked from the start so the seeded token survives boot.
+// - /api/auth/me is mocked from the start so the cookie session is active.
 // - All navigation happens ONLINE first (views are lazy-loaded chunks; loading
 //   them offline would fail). Only the actual WRITE happens offline.
 // - Sync endpoints are mocked only during the ONLINE phase, so the offline
@@ -40,8 +40,8 @@ test('offline save shows pending state and clears after reconnect', async ({ pag
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ME_PAYLOAD) })
   );
 
-  // First load creates GebyaDB, then we seed settings including an auth token
-  // so the sync engine is signed-in (otherwise the strip says "Sign in to sync").
+  // First load creates GebyaDB, then we seed the local shop profile. Session
+  // state comes only from the mocked /api/auth/me response and the httpOnly cookie.
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.evaluate(async () => {
     const request = window.indexedDB.open('GebyaDB');
@@ -56,7 +56,6 @@ test('offline save shows pending state and clears after reconnect', async ({ pag
       const store = transaction.objectStore('settings');
       store.put({ key: 'intro_seen', value: 'yes' });
       store.put({ key: 'shop_name', value: 'Tigist Shop' });
-      store.put({ key: 'gebya_auth_token', value: 'e2e-test-token' });
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error);
       transaction.onabort = () => reject(transaction.error);

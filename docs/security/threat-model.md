@@ -1,11 +1,11 @@
 # Gebya Threat Model (pilot scope)
 
-Last reviewed: 2026-01. Review at every launch slice that changes auth, invites, sync, sharing, or payments.
+Last reviewed: 2027-01. Review at every launch slice that changes auth, invites, sync, sharing, or payments.
 
 ## What we protect
 
 1. Shop ledgers, customer records, phone numbers, and credit balances per business.
-2. Account access: phone OTP, optional passwords, JWT bearer/cookie sessions, device tokens.
+2. Account access: phone OTP, optional passwords, httpOnly web session cookies, bearer tokens for non-browser clients, device tokens.
 3. Invite codes and invite links that grant staff membership.
 4. Bank-data sharing consent and exported reports.
 5. Operational secrets: `JWT_SECRET`, `JOIN_CODE_SIGNING_KEY`, `CRON_SECRET`, `TELEGRAM_WEBHOOK_SECRET`, `BACKUP_DATABASE_URL`, payment provider secrets, VAPID keys.
@@ -26,7 +26,7 @@ Last reviewed: 2026-01. Review at every launch slice that changes auth, invites,
 | # | Threat | Current mitigation | Residual risk / next step |
 | --- | --- | --- | --- |
 | T1 | Account takeover via shop join code: attacker joins with a victim's phone or requests owner role | Valid HMAC join code checked before user lookup/creation; existing phone returns 409 for unauthenticated joins; role derives from invite only; legacy owner invite clamps to `trusted_staff`; invite links require the signed-in phone to match the invite phone | Add rate limiting/alerts on failed join attempts and an explicit expiry test matrix |
-| T2 | Stolen/revoked JWT keeps working after logout or staff removal | Central `requireActiveSession` gate checks `revoked_tokens` by `jti` for every protected route; DB failure fails closed (503); logout revokes current token; deactivation revokes member devices | One DB lookup per authenticated request; load test will establish whether caching is needed |
+| T2 | Stolen/revoked session keeps working after logout or staff removal | Central `requireActiveSession` gate checks `revoked_tokens` by `jti` for every protected route; DB failure fails closed (503); logout revokes the current token and clears cookies; deactivation revokes member devices. Browser sessions use only an httpOnly cookie (`__Host-gebya_token` in production, `gebya_token` in development; `Secure` in production, `SameSite=Lax`, `Path=/`), never a JWT in response bodies or web storage. Browser requests use the same-origin `/api` rewrite so the cookie is first-party; legacy `gebya_token` cookies are accepted during migration and cleared on rotate. Bearer auth remains only for non-browser clients/tests/cron. | One DB lookup per authenticated request; load test will establish whether caching is needed. Legacy cookie compatibility should be removed after one release window. |
 | T3 | Staff removes a manager or owner, or manager escalates | Owner/manager hierarchy checks: managers can only deactivate/reactivate staff; server-side `requireRole("owner")` for privileged actions | Enumerate every owner-only route and add matrix cases as routes are added |
 | T4 | Invite IDOR: a valid invite link accepted by a different signed-in phone | `POST /business/join/:token` now phone-binds authenticated callers; pending/accepted invite checks include expiry/revocation; mismatch returns 404 without membership insert | Ensure frontend copy tells users to sign in with the invited phone; add HTTP expiry-boundary tests |
 | T5 | Cross-tenant write collision: same device/local ID or setting key across two shops | Push forces authenticated `businessId` and scopes select/update by `(device_id, local_id, business_id)`; settings/analytics conflict targets include `business_id`; migration 0009 widens unique keys | Migration 0009 must be applied before API deploy; maintenance window required |

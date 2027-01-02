@@ -50,7 +50,6 @@ async function mockIdentityRoutes(page: Page) {
         join_code: 'DEC-1234',
         join_url: 'http://127.0.0.1:4173/?join=DEC-1234',
         device_id: 'decimal-input-owner-device',
-        device_token: 'decimal-input-owner-token',
         staff_id: 'decimal-input-owner-staff',
         display_name: 'Tigist Shop',
         role: 'owner',

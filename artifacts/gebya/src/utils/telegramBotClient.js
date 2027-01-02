@@ -1,6 +1,6 @@
-import { getAuthToken } from './syncEngine';
+import { getTelegramApiOrigin } from './apiBase.js';
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
+const API_BASE_URL = getTelegramApiOrigin();
 const REQUEST_TIMEOUT_MS = 8000;
 
 async function request(path, options = {}) {
@@ -13,9 +13,8 @@ async function request(path, options = {}) {
       headers: {
         'Content-Type': 'application/json',
         ...(options.headers || {}),
-        // Include auth token for authenticated endpoints (link-sessions, etc.)
-        ...(options.authed ? { Authorization: `Bearer ${await getAuthToken() || ''}` } : {}),
       },
+      credentials: 'include',
       signal: controller.signal,
       ...options,
     });

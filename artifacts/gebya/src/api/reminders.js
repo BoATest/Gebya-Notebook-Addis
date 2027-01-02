@@ -1,6 +1,6 @@
-import { getAuthToken } from '../utils/syncEngine';
+import { getApiBase } from '../utils/apiBase.js';
 
-const BASE = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/$/, '');
+const BASE = getApiBase();
 
 async function request(path, options = {}) {
   const url = `${BASE}${path}`;
@@ -8,15 +8,6 @@ async function request(path, options = {}) {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
   };
-
-  const token = options.token || await getAuthToken();
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  } else {
-    const err = new Error('You need to be signed in. Please sign in and try again.');
-    err.status = 401;
-    throw err;
-  }
 
   const res = await fetch(url, {
     ...options,

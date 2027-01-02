@@ -7,23 +7,6 @@ import { expect, test, type Page } from '@playwright/test';
 // (the spec exercises the UI states, not offline caching).
 test.use({ serviceWorkers: 'block' });
 
-async function setTestAuthToken(page: Page) {
-  await page.evaluate(async () => {
-    const open = indexedDB.open('GebyaDB');
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      open.onsuccess = () => resolve(open.result);
-      open.onerror = () => reject(open.error);
-    });
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction('settings', 'readwrite');
-      tx.objectStore('settings').put({ key: 'gebya_auth_token', value: 'test-jwt-token' });
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-    db.close();
-  });
-}
-
 async function resetFreshOrigin(page: Page) {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.evaluate(async () => {
@@ -51,7 +34,6 @@ async function mockOwner(page: Page) {
         join_code: 'ACTV-1234',
         join_url: '/join?c=ACTV-1234',
         device_id: 'activity-owner-device',
-        device_token: 'activity-owner-token',
         staff_id: 'activity-owner-staff',
         display_name: 'Owner Tigist',
         role: 'owner',
@@ -135,7 +117,6 @@ async function startOwnerAndOpenActivity(page: Page) {
   await page.getByPlaceholder(/enter your name/i).fill('Activity Shop');
   await page.getByRole('button', { name: /^\s*start\s*$/i }).click();
   await expect(page.getByText(/owner tigist|activity shop/i).first()).toBeVisible();
-  await setTestAuthToken(page);
   await page.locator('nav').getByRole('button', { name: /staff/i }).click();
   // Fix: the Activity tab is rendered with role="tab" (StaffPage ownerTabs),
   // so query role="tab" — the old role="button" locator never matched and

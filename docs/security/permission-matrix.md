@@ -18,7 +18,7 @@ Default permission flags live in `lib/db/src/schema/permission-defaults.ts`. Own
 
 - The authenticated membership (`userId`, `businessId`, `role`) is the source of truth. `businessId` from a request body is overwritten or ignored.
 - `x-business-id`, when present, must be a positive integer and must match an active membership. Missing header falls back to the user's first active membership; malformed or foreign values return 401/403 and never fall back to another shop.
-- Shop-scoped params (for example `shop_id`) must match the context business (`requireShopMatch`).
+- Web sessions are cookie-only; see [ADR 0004](../adr/0004-cookie-only-web-session.md). Shop-scoped params (for example `shop_id`) must match the context business (`requireShopMatch`).
 - Sync push/pull and uniqueness keys are scoped by `business_id`. See ADR 0002.
 - Offline/local rows are per device and shop; a device linked to two shops must not collide on `(device_id, local_id)` or `(device_id, key)`.
 
@@ -27,7 +27,7 @@ Default permission flags live in `lib/db/src/schema/permission-defaults.ts`. Own
 | Case | Expected behavior | Test |
 | --- | --- | --- |
 | Revoked bearer token on protected route | 401 `SESSION_REVOKED` before handler | `src/middlewares/__tests__/requireActiveSession.test.ts` |
-| Revoked `gebya_token` cookie | 401 `SESSION_REVOKED` | same |
+| Revoked `__Host-gebya_token` (production) or legacy `gebya_token` cookie | 401 `SESSION_REVOKED` | same |
 | Public auth/logout/refresh/pay/health paths | Gate skipped so expired/revoked sessions can recover | same |
 | Revocation store unavailable | 503 `SESSION_CHECK_UNAVAILABLE` (fail closed) | same |
 | Unauthenticated join with existing phone | 409 `PHONE_ALREADY_REGISTERED`, no token, no user created | `src/routes/__tests__/business-legacy.join-guard.test.ts` |

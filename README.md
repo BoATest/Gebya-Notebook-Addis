@@ -23,7 +23,7 @@ docs/           Design specs, translation inventory, admin toolkit.
 ## Architecture at a glance
 
 - **Client first, offline by default.** All shop data lives in IndexedDB (`artifacts/gebya/src/db.js`, currently schema v28). The app is usable with no network; writes are queued in `sync_outbox` and pushed by `artifacts/gebya/src/utils/syncEngine.js` when online.
-- **Cloud sync & auth.** `api-server` authenticates with phone OTP (Telegram or SMS delivery), optional Google sign-in and optional password, issuing JWTs (`JWT_SECRET`). `/api/sync/push` and `/api/sync/pull` move rows per business; `/api/sync/pull` enforces the member's permissions (for example `can_view_reports = false` members never receive report rows).
+- **Cloud sync & auth.** `api-server` authenticates with phone OTP (Telegram or SMS delivery), optional Google sign-in and optional password. Browser sessions use an httpOnly cookie (`__Host-gebya_token` in production, `gebya_token` in development; `Secure` in production, `SameSite=Lax`, `Path=/`); JWTs (`JWT_SECRET`) are never returned in auth response bodies or stored by the web client. Browser requests go to the same-origin `/api` path, which the frontend Vercel project rewrites to the API project so the session cookie remains first-party. Non-browser clients and cron jobs may still send `Authorization: Bearer`. `/api/sync/push` and `/api/sync/pull` move rows per business; `/api/sync/pull` enforces the member's permissions (for example `can_view_reports = false` members never receive report rows).
 - **Roles and permissions.** Members belong to a business with a role (`owner`, `manager`, `trusted_staff`, `cashier`, `viewer`) and per-member overrides for five keys: `can_manage_team`, `can_delete_records`, `can_edit_settings`, `can_add_records`, `can_view_reports` (`lib/db/src/schema/permission-defaults.ts`). Role hierarchy is enforced on the server: managers can tune staff permissions but cannot edit owners or other managers, and only owners add managers. The device UI hides the Report tab and stops rendering it when `can_view_reports` is off.
 - **Money.** Server-side amounts are stored as `numeric(12,2)` (Postgres returns strings; API/client code parses before arithmetic). See `MIGRATION_PLAN_NUMERIC_MONEY.md`.
 - **Reminders & notifications.** Vercel Cron hits `/api/telegram/reminders/run` (daily), `/api/admin/warmup` and `/api/notifications/cleanup`; all cron routes require `CRON_SECRET` as a Bearer token. Web push uses VAPID keys; optional email via SendGrid; optional SMS.
@@ -88,9 +88,9 @@ Single source of truth. Copy the examples into `.env` files (never commit `.env`
 
 | Variable | Required | What it does |
 | --- | --- | --- |
-| `VITE_SYNC_API_URL` | Production yes | Base URL for auth, join and sync calls (default `/api`). Set to `https://<api-project>.vercel.app/api`. |
-| `VITE_API_BASE` | Production yes | Base URL for analytics, notifications, backup and admin calls (default `/api`). Same value as `VITE_SYNC_API_URL`. |
-| `VITE_API_BASE_URL` | Required for Telegram bot linking | Base URL used by `telegramBotClient.js`. |
+| `VITE_SYNC_API_URL` | Optional | Base URL for auth, join and sync calls (default `/api`). Leave empty or `/api` in production so requests stay same-origin through the Vercel `/api/*` rewrite and the httpOnly session cookie is sent. Set an absolute URL only for local development (for example `http://localhost:4000/api`). |
+| `VITE_API_BASE` | Optional | Base URL for analytics, notifications, backup and admin calls (default `/api`). Leave empty or `/api` in production for the same-origin cookie session; absolute values are for local development only. |
+| `VITE_API_BASE_URL` | Optional | Legacy API origin used by `telegramBotClient.js` only when an absolute local API base is configured. Not needed in production where `/api/*` is proxied same-origin. |
 | `VITE_TELEGRAM_BOT_USERNAME` | Recommended | Bot username for Telegram deep links. |
 | `VITE_GOOGLE_CLIENT_ID` | Optional | Google sign-in button. |
 | `VITE_SENTRY_DSN`, `VITE_SENTRY_ENVIRONMENT`, `VITE_SENTRY_RELEASE` | Optional | Error reporting (Sentry). |

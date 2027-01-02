@@ -1,7 +1,6 @@
 import { lazy, Suspense, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import db, { getIdentity, setIdentity } from '../db';
 import { recent } from '../utils/recentRows';
-import { getAuthToken } from '../utils/syncEngine';
 import identityApi from '../api/identity';
 import { PrivacyProvider, usePrivacy } from '../context/PrivacyContext';
 import { LangProvider, useLang } from '../context/LangContext';
@@ -58,7 +57,7 @@ import { useAppStore } from '../stores/appStore';
 import { useShopStore } from '../stores/shopStore';
 import { useAuthStore } from '../stores/authStore';
 import { initSyncEngine, destroySyncEngine } from '../utils/syncEngine';
-import { setAuthToken } from '../utils/syncEngine';
+import { markSessionActive } from '../utils/syncEngine';
 import AuthRequiredPrompt from './shell/AuthRequiredPrompt';
 import { PanelFallback } from './shell/FallbackViews';
 import { LoadingScreen, StaffJoinScreenView, OnboardingScreenView } from './shell/AppShellScreens';
@@ -413,7 +412,6 @@ export default function AppShell() {
                join_code: result.join_code,
                join_url: result.join_url,
                device_id: result.device_id,
-               device_token: result.device_token,
                staff_id: result.staff_id,
                display_name: result.display_name || nameRow.value,
                phone_number: phoneRow?.value || '',
@@ -424,7 +422,8 @@ export default function AppShell() {
                approval_required: result.approval_required ?? false,
              };
              setIdentity(prof);
-             if (result.auth_token) setAuthToken(result.auth_token);
+             // Session cookie was set by the response; remember local sign-in state.
+             markSessionActive();
            })
            .catch(() => { /* non-critical — sync will retry */ });
        }

@@ -657,13 +657,6 @@ export async function clearIdentity() {
   return db.identity.delete('me');
 }
 
-// @deprecated — use getAuthToken() (JWT) from syncEngine instead.
-// Returns the legacy device_token UUID from the identity store.
-export async function getDeviceToken() {
-  const ident = await db.identity.get('me');
-  return ident?.device_token ?? null;
-}
-
 export async function getShopId() {
   const ident = await db.identity.get('me');
   return ident?.shop_id ?? null;

@@ -70,7 +70,6 @@ async function seedOwner(page: Page) {
         join_code: 'I18N-QA01',
         join_url: '/?join=I18N-QA01',
         device_id: 'i18n-qa-device',
-        device_token: 'i18n-qa-token',
         staff_id: 'i18n-qa-staff',
         display_name: 'I18n QA Shop',
         phone_number: '+251911000001',

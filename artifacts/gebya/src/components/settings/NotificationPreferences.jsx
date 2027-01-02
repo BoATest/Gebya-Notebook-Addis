@@ -1,8 +1,7 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { ChevronDown, ChevronRight, Bell, Moon } from 'lucide-react';
 import { fireToast } from '../Toast';
-import { getAuthToken } from '../../utils/syncEngine';
-import { ensureFreshToken } from '../../utils/authClient';
+import { isSessionActive } from '../../utils/syncEngine';
 import { useAuthStore } from '../../stores/authStore';
 import {
   NOTIFICATION_GROUPS,
@@ -13,19 +12,6 @@ import {
 } from './notificationGroups';
 
 // Type labels and group metadata live in notificationGroups.js.
-
-async function resolveAuthToken(cachedToken) {
-  if (cachedToken) return cachedToken;
-  const storedToken = await getAuthToken();
-  if (storedToken) return storedToken;
-
-  try {
-    const refreshed = await ensureFreshToken();
-    return refreshed?.token || await getAuthToken();
-  } catch {
-    return null;
-  }
-}
 
 function PreferenceSwitch({ checked, disabled = false, label, onChange, saving }) {
   const isDisabled = disabled || saving;
@@ -197,23 +183,18 @@ export default function NotificationPreferences({ lang }) {
 
   const [collapsedGroups, setCollapsedGroups] = useState({});
   const authChecked = useAuthStore((state) => state.checked);
-  const authTokenRef = useRef(null);
 
   const loadPreferences = useCallback(async () => {
     try {
       setLoading(true);
       setLoadError(false);
-      const token = await resolveAuthToken(authTokenRef.current);
-      if (!token) {
+      if (!isSessionActive()) {
         setSignedOut(true);
         return;
       }
 
       setSignedOut(false);
-      authTokenRef.current = token;
-      const res = await fetch('/api/notifications/preferences', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch('/api/notifications/preferences', { credentials: 'include' });
       if (!res.ok) throw new Error('Failed to load');
       const data = await res.json();
       const loadedPreferences = data.preferences || {};
@@ -241,17 +222,16 @@ export default function NotificationPreferences({ lang }) {
 
     try {
       setSaving(true);
-      const token = await resolveAuthToken(authTokenRef.current);
-      if (!token) {
+      if (!isSessionActive()) {
         setPreferences(previous);
         fireToast(lang === 'am' ? 'መለያ ያስፈልጋል። ይግቡ።' : 'Sign in to save preferences', 3000);
         return;
       }
-      authTokenRef.current = token;
 
       const res = await fetch('/api/notifications/preferences', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ preferences: updated }),
       });
       if (!res.ok) throw new Error('Failed to save preferences');
@@ -270,16 +250,15 @@ export default function NotificationPreferences({ lang }) {
 
     try {
       setSaving(true);
-      const token = await resolveAuthToken(authTokenRef.current);
-      if (!token) {
+      if (!isSessionActive()) {
         fireToast(lang === 'am' ? 'መለያ ያስፈልጋል። ይግቡ።' : 'Sign in to save quiet hours', 3000);
         return;
       }
-      authTokenRef.current = token;
 
       await fetch('/api/notifications/preferences', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ quietHoursStart: startTime, quietHoursEnd: endTime }),
       });
     } catch (err) {
@@ -292,16 +271,14 @@ export default function NotificationPreferences({ lang }) {
   const handleReset = useCallback(async () => {
     try {
       setSaving(true);
-      const token = await resolveAuthToken(authTokenRef.current);
-      if (!token) {
+      if (!isSessionActive()) {
         fireToast(lang === 'am' ? 'መለያ ያስፈልጋል። ይግቡ።' : 'Sign in to reset preferences', 3000);
         return;
       }
-      authTokenRef.current = token;
 
       await fetch('/api/notifications/preferences/reset', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
       });
       await loadPreferences();
       fireToast(lang === 'am' ? 'ወደ ነባሪ ተመልሷል' : 'Reset to defaults', 2000);

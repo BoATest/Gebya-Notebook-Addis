@@ -34,7 +34,6 @@ const CREATED_BODY = JSON.stringify({
   join_code: 'P9CODE12',
   join_url: 'http://127.0.0.1:4173/?join=P9CODE12',
   device_id: 'p9-device',
-  device_token: 'p9-token',
   staff_id: 'p9-staff',
   display_name: 'Selam Shop',
   role: 'owner',

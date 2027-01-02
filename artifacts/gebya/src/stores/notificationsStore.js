@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { notificationsApi } from '../api/notifications';
-import { getAuthToken } from '../utils/syncEngine';
+import { isSessionActive } from '../utils/syncEngine';
 import { fireToast } from '../components/Toast';
 
 export const useNotificationsStore = create((set, get) => ({
@@ -16,9 +16,8 @@ export const useNotificationsStore = create((set, get) => ({
     if (get().loading) return;
     set({ loading: true });
     try {
-      const token = await getAuthToken();
-      if (!token) { set({ loading: false }); return; }
-      const data = await notificationsApi.list({ limit: 50, offset: 0 }, token);
+      if (!isSessionActive()) { set({ loading: false }); return; }
+      const data = await notificationsApi.list({ limit: 50, offset: 0 });
       set({ notifications: data.notifications || [], total: data.total || 0, fetched: true, lastFetchedAt: Date.now() });
     } catch (err) {
       console.error('[notifications] fetch failed:', err);
@@ -33,9 +32,8 @@ export const useNotificationsStore = create((set, get) => ({
     if (loadingMore || notifications.length >= total) return;
     set({ loadingMore: true });
     try {
-      const token = await getAuthToken();
-      if (!token) { set({ loadingMore: false }); return; }
-      const data = await notificationsApi.list({ limit: 50, offset: notifications.length }, token);
+      if (!isSessionActive()) { set({ loadingMore: false }); return; }
+      const data = await notificationsApi.list({ limit: 50, offset: notifications.length });
       set({ notifications: [...notifications, ...(data.notifications || [])] });
     } catch (err) {
       console.error('[notifications] fetchMore failed:', err);
@@ -47,9 +45,8 @@ export const useNotificationsStore = create((set, get) => ({
 
   fetchUnreadCount: async () => {
     try {
-      const token = await getAuthToken();
-      if (!token) return;
-      const data = await notificationsApi.unreadCount(token);
+      if (!isSessionActive()) return;
+      const data = await notificationsApi.unreadCount();
       set({ unreadCount: data.count || 0, lastFetchedAt: Date.now() });
     } catch (err) {
       console.error('[notifications] unreadCount failed:', err);
@@ -58,9 +55,8 @@ export const useNotificationsStore = create((set, get) => ({
 
   markAsRead: async (id) => {
     try {
-      const token = await getAuthToken();
-      if (!token) return;
-      await notificationsApi.markRead(id, token);
+      if (!isSessionActive()) return;
+      await notificationsApi.markRead(id);
       set((state) => ({
         notifications: state.notifications.map((n) =>
           n.id === id ? { ...n, read: true } : n
@@ -75,9 +71,8 @@ export const useNotificationsStore = create((set, get) => ({
 
   markAllAsRead: async () => {
     try {
-      const token = await getAuthToken();
-      if (!token) return;
-      await notificationsApi.markAllRead(token);
+      if (!isSessionActive()) return;
+      await notificationsApi.markAllRead();
       set((state) => ({
         notifications: state.notifications.map((n) => ({ ...n, read: true })),
         unreadCount: 0,

@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Phone, ArrowRight, Check, AlertCircle, X, KeyRound } from 'lucide-react';
 import { requestOtp, verifyOtp, linkDevice, getCurrentUser } from '../utils/authClient';
-import { getAuthToken, setAuthToken } from '../utils/syncEngine';
+import { markSessionActive, isSessionActive } from '../utils/syncEngine';
 import { getOrCreateCloudProofDeviceId } from '../utils/cloudProof';
 import { fireToast } from './Toast';
+import { getSyncApiBase } from '../utils/apiBase.js';
 
-const API_BASE = import.meta.env.VITE_SYNC_API_URL || '/api';
+const API_BASE = getSyncApiBase();
 
 export default function AuthGate({ onAuthenticated, onSkip, shopPhone = '', lang = 'en' }) {
   const [step, setStep] = useState('phone'); // phone | otp | loading | invite_code
@@ -111,10 +112,10 @@ export default function AuthGate({ onAuthenticated, onSkip, shopPhone = '', lang
     setError(null);
     setLoading(true);
     try {
-      const { token, user, role, permissions } = await verifyOtp(formatted, otp);
-      await setAuthToken(token);
+      const { user, role, permissions } = await verifyOtp(formatted, otp);
+      await markSessionActive();
       const deviceId = await getOrCreateCloudProofDeviceId();
-      try { await linkDevice(token, deviceId); } catch (e) { /* non-critical */ }
+      try { await linkDevice(deviceId); } catch (e) { /* non-critical */ }
       fireToast(t.loginSuccess, 2000);
       onAuthenticated?.(user, role, permissions);
     } catch (err) { setError(err.message || t.genericError); }
@@ -127,7 +128,7 @@ export default function AuthGate({ onAuthenticated, onSkip, shopPhone = '', lang
     setError(null);
     setInviteLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/business/join/${encodeURIComponent(code)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+      const res = await fetch(`${API_BASE}/business/join/${encodeURIComponent(code)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || t.invalidInvite);
       if (data.requires_auth) {
@@ -137,15 +138,13 @@ export default function AuthGate({ onAuthenticated, onSkip, shopPhone = '', lang
       }
       if (data.joined || data.already_member) {
         fireToast(t.inviteJoined, 2500);
-        // Reload auth to pick up new membership
-        const storedToken = await getAuthToken();
-        if (storedToken) {
+        // Reload auth from the session cookie to pick up the new membership.
+        if (isSessionActive()) {
           try {
-            const userData = await getCurrentUser(storedToken);
+            const userData = await getCurrentUser();
             onAuthenticated?.(userData.user, userData.role, userData.permissions);
           } catch { window.location.reload(); }
         } else {
-          // No token yet — reload so the auth gate can re-initialize with the new membership
           window.location.reload();
         }
       } else {

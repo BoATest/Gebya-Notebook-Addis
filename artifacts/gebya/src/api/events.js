@@ -1,11 +1,12 @@
-const BASE = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/$/, '');
+import { getApiBase } from '../utils/apiBase.js';
+
+const BASE = getApiBase();
 
 async function request(path, options = {}) {
   const headers = {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
   };
-  if (options.token) headers.Authorization = `Bearer ${options.token}`;
 
   const res = await fetch(`${BASE}${path}`, {
     ...options,

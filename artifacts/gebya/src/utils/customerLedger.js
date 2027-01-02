@@ -1,5 +1,6 @@
-import { getAuthToken } from './syncEngine';
+import { isSessionActive } from './syncEngine';
 import { roundMoney2dp } from './moneyGuard';
+import { getSyncApiBase } from './apiBase.js';
 
 function compareNumericDesc(left, right) {
   return (Number(right) || 0) - (Number(left) || 0);
@@ -75,12 +76,11 @@ export function buildCustomerSummaries(customers = [], customerTransactions = []
  */
 export async function validateBalanceIntegrity(customerId, localBalance) {
   try {
-    const SYNC_API_BASE = import.meta.env.VITE_SYNC_API_URL || '/api';
-    const token = await getAuthToken();
-    if (!token) return null;
+    const SYNC_API_BASE = getSyncApiBase();
+    if (!isSessionActive()) return null;
 
     const res = await fetch(`${SYNC_API_BASE}/sync/balance-check/${customerId}`, {
-      headers: { 'Authorization': `Bearer ${token}` },
+      credentials: 'include',
     });
     if (!res.ok) return null;
     const data = await res.json();

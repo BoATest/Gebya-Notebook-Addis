@@ -1,5 +1,5 @@
 import db from '../db';
-import { getAuthToken } from './syncEngine';
+import { isSessionActive } from './syncEngine';
 import eventsApi from '../api/events';
 import { processStaffEventQueue, STAFF_EVENT_PUSH, STAFF_EVENT_STATUSES } from './staffEventSync';
 
@@ -123,10 +123,9 @@ function mergeActivities(serverRows, localRows) {
 }
 
 export async function loadStaffActivityFeed() {
-  const token = await getAuthToken();
   const localRows = await localActivityRows({ includeSynced: false });
 
-  if (!token) {
+  if (!isSessionActive()) {
     return {
       activities: localRows,
       source: 'local',
@@ -145,7 +144,7 @@ export async function loadStaffActivityFeed() {
   }
 
   try {
-    const response = await eventsApi.listActivity(token);
+    const response = await eventsApi.listActivity();
     const serverRows = (response?.activities || []).map(normalizeServerActivity);
     return {
       activities: mergeActivities(serverRows, localRows),

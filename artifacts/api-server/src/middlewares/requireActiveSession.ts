@@ -3,8 +3,7 @@ import jwt from "jsonwebtoken";
 import { requireDb } from "@workspace/db";
 import { revokedTokens } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
-
-const JWT_COOKIE_NAME = "gebya_token";
+import { getSessionToken } from "../lib/authCookie.js";
 
 /** Public endpoints that must remain reachable with an expired/revoked cookie. */
 const PUBLIC_PATHS = [
@@ -24,13 +23,7 @@ function isPublicPath(path: string): boolean {
   return PUBLIC_PATHS.some((pattern) => pattern.test(path));
 }
 
-export function getSessionToken(req: Request): string | null {
-  const authHeader = req.headers.authorization || "";
-  const match = String(authHeader).match(/^Bearer\s+(.+)$/i);
-  if (match) return match[1];
-  const cookieToken = (req as any).cookies?.[JWT_COOKIE_NAME];
-  return typeof cookieToken === "string" && cookieToken ? cookieToken : null;
-}
+export { getSessionToken };
 
 /**
  * Centralised session-revocation gate.

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { notificationsApi } from '../api/notifications';
-import { getAuthToken } from '../utils/syncEngine';
+import { isSessionActive } from '../utils/syncEngine';
 import { fireToast } from '../components/Toast';
 
 function getIsStandalone() {
@@ -37,8 +37,7 @@ export function usePushNotifications() {
     if (!isSupported || loading) return;
     setLoading(true);
     try {
-      const token = await getAuthToken();
-      if (!token) { setLoading(false); return; }
+      if (!isSessionActive()) { setLoading(false); return; }
 
       if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
         const result = await Notification.requestPermission();
@@ -50,7 +49,7 @@ export function usePushNotifications() {
         return;
       }
 
-      await notificationsApi.requestPushSubscription(token);
+      await notificationsApi.requestPushSubscription();
       setIsSubscribed(true);
     } catch (err) {
       console.error('[push] subscribe failed:', err);
@@ -64,15 +63,12 @@ export function usePushNotifications() {
     if (!isSupported || loading) return;
     setLoading(true);
     try {
-      const token = await getAuthToken();
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.getSubscription();
       if (sub) {
         const endpoint = sub.endpoint;
         await sub.unsubscribe();
-        if (token) {
-          await notificationsApi.unsubscribe(endpoint, token);
-        }
+        await notificationsApi.unsubscribe(endpoint);
       }
       setIsSubscribed(false);
     } catch (err) {

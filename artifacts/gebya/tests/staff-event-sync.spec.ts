@@ -66,23 +66,6 @@ async function updateStaffQueueRows(page: Page, patch: Record<string, unknown>) 
   }, { kind: STAFF_EVENT_KIND, patch });
 }
 
-async function setTestAuthToken(page: Page) {
-  await page.evaluate(async () => {
-    const open = indexedDB.open('GebyaDB');
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      open.onsuccess = () => resolve(open.result);
-      open.onerror = () => reject(open.error);
-    });
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction('settings', 'readwrite');
-      tx.objectStore('settings').put({ key: 'gebya_auth_token', value: 'test-jwt-token' });
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-    db.close();
-  });
-}
-
 async function mockOwnerIdentity(page: Page) {
   await page.route('**/api/shops', async (route) => {
     if (route.request().method() !== 'POST') {
@@ -99,7 +82,6 @@ async function mockOwnerIdentity(page: Page) {
         join_code: 'TEST-CODE',
         join_url: 'http://127.0.0.1:4173/?join=TEST-CODE',
         device_id: 'device-owner-1',
-        device_token: 'owner-token',
         staff_id: 'staff-owner-1',
         display_name: 'Tigist',
         role: 'owner',
@@ -124,7 +106,6 @@ async function startFreshOwner(page: Page) {
   await page.getByPlaceholder(/enter your name/i).fill('Tigist Shop');
   await page.getByRole('button', { name: /^\s*start\s*$/i }).click();
   await expect(page.getByText(/tigist shop/i)).toBeVisible();
-  await setTestAuthToken(page);
 }
 
 function staffRows(rows: any[]) {

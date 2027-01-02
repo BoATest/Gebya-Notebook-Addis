@@ -80,7 +80,7 @@ vi.mock('../src/utils/authClient.js', async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
-    ensureFreshToken: vi.fn().mockResolvedValue({ ok: true, token: 'new-jwt' }),
+    ensureFreshToken: vi.fn().mockResolvedValue({ ok: true, role: 'owner' }),
     _resetRefreshForTest: vi.fn(),
   };
 });
@@ -88,38 +88,45 @@ vi.mock('../src/utils/authClient.js', async (importOriginal) => {
 // ─── Import after mocks ───
 
 import {
-  getAuthToken,
-  setAuthToken,
-  clearAuthToken,
+  isSessionActive,
+  markSessionActive,
+  clearSession,
+  purgeLegacyAuthToken,
   getSyncEngine,
   destroySyncEngine,
 } from '../src/utils/syncEngine.js';
 
 // ─── Tests ───
 
-describe('JWT helpers', () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it('getAuthToken returns token from db', async () => {
-    mockDb.settings.get.mockResolvedValue({ key: 'gebya_auth_token', value: 'my-jwt' });
-    const token = await getAuthToken();
-    expect(token).toBe('my-jwt');
-    expect(mockDb.settings.get).toHaveBeenCalledWith('gebya_auth_token');
+describe('cookie-session helpers', () => {
+  beforeEach(async () => {
+    await clearSession();
+    vi.clearAllMocks();
   });
 
-  it('getAuthToken returns null when no token stored', async () => {
-    mockDb.settings.get.mockResolvedValue(undefined);
-    const token = await getAuthToken();
-    expect(token).toBeNull();
+  afterEach(async () => {
+    await clearSession();
   });
 
-  it('setAuthToken stores token in db', async () => {
-    await setAuthToken('new-token');
-    expect(mockDb.settings.put).toHaveBeenCalledWith({ key: 'gebya_auth_token', value: 'new-token' });
+  it('markSessionActive sets the in-memory flag and purges the legacy IDB token', async () => {
+    expect(isSessionActive()).toBe(false);
+    await markSessionActive();
+    expect(isSessionActive()).toBe(true);
+    expect(mockDb.settings.delete).toHaveBeenCalledWith('gebya_auth_token');
+    expect(mockDb.settings.put).not.toHaveBeenCalled();
   });
 
-  it('clearAuthToken deletes token from db', async () => {
-    await clearAuthToken();
+  it('clearSession deactivates the session and removes any legacy token', async () => {
+    await markSessionActive();
+    mockDb.settings.delete.mockClear();
+    await clearSession();
+    expect(isSessionActive()).toBe(false);
+    expect(mockDb.settings.delete).toHaveBeenCalledWith('gebya_auth_token');
+  });
+
+  it('purgeLegacyAuthToken deletes only the old bearer-token key', async () => {
+    await purgeLegacyAuthToken();
+    expect(mockDb.settings.delete).toHaveBeenCalledTimes(1);
     expect(mockDb.settings.delete).toHaveBeenCalledWith('gebya_auth_token');
   });
 });
@@ -176,6 +183,7 @@ describe('SyncEngine.sync', () => {
   let engine;
 
   beforeEach(async () => {
+    await clearSession();
     vi.clearAllMocks();
     // Reset outbox mocks explicitly: clearAllMocks keeps mockResolvedValue
     // implementations, and a leaked non-zero count would trigger init-time
@@ -199,16 +207,18 @@ describe('SyncEngine.sync', () => {
 
     const { initSyncEngine } = await import('../src/utils/syncEngine.js');
     engine = await initSyncEngine();
+    await markSessionActive();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     destroySyncEngine();
+    await clearSession();
     delete globalThis.fetch;
   });
 
-  it('sets unauthenticated status when no token', async () => {
+  it('sets unauthenticated status when there is no active session', async () => {
     destroySyncEngine();
-    mockDb.settings.get.mockResolvedValue(undefined);
+    await clearSession();
     const { initSyncEngine } = await import('../src/utils/syncEngine.js');
     engine = await initSyncEngine();
     await engine.sync();
@@ -340,6 +350,7 @@ describe('SyncEngine.fullSync', () => {
   let engine;
 
   beforeEach(async () => {
+    await clearSession();
     vi.clearAllMocks();
     // Reset outbox mocks explicitly: clearAllMocks keeps mockResolvedValue
     // implementations, and a leaked non-zero count would trigger init-time
@@ -367,10 +378,12 @@ describe('SyncEngine.fullSync', () => {
 
     const { initSyncEngine } = await import('../src/utils/syncEngine.js');
     engine = await initSyncEngine();
+    await markSessionActive();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     destroySyncEngine();
+    await clearSession();
     delete globalThis.fetch;
   });
 
@@ -407,6 +420,7 @@ describe('SyncEngine._pullAll', () => {
   let engine;
 
   beforeEach(async () => {
+    await clearSession();
     vi.clearAllMocks();
     // Reset outbox mocks explicitly: clearAllMocks keeps mockResolvedValue
     // implementations, and a leaked non-zero count would trigger init-time
@@ -431,10 +445,12 @@ describe('SyncEngine._pullAll', () => {
 
     const { initSyncEngine } = await import('../src/utils/syncEngine.js');
     engine = await initSyncEngine();
+    await markSessionActive();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     destroySyncEngine();
+    await clearSession();
     vi.useRealTimers();
     delete globalThis.fetch;
   });
@@ -445,7 +461,7 @@ describe('SyncEngine._pullAll', () => {
       json: () => Promise.resolve({ ok: true, tables: {}, hasMore: false }),
     });
 
-    await engine._pullAll('test-token');
+    await engine._pullAll();
     expect(engine._pulling).toBe(false);
   });
 
@@ -455,7 +471,7 @@ describe('SyncEngine._pullAll', () => {
       json: () => Promise.resolve({ tables: null }),
     });
 
-    await engine._pullAll('test-token');
+    await engine._pullAll();
     expect(engine.status).not.toBe('error');
   });
 
@@ -479,7 +495,7 @@ describe('SyncEngine._pullAll', () => {
       });
     });
 
-    await engine._pullAll('test-token');
+    await engine._pullAll();
     expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 });
@@ -488,6 +504,7 @@ describe('SyncEngine._pushAll', () => {
   let engine;
 
   beforeEach(async () => {
+    await clearSession();
     vi.clearAllMocks();
     // Reset outbox mocks explicitly: clearAllMocks keeps mockResolvedValue
     // implementations, and a leaked non-zero count would trigger init-time
@@ -512,20 +529,22 @@ describe('SyncEngine._pushAll', () => {
 
     const { initSyncEngine } = await import('../src/utils/syncEngine.js');
     engine = await initSyncEngine();
+    await markSessionActive();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     destroySyncEngine();
+    await clearSession();
     vi.useRealTimers();
     delete globalThis.fetch;
   });
 
   it('skips push when no data', async () => {
-    await engine._pushAll('test-token');
+    await engine._pushAll();
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
-  it('sends push with correct headers', async () => {
+  it('sends push with cookie credentials, business header, and no Authorization header', async () => {
     mockDb.sync_outbox.toArray.mockResolvedValue([
       { key: 'transactions:1', table: 'transactions', record_id: 1, created_at: 1 },
     ]);
@@ -537,18 +556,18 @@ describe('SyncEngine._pushAll', () => {
     });
 
     engine.businessId = 1;
-    await engine._pushAll('test-token');
+    await engine._pushAll();
 
     expect(mockFetch).toHaveBeenCalledWith(
       expect.stringContaining('/sync/push'),
       expect.objectContaining({
         method: 'POST',
-        headers: expect.objectContaining({
-          'Authorization': 'Bearer test-token',
-          'x-business-id': '1',
-        }),
+        credentials: 'include',
+        headers: expect.objectContaining({ 'x-business-id': '1' }),
       })
     );
+    const [, options] = mockFetch.mock.calls[0];
+    expect(options.headers.Authorization).toBeUndefined();
   });
 
   it('retires outbox entries after a successful push', async () => {
@@ -561,7 +580,7 @@ describe('SyncEngine._pushAll', () => {
       json: () => Promise.resolve({ ok: true, business_id: 1, results: { transactions: { count: 1, conflicts: 0 } } }),
     });
 
-    await engine._pushAll('test-token');
+    await engine._pushAll();
     expect(mockDb.sync_outbox.bulkDelete).toHaveBeenCalledWith(['transactions:1']);
   });
 
@@ -582,7 +601,7 @@ describe('SyncEngine._pushAll', () => {
       }),
     });
 
-    await engine._pushAll('test-token');
+    await engine._pushAll();
     expect(mockDb.sync_outbox.bulkDelete).not.toHaveBeenCalled();
   });
 
@@ -607,7 +626,7 @@ describe('SyncEngine._pushAll', () => {
       }),
     });
 
-    await engine._pushAll('test-token');
+    await engine._pushAll();
 
     // Server gets exactly 500 rows in the transactions table.
     const [, options] = mockFetch.mock.calls[0];
@@ -629,7 +648,7 @@ describe('SyncEngine._pushAll', () => {
       json: () => Promise.resolve({ ok: true }),
     });
 
-    await engine._pushAll('test-token');
+    await engine._pushAll();
     // Nothing to send (payload had no rows) and no fetch happened.
     expect(mockFetch).not.toHaveBeenCalled();
     expect(mockDb.sync_outbox.bulkDelete).not.toHaveBeenCalled();
@@ -649,7 +668,7 @@ describe('SyncEngine._pushAll', () => {
       json: () => Promise.resolve({ missing_permission: 'can_add_records' }),
     });
 
-    const promise = engine._pushAll('test-token');
+    const promise = engine._pushAll();
     promise.catch(() => {});
     for (let i = 0; i < 4; i++) {
       await vi.advanceTimersByTimeAsync(1000 * Math.pow(2, i));
@@ -669,7 +688,7 @@ describe('SyncEngine._pushAll', () => {
       json: () => Promise.resolve({ ok: true, business_id: 42 }),
     });
 
-    await engine._pushAll('test-token');
+    await engine._pushAll();
     expect(engine.businessId).toBe(42);
   });
 });
@@ -768,6 +787,7 @@ describe('SyncEngine._countPending', () => {
 
 describe('SyncEngine 401 retry with ensureFreshToken', () => {
   beforeEach(async () => {
+    await clearSession();
     vi.clearAllMocks();
     // This describe has its own beforeEach, which replaces the main suite's —
     // without this, `fetch is not defined` inside fetchWithRetryAndAuthRefresh.
@@ -786,17 +806,19 @@ describe('SyncEngine 401 retry with ensureFreshToken', () => {
     mockDb.settings.get.mockResolvedValue(undefined);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     destroySyncEngine();
+    await clearSession();
   });
 
-  it('retries push with a refreshed token when the server returns 401', async () => {
+  it('retries push after rotating the cookie when the server returns 401', async () => {
     const { initSyncEngine } = await import('../src/utils/syncEngine.js');
     const engine = await initSyncEngine();
+    await markSessionActive();
 
     const authClient = await import('../src/utils/authClient.js');
     const refreshMock = vi.mocked(authClient.ensureFreshToken);
-    refreshMock.mockResolvedValue({ ok: true, token: 'new-jwt' });
+    refreshMock.mockResolvedValue({ ok: true, role: 'owner' });
     refreshMock.mockClear();
 
     mockDb.sync_outbox.toArray.mockResolvedValue([
@@ -804,38 +826,27 @@ describe('SyncEngine 401 retry with ensureFreshToken', () => {
     ]);
     mockDb.transactions.bulkGet.mockResolvedValue([{ id: 1, updated_at: 2000 }]);
 
-    // Track what token is "currently stored" — put updates the cached value.
-    let currentToken = 'old-jwt';
-    mockDb.settings.get.mockImplementation(async () =>
-      currentToken ? { value: currentToken } : undefined
-    );
-    mockDb.settings.put.mockImplementation(async (row) => {
-      if (row?.key === 'gebya_auth_token') currentToken = row.value;
-    });
-
-    // First call: 401. Second call: 200 (with the new token in the header).
+    // First call: 401. The wrapper rotates the httpOnly cookie and retries once.
     mockFetch
       .mockResolvedValueOnce({ ok: false, status: 401, json: () => Promise.resolve({}) })
       .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ ok: true, business_id: 1, results: { transactions: { count: 1, conflicts: 0 } } }) });
 
-    console.log('TEST: about to call _pushAll');
-    await engine._pushAll('test-token');
-    console.log('TEST: _pushAll returned');
+    await engine._pushAll();
 
-    // The fetch was called twice — once for the 401, once after the refresh.
     expect(mockFetch).toHaveBeenCalledTimes(2);
-    // The second call carried the NEW token (post-refresh) because getToken
-    // is called fresh on every attempt and read the updated value.
-    const secondCall = mockFetch.mock.calls[1];
-    const headers = secondCall[1].headers;
-    expect(headers.Authorization).toBe('Bearer new-jwt');
-    // ensureFreshToken was called exactly once.
+    expect(mockFetch.mock.calls[1][0]).toContain('/sync/push');
+    for (const [, options] of mockFetch.mock.calls) {
+      expect(options.credentials).toBe('include');
+      expect(options.headers.Authorization).toBeUndefined();
+    }
     expect(refreshMock).toHaveBeenCalledTimes(1);
+    expect(mockDb.settings.put).not.toHaveBeenCalledWith(expect.objectContaining({ key: 'gebya_auth_token' }));
   }, 15000);
 
   it('surfaces the original 401 when ensureFreshToken also fails', async () => {
     const { initSyncEngine } = await import('../src/utils/syncEngine.js');
     const engine = await initSyncEngine();
+    await markSessionActive();
 
     const authClient = await import('../src/utils/authClient.js');
     const refreshMock = vi.mocked(authClient.ensureFreshToken);
@@ -846,12 +857,11 @@ describe('SyncEngine 401 retry with ensureFreshToken', () => {
       { key: 'transactions:1', table: 'transactions', record_id: 1, created_at: 1 },
     ]);
     mockDb.transactions.bulkGet.mockResolvedValue([{ id: 1, updated_at: 2000 }]);
-    mockDb.settings.get.mockResolvedValue({ value: 'old-jwt' });
     mockFetch.mockResolvedValue({ ok: false, status: 401, json: () => Promise.resolve({}) });
 
     // The engine should throw because the 401 ultimately surfaces (the fetch
     // was called only once; the refresh failed and the response bubbles up).
-    await expect(engine._pushAll('test-token')).rejects.toThrow();
+    await expect(engine._pushAll()).rejects.toThrow();
     expect(mockFetch).toHaveBeenCalledTimes(1);
     // No silent retry loop: outbox entries are NOT deleted.
     expect(mockDb.sync_outbox.bulkDelete).not.toHaveBeenCalled();
@@ -862,6 +872,7 @@ describe('SyncEngine battery awareness', () => {
   let engine;
 
   beforeEach(async () => {
+    await clearSession();
     vi.clearAllMocks();
     mockDb.sync_outbox.count.mockResolvedValue(0);
     mockDb.sync_outbox.toArray.mockResolvedValue([]);
@@ -913,8 +924,9 @@ describe('SyncEngine battery awareness', () => {
     });
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     destroySyncEngine();
+    await clearSession();
     delete globalThis.fetch;
   });
 
@@ -954,6 +966,7 @@ describe('SyncEngine battery awareness', () => {
     
     const { initSyncEngine } = await import('../src/utils/syncEngine.js');
     engine = await initSyncEngine();
+    await markSessionActive();
     
     // First sync attempt
     await engine.sync();
@@ -967,27 +980,34 @@ describe('SyncEngine battery awareness', () => {
 
   it('periodic sync respects battery level when app not visible', async () => {
     vi.useFakeTimers();
-    
+    destroySyncEngine();
     document.visibilityState = 'hidden';
+
+    const { initSyncEngine } = await import('../src/utils/syncEngine.js');
+    engine = await initSyncEngine();
+    await markSessionActive();
     engine._batteryLevel = 0.1; // 10% - too low for background sync
-    
-    engine.pendingCount = 0; // Prevent actual sync from running
-    
+    engine._isCharging = false;
+    engine.pendingCount = 0;
+    mockFetch.mockClear();
+
     // Advance timers to trigger periodic sync
-    vi.advanceTimersByTime(5 * 60 * 1000 + 100);
-    
-    // Sync should not happen when battery is low and app is hidden
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+
+    // Sync must not start when battery is low and app is hidden.
     expect(engine.status).toBe('idle');
-    
+    expect(mockFetch).not.toHaveBeenCalled();
+
     vi.useRealTimers();
   });
 });
 
-describe('setAuthToken auto-sync', () => {
+describe('markSessionActive auto-sync', () => {
   let engine;
   
   beforeEach(async () => {
     vi.useRealTimers();
+    await clearSession();
     if (!globalThis.window) {
       globalThis.window = { 
         addEventListener: vi.fn(), 
@@ -1003,14 +1023,15 @@ describe('setAuthToken auto-sync', () => {
     mockDb.settings.put.mockResolvedValue();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     destroySyncEngine();
+    await clearSession();
     delete globalThis.fetch;
   });
 
   const flushPromises = () => new Promise(resolve => setImmediate(resolve));
 
-  it('triggers sync after setAuthToken when pending records exist', async () => {
+  it('triggers sync after markSessionActive when pending records exist', async () => {
     // Setup mocks for sync to succeed
     mockDb.sync_outbox.count.mockResolvedValue(5);
     mockDb.sync_outbox.toArray.mockResolvedValue([{ table: 'transactions', record_id: 1, key: 'tx1' }]);
@@ -1020,7 +1041,7 @@ describe('setAuthToken auto-sync', () => {
       json: () => Promise.resolve({ ok: true, tables: {}, hasMore: false }),
     });
     
-    const { initSyncEngine, setAuthToken } = await import('../src/utils/syncEngine.js');
+    const { initSyncEngine } = await import('../src/utils/syncEngine.js');
     engine = await initSyncEngine();
     
     const syncSpy = vi.spyOn(engine, 'sync').mockImplementation(async () => {
@@ -1029,7 +1050,7 @@ describe('setAuthToken auto-sync', () => {
       engine.pendingCount = 0;
     });
     
-    await setAuthToken('new-token');
+    await markSessionActive();
     
     // Allow microtasks to flush
     await flushPromises();
@@ -1038,15 +1059,15 @@ describe('setAuthToken auto-sync', () => {
     expect(syncSpy).toHaveBeenCalled();
   });
 
-  it('does not trigger sync when queue is empty after setAuthToken', async () => {
+  it('does not trigger sync when queue is empty after markSessionActive', async () => {
     mockDb.sync_outbox.count.mockResolvedValue(0);
     
-    const { initSyncEngine, setAuthToken } = await import('../src/utils/syncEngine.js');
+    const { initSyncEngine } = await import('../src/utils/syncEngine.js');
     engine = await initSyncEngine();
     
     const syncSpy = vi.spyOn(engine, 'sync');
     
-    await setAuthToken('new-token');
+    await markSessionActive();
     
     await flushPromises();
     await new Promise(resolve => setTimeout(resolve, 10));

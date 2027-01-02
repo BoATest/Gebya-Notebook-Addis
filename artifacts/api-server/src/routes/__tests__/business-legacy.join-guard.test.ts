@@ -102,6 +102,8 @@ function makeRes() {
   const res: any = { statusCode: 200 };
   res.status = vi.fn(function (this: any, code: number) { this.statusCode = code; return res; });
   res.json = vi.fn(function (this: any, body: unknown) { this.body = body; return res; });
+  res.cookie = vi.fn();
+  res.clearCookie = vi.fn();
   return res;
 }
 
@@ -182,7 +184,7 @@ describe("POST /api/shops/join hardening", () => {
     expect(memberInsert?.values.role).toBe("trusted_staff");
   });
 
-  it("completes new-phone signup with the invite role and a token", async () => {
+  it("completes new-phone signup with the invite role and a session cookie", async () => {
     h.getUserIdFromRequest.mockReturnValue(null);
     h.findUserIdByPhone.mockResolvedValue(null);
     h.ensureUser.mockResolvedValue(55);
@@ -200,7 +202,10 @@ describe("POST /api/shops/join hardening", () => {
 
     expect(res.statusCode).toBe(201);
     expect(res.body.role).toBe("cashier");
-    expect(res.body.auth_token).toBe("test-signed-jwt");
+    expect(res.body.auth_token).toBeUndefined();
+    expect(res.body.device_token).toBeUndefined();
+    expect(JSON.stringify(res.body)).not.toContain("test-signed-jwt");
+    expect(res.cookie).toHaveBeenCalledWith("gebya_token", "test-signed-jwt", expect.objectContaining({ httpOnly: true, path: "/", sameSite: "lax" }));
     expect(h.ensureUser).toHaveBeenCalledWith("+251911223344");
   });
 });

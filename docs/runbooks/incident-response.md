@@ -26,7 +26,7 @@ Keep this simple: stabilize first, communicate, then fix and learn. One person c
 
 | Symptom | Likely cause | First checks / action |
 | --- | --- | --- |
-| All requests 401 `SESSION_REVOKED` for one user | User logged out elsewhere or staff deactivated; old token still on device | Ask user to sign in again. If widespread, check for accidental bulk revocation or `JWT_SECRET` change. |
+| All requests 401 `SESSION_REVOKED` for one user | User logged out elsewhere or staff deactivated; session cookie is revoked or expired | Ask user to sign in again so the browser receives a fresh httpOnly cookie. If widespread, check for accidental bulk revocation or `JWT_SECRET` change. |
 | All protected requests 503 `SESSION_CHECK_UNAVAILABLE` | Revocation query failing (DB down/misconfigured) | Check `/api/healthz`, DB status, `DATABASE_URL`, recent migration. Gate fails closed by design. |
 | Sync push 503 with `retry_after` | `SYNC_MAINTENANCE=1` set | Confirm planned maintenance window; unset when migration complete. |
 | Sync push 500 / unique violation after deploy | Migration 0009 not applied before API deploy | Set maintenance mode, apply migration 0009, smoke test, remove maintenance mode. |

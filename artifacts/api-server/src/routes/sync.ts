@@ -14,6 +14,7 @@ import { getPreferencesForBusiness, shouldNotify, isInQuietHours } from "../serv
 import { setLastReminderSentAt } from "../services/reminderConfiguration.js";
 import { createHistoryEntry } from "../services/reminderHistory.js";
 import { sendTelegramTextMessage } from "../services/telegramBotService.js";
+import { getSessionToken } from "../lib/authCookie.js";
 import { getUserIdFromRequest, validateAndLinkDevice, getBusinessForUser, mapTx, mapCustomer, mapCustomerTx, mapCatalog, mapSupplier, mapSupplierTx, mapStaff, mapSetting, mapAnalytics, mapSettlement } from "./syncHelpers.js";
 export { getBusinessForUser };
 
@@ -132,9 +133,7 @@ router.post("/push",
   const userId = getUserIdFromRequest(req);
   if (!userId) return res.status(401).json({ error: "Authorization required" });
 
-  const authHeader2 = req.headers.authorization || req.headers.Authorization || "";
-  const headerValue2 = Array.isArray(authHeader2) ? authHeader2[0] : authHeader2;
-  const tokenForHash = String(headerValue2).replace(/^Bearer\s+/i, "");
+  const tokenForHash = getSessionToken(req) || "";
   const tokenHash = await import("node:crypto").then((c) => c.createHash("sha256").update(tokenForHash).digest("hex"));
 
   const { device_id, tables } = req.body;

@@ -8,7 +8,7 @@ import {
   normalizeChannelsForSave,
   addCustomChannel,
 } from '../utils/paymentChannels';
-import { getAuthToken } from '../utils/syncEngine';
+import { isSessionActive } from '../utils/syncEngine';
 import identityApi from '../api/identity';
 
 export function useShopOps({ shopProfile, setShopProfile, setEnabledProviders, setOnboardingType, setCatalogEntries, setCustomQuickAmounts, fireToast, lang }) {
@@ -67,11 +67,10 @@ export function useShopOps({ shopProfile, setShopProfile, setEnabledProviders, s
 
   const handleRotateJoinCode = useCallback(async (shopId) => {
     try {
-      const token = await getAuthToken();
-      if (!token) return { error: lang === 'am'
+      if (!isSessionActive()) return { error: lang === 'am'
         ? 'የመቀላቀል ኮድ ለማመንጨት መለያ መግባት ያስፈልጋል። እባክዎ እንደገና ይግቡ።'
         : 'You need to be signed in & connected to the internet to create a join code. Please re-login and try again.' };
-      const result = await identityApi.rotateJoinCode(shopId, token);
+      const result = await identityApi.rotateJoinCode(shopId);
       const current = shopProfile || {};
       setShopProfile(current ? { ...current, join_code: result.join_code, join_url: result.join_url } : current);
       // Persist to the local identity so the owner still sees the (rotated) code after a reload.
@@ -91,12 +90,11 @@ export function useShopOps({ shopProfile, setShopProfile, setEnabledProviders, s
 
   const handleUpdateShopSettings = useCallback(async (shopId, patch) => {
     try {
-      const token = await getAuthToken();
-      if (!token) return null;
+      if (!isSessionActive()) return null;
       return identityApi.updateShopSettings(shopId, {
         phone_required: patch.require_phone_on_join,
         approval_required: patch.require_approval,
-      }, token);
+      });
     } catch {
       return null;
     }

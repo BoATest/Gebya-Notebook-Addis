@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Phone, ArrowRight, Check, AlertCircle, Building2 } from 'lucide-react';
 import { requestOtp, verifyOtp, linkDevice } from '../utils/authClient';
-import { setAuthToken, forceFullSync } from '../utils/syncEngine';
+import { markSessionActive, forceFullSync } from '../utils/syncEngine';
 import { getOrCreateCloudProofDeviceId } from '../utils/cloudProof';
 import { setIdentity } from '../db';
 import { fireToast } from './Toast';
+import { getSyncApiBase } from '../utils/apiBase.js';
 
-const API_BASE = import.meta.env.VITE_SYNC_API_URL || '/api';
+const API_BASE = getSyncApiBase();
 const JOIN_TOKEN = (() => {
   const path = typeof window !== 'undefined' ? window.location.pathname : '';
   const match = path.match(/^\/join\/(.+)$/);
@@ -78,12 +79,12 @@ function isValidLocalPhone(localDigits) {
   return localDigits.length === 9 && (localDigits[0] === '9' || localDigits[0] === '7');
 }
 
-async function tryJoin(token, authToken = null) {
+async function tryJoin(token) {
   const res = await fetch(`${API_BASE}/business/join/${token}`, {
     method: 'POST',
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
-      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
     },
   });
   const data = await res.json();
@@ -214,13 +215,13 @@ export default function JoinPage() {
     setError(null);
     setLoading(true);
     try {
-      const { token, user } = await verifyOtp(formatted, otp);
-      await setAuthToken(token);
+      const { user } = await verifyOtp(formatted, otp);
+      await markSessionActive();
       const deviceId = await getOrCreateCloudProofDeviceId();
-      try { await linkDevice(token, deviceId); } catch (e) { /* non-critical */ }
+      try { await linkDevice(deviceId); } catch (e) { /* non-critical */ }
       fireToast(tx.joined, 2000);
-      // Now call join again with auth
-      const result = await tryJoin(JOIN_TOKEN, token);
+      // Now call join again with the session cookie
+      const result = await tryJoin(JOIN_TOKEN);
       handleJoinResult(result);
     } catch (err) {
       setError(err.message || tx.genericError);

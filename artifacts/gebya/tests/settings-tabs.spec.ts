@@ -12,7 +12,7 @@ async function mockOwnerAuth(page) {
   await page.route('**/api/auth/refresh', (route) => route.fulfill({
     status: 200,
     contentType: 'application/json',
-    body: JSON.stringify({ token: 'test-owner-token' }),
+    body: JSON.stringify({ ok: true, role: 'owner' }),
   }));
   await page.route('**/api/auth/me', (route) => route.fulfill({
     status: 200,
@@ -85,7 +85,6 @@ test.describe('SettingsPage tab navigation persistence', () => {
         store.put({ key: 'shop_phone', value: '+251911234567' });
         store.put({ key: 'shop_category', value: 'grocery' });
         store.put({ key: 'shop_description', value: 'A test shop' });
-        store.put({ key: 'gebya_auth_token', value: 'test-owner-token' });
         // Resolve the session as owner via the permissions cache — the store
         // hydrates this on cold boot. Without it the role falls back to
         // STAFF and role-gated surfaces (dev unlock) are inaccessible.

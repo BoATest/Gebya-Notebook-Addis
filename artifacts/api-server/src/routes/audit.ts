@@ -3,6 +3,7 @@ import { requireDb } from "@workspace/db";
 import { auditLog, businessMembers, users } from "@workspace/db/schema";
 import { eq, desc, and, gte, lte, sql } from "drizzle-orm";
 import { verifyJwt } from "./auth.js";
+import { getSessionToken } from "../lib/authCookie.js";
 import { isPlatformAdminUser } from "../services/platformAdmin.js";
 
 const router = Router();
@@ -46,11 +47,9 @@ async function resolveAuditScope(req: Request, decodedUserId: number) {
  * Platform admin: ?business_id= to inspect any shop.
  */
 router.get("/violations", async (req, res) => {
-  const authHeader = (req.headers as any).authorization || (req.headers as any).Authorization || "";
-  const headerValue = Array.isArray(authHeader) ? authHeader[0] : authHeader;
-  const token = String(headerValue).replace(/^Bearer\s+/i, "");
+  const token = getSessionToken(req) || "";
   if (!token) {
-    return res.status(401).json({ error: "Missing bearer token." });
+    return res.status(401).json({ error: "Sign in required." });
   }
 
   const decoded = verifyJwt(token);
@@ -82,11 +81,9 @@ router.get("/violations", async (req, res) => {
  *   date_to (optional) — ISO date, defaults to now
  */
 router.get("/activity", async (req, res) => {
-  const authHeader = (req.headers as any).authorization || (req.headers as any).Authorization || "";
-  const headerValue = Array.isArray(authHeader) ? authHeader[0] : authHeader;
-  const token = String(headerValue).replace(/^Bearer\s+/i, "");
+  const token = getSessionToken(req) || "";
   if (!token) {
-    return res.status(401).json({ error: "Missing bearer token." });
+    return res.status(401).json({ error: "Sign in required." });
   }
 
   const decoded = verifyJwt(token);
@@ -161,11 +158,9 @@ router.get("/activity", async (req, res) => {
  * Body: { device_id?: string }
  */
 router.post("/dev-mode/log", async (req, res) => {
-  const authHeader = (req.headers as any).authorization || (req.headers as any).Authorization || "";
-  const headerValue = Array.isArray(authHeader) ? authHeader[0] : authHeader;
-  const token = String(headerValue).replace(/^Bearer\s+/i, "");
+  const token = getSessionToken(req) || "";
   if (!token) {
-    return res.status(401).json({ error: "Missing bearer token." });
+    return res.status(401).json({ error: "Sign in required." });
   }
 
   const decoded = verifyJwt(token);

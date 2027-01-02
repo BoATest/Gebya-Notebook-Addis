@@ -4,6 +4,7 @@ import { businessMembers } from "@workspace/db/schema";
 import { auditLog } from "@workspace/db/schema/audit_log";
 import { resolvePermissions } from "@workspace/db/schema/permission-defaults";
 import { eq, and, sql } from "drizzle-orm";
+import { getSessionToken } from "../lib/authCookie.js";
 
 type PermissionKey = "can_manage_team" | "can_delete_records" | "can_edit_settings" | "can_add_records" | "can_view_reports";
 
@@ -19,9 +20,7 @@ export interface DeviceContext {
  * or null if invalid. Works with the existing auth.ts JWT system.
  */
 export async function requireDeviceContext(req: Request): Promise<DeviceContext | null> {
-  const authHeader = (req.headers as any).authorization || (req.headers as any).Authorization || "";
-  const headerValue = Array.isArray(authHeader) ? authHeader[0] : authHeader;
-  const token = String(headerValue).replace(/^Bearer\s+/i, "");
+  const token = getSessionToken(req);
   if (!token) return null;
 
   // Reuse verifyJwt from auth routes

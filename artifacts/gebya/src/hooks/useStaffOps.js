@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import db from '../db';
-import { getAuthToken } from '../utils/syncEngine';
+import { isSessionActive } from '../utils/syncEngine';
 import identityApi from '../api/identity';
 import { useStaffStore } from '../stores/staffStore';
 import { normalizeStaffDraft } from '../utils/staffMembers';
@@ -22,9 +22,8 @@ export function useStaffOps({ setStaffMembers, setActiveStaffMemberId, staffMemb
   const refreshStaffMembers = useCallback(async () => {
     const shopId = shopProfile?.shop_id || shopProfile?.id;
     if (!shopId) return;
-    const token = await getAuthToken();
-    if (!token) return;
-    const data = await identityApi.listStaff(shopId, token);
+    if (!isSessionActive()) return;
+    const data = await identityApi.listStaff(shopId);
     if (!data?.staff) return;
     setStaffMembers(data.staff
       .filter(s => s.role !== 'owner')
@@ -57,8 +56,7 @@ export function useStaffOps({ setStaffMembers, setActiveStaffMemberId, staffMemb
   const handleSaveStaffMember = useCallback(async (payload) => {
     const normalized = normalizeStaffDraft(payload);
     if (!normalized) return false;
-    const token = await getAuthToken();
-    if (!token) { fireToast(AUTH_ERROR_MSG, 3000); return false; }
+    if (!isSessionActive()) { fireToast(AUTH_ERROR_MSG, 3000); return false; }
     try {
       const shopId = shopProfile?.shop_id || shopProfile?.id;
       if (!shopId) return false;
@@ -66,7 +64,7 @@ export function useStaffOps({ setStaffMembers, setActiveStaffMemberId, staffMemb
         display_name: normalized.display_name,
         phone: payload.phone,
         role: normalized.role || 'cashier',
-      }, token);
+      });
       await refreshStaffMembers();
 
       // Staff join completion (only once per staff member)
@@ -113,10 +111,9 @@ export function useStaffOps({ setStaffMembers, setActiveStaffMemberId, staffMemb
   // legacy deactivate/reactivate routes key on, so we call the API directly
   // and refresh the cloud list. A legacy local-only record fallback is kept.
   const handleDeactivateStaffMember = useCallback(async (staffId) => {
-    const token = await getAuthToken();
-    if (!token) { fireToast(AUTH_ERROR_MSG, 3000); return false; }
+    if (!isSessionActive()) { fireToast(AUTH_ERROR_MSG, 3000); return false; }
     try {
-      await identityApi.deactivateStaff(staffId, token);
+      await identityApi.deactivateStaff(staffId);
       await refreshStaffMembers();
       const { loadCloudMembers } = useStaffStore.getState();
       await loadCloudMembers();
@@ -141,10 +138,9 @@ export function useStaffOps({ setStaffMembers, setActiveStaffMemberId, staffMemb
   }, [staffMembers, activeStaffMemberId, setStaffMembers, setActiveStaffMemberId, sortStaff, refreshStaffMembers]);
 
   const handleReactivateStaffMember = useCallback(async (staffId) => {
-    const token = await getAuthToken();
-    if (!token) { fireToast(AUTH_ERROR_MSG, 3000); return false; }
+    if (!isSessionActive()) { fireToast(AUTH_ERROR_MSG, 3000); return false; }
     try {
-      await identityApi.reactivateStaff(staffId, token);
+      await identityApi.reactivateStaff(staffId);
       await refreshStaffMembers();
       const { loadCloudMembers } = useStaffStore.getState();
       await loadCloudMembers();
@@ -166,9 +162,8 @@ export function useStaffOps({ setStaffMembers, setActiveStaffMemberId, staffMemb
 
   const handleApproveDevice = useCallback(async (deviceId) => {
     try {
-      const token = await getAuthToken();
-      if (!token) { fireToast(AUTH_ERROR_MSG, 3000); return null; }
-            const result = await identityApi.approveDevice(deviceId, token);
+      if (!isSessionActive()) { fireToast(AUTH_ERROR_MSG, 3000); return null; }
+            const result = await identityApi.approveDevice(deviceId);
       await refreshStaffMembers();
       const { loadCloudMembers } = useStaffStore.getState();
       await loadCloudMembers();
@@ -186,9 +181,8 @@ export function useStaffOps({ setStaffMembers, setActiveStaffMemberId, staffMemb
 
   const handleRejectDevice = useCallback(async (deviceId, reason) => {
     try {
-      const token = await getAuthToken();
-      if (!token) { fireToast(AUTH_ERROR_MSG, 3000); return null; }
-      const result = await identityApi.rejectDevice(deviceId, { reason }, token);
+      if (!isSessionActive()) { fireToast(AUTH_ERROR_MSG, 3000); return null; }
+      const result = await identityApi.rejectDevice(deviceId, { reason });
       await refreshStaffMembers();
       const { loadCloudMembers } = useStaffStore.getState();
       await loadCloudMembers();

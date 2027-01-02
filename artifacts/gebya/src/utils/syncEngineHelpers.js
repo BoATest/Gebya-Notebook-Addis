@@ -44,30 +44,22 @@ export async function fetchWithRetry(url, options, retries = 3, baseDelay = 1000
 }
 
 /**
- * fetchWithRetry + transparent 401 recovery. On a 401 response, calls
- * `onAuthExpired` (typically `ensureFreshToken`) and retries the request
- * once with the new bearer. Bounded — never loops. Concurrent 401s share a
- * single in-flight refresh (handled by ensureFreshToken itself).
- *
- * `getToken` is invoked on every attempt to build the Authorization header
- * — it must read the current token from the DB so the post-refresh retry
- * picks up the new value.
+ * fetchWithRetry + transparent 401 recovery. The session travels in an
+ * httpOnly cookie (credentials: 'include'); on a 401 we call onAuthExpired
+ * once to rotate the cookie and retry without building any bearer header.
  */
 export async function fetchWithRetryAndAuthRefresh(
   url,
   options,
-  { retries = 3, baseDelay = 1000, onAuthExpired, getToken } = {}
+  { retries = 3, baseDelay = 1000, onAuthExpired } = {}
 ) {
   let didRefresh = false;
   for (let attempt = 0; attempt <= retries; attempt++) {
-    const reqOptions = { ...(options || {}) };
-    if (typeof getToken === "function") {
-      const token = await getToken();
-      reqOptions.headers = {
-        ...(reqOptions.headers || {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      };
-    }
+    const reqOptions = {
+      credentials: 'include',
+      ...(options || {}),
+      headers: { ...((options && options.headers) || {}) },
+    };
     try {
       const res = await fetch(url, reqOptions);
       if (res.ok) return res;
@@ -75,7 +67,7 @@ export async function fetchWithRetryAndAuthRefresh(
         try {
           await onAuthExpired();
           didRefresh = true;
-          continue; // retry with the new token (next iteration re-reads)
+          continue; // retry with the refreshed cookie
         } catch {
           return res; // refresh failed; surface the original 401
         }

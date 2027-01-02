@@ -99,6 +99,23 @@ describe("requireActiveSession", () => {
     expect(next).not.toHaveBeenCalled();
   });
 
+  it("checks the __Host- cookie in production and legacy cookie during migration", async () => {
+    const token = jwt.sign({ userId: 1, jti: "prod-cookie-jti" }, SECRET, { expiresIn: "1h" });
+    const prev = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      for (const cookies of [{ "__Host-gebya_token": token }, { gebya_token: token }]) {
+        h.select.mockReturnValueOnce(chainable([]));
+        const res = makeRes();
+        const next = vi.fn();
+        await requireActiveSession(makeReq({ cookies }), res, next);
+        expect(next).toHaveBeenCalledTimes(1);
+      }
+    } finally {
+      process.env.NODE_ENV = prev;
+    }
+  });
+
   it("skips public auth/logout/refresh/pay/health paths", async () => {
     const token = jwt.sign({ userId: 1, jti: "revoked-jti" }, SECRET, { expiresIn: "1h" });
     for (const path of ["/api/auth/logout", "/api/auth/refresh", "/auth/otp", "/api/pay", "/api/healthz", "/api/readyz"]) {

@@ -5,9 +5,12 @@ import { camelToSnake, mapPullRow, fetchWithRetry, fetchWithRetryAndAuthRefresh 
 import { normalizePulledRow } from './moneyGuard.js';
 import { ensureFreshToken as _ensureFreshToken } from './authClient.js';
 import { useSyncStore } from '../stores/syncStore';
+import { getSyncApiBase } from './apiBase.js';
 
-const SYNC_API_BASE = import.meta.env.VITE_SYNC_API_URL || '/api';
-const AUTH_TOKEN_KEY = 'gebya_auth_token';
+const SYNC_API_BASE = getSyncApiBase();
+// Legacy bearer-token key. New sessions live only in the httpOnly cookie; the
+// key is kept solely so existing installs can purge it.
+const LEGACY_AUTH_TOKEN_KEY = 'gebya_auth_token';
 const LAST_SYNC_AT_KEY = 'gebya_last_sync_at';
 const TABLE_LAST_SYNC_KEY = 'gebya_table_last_sync';
 const BUSINESS_ID_KEY = 'gebya_business_id';
@@ -75,62 +78,51 @@ function _deepEqual(a, b) {
 
 let syncEngineInstance = null;
 
-// ─── JWT helpers ───
-export async function getAuthToken() {
-  const row = await db.settings.get(AUTH_TOKEN_KEY);
-  return row?.value || null;
+// ─── Cookie-session state ───
+// The credential itself is an httpOnly cookie. This in-memory flag only tells
+// background sync/UI that a session was established; it is not a credential.
+let sessionActive = false;
+
+export function isSessionActive() {
+  return sessionActive === true;
 }
 
-export async function setAuthToken(token) {
-  await db.settings.put({ key: AUTH_TOKEN_KEY, value: token });
-  // Auto-trigger sync after setting auth token (e.g., after sign-in)
-  // This makes the "Sign in to sync" button unnecessary - sync happens automatically
-  // Use microtask to ensure we yield to the event loop, then sync if needed
-  if (typeof window !== 'undefined' && window.queueMicrotask) {
-    queueMicrotask(async () => {
-      try {
-        if (!syncEngineInstance) return;
-        if (syncEngineInstance.status === 'syncing') return;
-        const pending = await db.sync_outbox.count();
-        if (pending > 0) {
-          await syncEngineInstance.sync();
-        }
-      } catch (err) {
-        if (import.meta.env.DEV) {
-          console.error('[sync] auto-sync after auth failed:', err);
-        }
-      }
-    });
-  } else {
-    // Fallback for older browsers
-    setTimeout(async () => {
-      try {
-        if (!syncEngineInstance) return;
-        if (syncEngineInstance.status === 'syncing') return;
-        const pending = await db.sync_outbox.count();
-        if (pending > 0) {
-          await syncEngineInstance.sync();
-        }
-      } catch (err) {
-        if (import.meta.env.DEV) {
-          console.error('[sync] auto-sync after auth failed:', err);
-        }
-      }
-    }, 0);
+export async function purgeLegacyAuthToken() {
+  try {
+    await db.settings.delete(LEGACY_AUTH_TOKEN_KEY);
+  } catch {
+    /* non-critical migration cleanup */
   }
 }
 
-export async function clearAuthToken() {
-  await db.settings.delete(AUTH_TOKEN_KEY);
+export async function markSessionActive() {
+  await purgeLegacyAuthToken();
+  sessionActive = true;
+  // Auto-trigger sync after sign-in so pending local changes flow immediately.
+  const trigger = async () => {
+    try {
+      if (!syncEngineInstance) return;
+      if (syncEngineInstance.status === 'syncing') return;
+      const pending = await db.sync_outbox.count();
+      if (pending > 0) await syncEngineInstance.sync();
+    } catch (err) {
+      if (import.meta.env.DEV) console.error('[sync] auto-sync after auth failed:', err);
+    }
+  };
+  if (typeof window !== 'undefined' && window.queueMicrotask) {
+    queueMicrotask(trigger);
+  } else {
+    setTimeout(trigger, 0);
+  }
 }
 
-// Wrap ensureFreshToken for the 401-retry path: persist the refreshed token
-// so the very next getToken() read (same tick, retry attempt) sees the new
-// value. Idempotent with ensureFreshToken's own persistence.
+export async function clearSession() {
+  sessionActive = false;
+  await purgeLegacyAuthToken();
+}
+
 async function _refreshAuth() {
-  const result = await _ensureFreshToken();
-  if (result?.ok && result.token) await setAuthToken(result.token);
-  return result;
+  return _ensureFreshToken();
 }
 
 
@@ -509,8 +501,7 @@ class SyncEngine {
   }
 
   async sync() {
-    const token = await getAuthToken();
-    if (!token) {
+    if (!isSessionActive()) {
       this.status = 'unauthenticated';
       this._notify();
       return;
@@ -528,8 +519,8 @@ class SyncEngine {
 
     try {
       await Promise.all([
-        this._pushAll(token),
-        this._pullAll(token),
+        this._pushAll(),
+        this._pullAll(),
       ]);
       // Update lastSyncAt BEFORE recounting pending, otherwise the recount
       // uses the stale timestamp and the queue never appears to drain.
@@ -555,7 +546,7 @@ class SyncEngine {
     } catch (err) {
       if (err.message?.includes('401') || err.message?.includes('403')) {
         this.status = 'unauthenticated';
-        await clearAuthToken();
+        await clearSession();
         if (this._onAuthRequired) {
           try { this._onAuthRequired(); } catch { /* listener error */ }
         }
@@ -573,8 +564,7 @@ class SyncEngine {
    * new business so they download the entire shop history immediately.
    */
   async fullSync() {
-    const token = await getAuthToken();
-    if (!token) {
+    if (!isSessionActive()) {
       this.status = 'unauthenticated';
       this._notify();
       return;
@@ -592,8 +582,8 @@ class SyncEngine {
 
     try {
       await Promise.all([
-        this._pushAll(token),
-        this._pullAll(token),
+        this._pushAll(),
+        this._pullAll(),
       ]);
       this.lastSyncAt = Date.now();
       await db.settings.put({ key: LAST_SYNC_AT_KEY, value: this.lastSyncAt });
@@ -609,7 +599,7 @@ class SyncEngine {
       this.tableLastSync = previousTableLastSync;
       if (err.message?.includes('401') || err.message?.includes('403')) {
         this.status = 'unauthenticated';
-        await clearAuthToken();
+        await clearSession();
         if (this._onAuthRequired) {
           try { this._onAuthRequired(); } catch { /* listener error */ }
         }
@@ -622,7 +612,7 @@ class SyncEngine {
     this._notify();
   }
 
-  async _pushAll(token) {
+  async _pushAll() {
     const payload = { device_id: this.deviceId, tables: {} };
     // Per-table ack keys so the server's per-table applied-count can decide
     // which entries are safe to retire (defence-in-depth against the server
@@ -689,7 +679,6 @@ class SyncEngine {
       body: JSON.stringify(payload),
     }, {
       onAuthExpired: _refreshAuth,
-      getToken: getAuthToken,
     });
 
     if (!res.ok) {
@@ -758,12 +747,12 @@ class SyncEngine {
       const summary = `${count} record${count > 1 ? 's' : ''} had conflicting edits. The latest version was kept.`;
       this._warnConflict(summary);
       try { useSyncStore.getState().setLastConflicts(response.conflicts); } catch { /* ignore */ }
-      await this._resolveConflicts(response.conflicts, token);
+      await this._resolveConflicts(response.conflicts);
       try { useSyncStore.getState().setLastConflicts([]); } catch { /* ignore */ }
     }
   }
 
-  async _resolveConflicts(conflicts, token) {
+  async _resolveConflicts(conflicts) {
     // Batched resolution: ONE pull request covers every conflicting record,
     // instead of the previous one-request-per-record pattern that multiplied
     // latency (and rate-limit pressure) during multi-record conflicts.
@@ -797,7 +786,6 @@ class SyncEngine {
         { headers: resolveHeaders },
         {
           onAuthExpired: _refreshAuth,
-          getToken: getAuthToken,
         }
       );
       if (serverRes.ok) ({ tables: serverTables = {} } = await readJsonResponse(serverRes, 'Pull'));
@@ -843,7 +831,7 @@ class SyncEngine {
     }
 
     // Re-push the merged records
-    await this._pushAll(token);
+    await this._pushAll();
 
     // Surface push-conflict diffs to the user
     if (resolveConflicts.length > 0) {
@@ -853,7 +841,7 @@ class SyncEngine {
     }
   }
 
-  async _pullAll(token) {
+  async _pullAll() {
     this._pulling = true;
     try {
       const tables = [
@@ -887,7 +875,6 @@ class SyncEngine {
           { headers: pullHeaders },
           {
             onAuthExpired: _refreshAuth,
-            getToken: getAuthToken,
           }
         );
         if (!res.ok) throw new Error(`Pull failed: ${res.status}`);

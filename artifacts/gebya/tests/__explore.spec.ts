@@ -35,7 +35,6 @@ async function mockIdentityRoutes(page: Page) {
         join_code: 'SAFE-UI12',
         join_url: 'http://127.0.0.1:4173/?join=SAFE-UI12',
         device_id: 'design-smoke-owner-device',
-        device_token: 'design-smoke-owner-token',
         staff_id: 'design-smoke-owner-staff',
         display_name: 'Exploration Shop',
         role: 'owner',

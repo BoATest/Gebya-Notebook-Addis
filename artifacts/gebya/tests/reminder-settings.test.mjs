@@ -12,7 +12,7 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { remindersApi } from '../src/api/reminders';
-import { getAuthToken } from '../src/utils/syncEngine';
+import { isSessionActive } from '../src/utils/syncEngine';
 import { useAuthStore } from '../src/stores/authStore';
 
 vi.mock('../src/api/reminders');
@@ -34,30 +34,28 @@ describe('ReminderSettings — business logic validation', () => {
   const mockShopId = 'shop-123';
 
   describe('API integration', () => {
-    it('calls getAuthToken and remindersApi.getShopDefault on mount', async () => {
-      getAuthToken.mockResolvedValue('fake-token');
+    it('calls isSessionActive and remindersApi.getShopDefault on mount', async () => {
+      isSessionActive.mockReturnValue(true);
       remindersApi.getShopDefault.mockResolvedValue({ frequency: 'daily' });
 
       const loadConfig = async (shopId) => {
-        const token = await getAuthToken();
-        if (!token) { return 'daily'; }
+        if (!isSessionActive()) { return 'daily'; }
         const data = await remindersApi.getShopDefault(shopId);
         return data?.frequency || 'daily';
       };
 
       const frequency = await loadConfig(mockShopId);
 
-      expect(getAuthToken).toHaveBeenCalledOnce();
+      expect(isSessionActive).toHaveBeenCalledOnce();
       expect(remindersApi.getShopDefault).toHaveBeenCalledWith(mockShopId);
       expect(frequency).toBe('daily');
     });
 
-    it('defaults to daily frequency when token is missing', async () => {
-      getAuthToken.mockResolvedValue(null);
+    it('defaults to daily frequency when there is no active session', async () => {
+      isSessionActive.mockReturnValue(false);
 
       const loadConfig = async (shopId) => {
-        const token = await getAuthToken();
-        if (!token) { return 'daily'; }
+        if (!isSessionActive()) { return 'daily'; }
         const data = await remindersApi.getShopDefault(shopId);
         return data?.frequency || 'daily';
       };
@@ -68,12 +66,11 @@ describe('ReminderSettings — business logic validation', () => {
     });
 
     it('returns default when API throws', async () => {
-      getAuthToken.mockResolvedValue('fake-token');
+      isSessionActive.mockReturnValue(true);
       remindersApi.getShopDefault.mockRejectedValue(new Error('API error'));
 
       const loadConfig = async (shopId) => {
-        const token = await getAuthToken();
-        if (!token) { return 'daily'; }
+        if (!isSessionActive()) { return 'daily'; }
         try {
           const data = await remindersApi.getShopDefault(shopId);
           return data?.frequency || 'daily';
@@ -89,7 +86,6 @@ describe('ReminderSettings — business logic validation', () => {
 
   describe('handleToggle logic', () => {
     it('sends "disabled" when toggling enabled -> disabled', async () => {
-      getAuthToken.mockResolvedValue('fake-token');
       remindersApi.setShopDefault.mockResolvedValue({});
 
       const handleToggle = async (enabled, shopId) => {
@@ -104,7 +100,6 @@ describe('ReminderSettings — business logic validation', () => {
     });
 
     it('sends "daily" when toggling disabled -> enabled', async () => {
-      getAuthToken.mockResolvedValue('fake-token');
       remindersApi.setShopDefault.mockResolvedValue({});
 
       const handleToggle = async (enabled, shopId) => {
@@ -150,7 +145,6 @@ describe('ReminderSettings — business logic validation', () => {
     });
 
     it('handles API failure gracefully', async () => {
-      getAuthToken.mockResolvedValue('fake-token');
       remindersApi.setShopDefault.mockRejectedValue(new Error('API error'));
 
       const handleToggle = async (enabled, shopId) => {

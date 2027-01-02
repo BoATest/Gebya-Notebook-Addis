@@ -1,28 +1,19 @@
 import { type Request, type Response } from "express";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
-import { JWT_SECRET, JWT_COOKIE_NAME, getTokenExpiryForRole } from "./auth.js";
+import { JWT_SECRET, getTokenExpiryForRole } from "./auth.js";
+import { getSessionToken, setAuthCookie, clearAuthCookies } from "../lib/authCookie.js";
 
 export function getToken(req: Request) {
-  const authHeader = req.headers.authorization || "";
-  const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
-  if (bearerMatch) return bearerMatch[1];
-  return req.cookies?.[JWT_COOKIE_NAME] || null;
+  return getSessionToken(req);
 }
 
 export function setTokenCookie(res: Response, token: string) {
-  const isProduction = process.env.NODE_ENV === "production";
-  res.cookie(JWT_COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
-    maxAge: 365 * 24 * 60 * 60 * 1000, // upper bound; actual expiry is in the JWT
-    path: "/",
-  });
+  setAuthCookie(res, token);
 }
 
 export function clearTokenCookie(res: Response) {
-  res.clearCookie(JWT_COOKIE_NAME, { path: "/" });
+  clearAuthCookies(res);
 }
 
 export function hashOtp(plain: string) {

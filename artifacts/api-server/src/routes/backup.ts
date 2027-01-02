@@ -3,14 +3,14 @@ import { requireDb } from "@workspace/db";
 import { snapshots } from "@workspace/db/schema";
 import { eq, desc, and } from "drizzle-orm";
 import { verifyJwt } from "./auth.js";
+import { getSessionToken } from "../lib/authCookie.js";
 import crypto from "crypto";
 
 const router = Router();
 
 // ─── Auth middleware ───
 function getUserIdFromRequest(req: any): number | null {
-  const authHeader = req.headers.authorization || "";
-  const token = authHeader.replace(/^Bearer\s+/i, "");
+  const token = getSessionToken(req);
   if (!token) return null;
   const decoded = verifyJwt(token);
   return decoded?.userId || null;

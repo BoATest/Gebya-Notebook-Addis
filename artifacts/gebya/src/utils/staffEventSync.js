@@ -1,5 +1,5 @@
 import db, { getIdentity } from '../db';
-import { getAuthToken } from './syncEngine';
+import { isSessionActive } from './syncEngine';
 import eventsApi from '../api/events';
 
 export const STAFF_EVENT_PUSH = 'staff_event_push';
@@ -125,10 +125,10 @@ export async function enqueueStaffEventSync({ recordTable, record, eventType }) 
     }
 
     const identity = await getIdentity();
-    const token = await getAuthToken();
+    const sessionActive = isSessionActive();
     const envelope = buildStaffEventEnvelope({ identity, recordTable, record, eventType });
     const now = Date.now();
-    if (!envelope || !token) {
+    if (!envelope || !sessionActive) {
       const fallbackClientId = record?.transaction_id
         ? `${record?.device_id || 'local-device'}:${record.transaction_id}`
         : `${recordTable}:${record?.id || now}`;
@@ -143,7 +143,7 @@ export async function enqueueStaffEventSync({ recordTable, record, eventType }) 
         record_type: eventTypeFor({ recordTable, record }) || eventType || null,
         payload: envelope,
         attempts: 0,
-        error: token ? 'Missing shop identity; event kept local only.' : 'Authentication required; event kept local only.',
+        error: sessionActive ? 'Missing shop identity; event kept local only.' : 'Authentication required; event kept local only.',
         created_at: now,
         updated_at: now,
         next_attempt_at: null,
@@ -208,7 +208,7 @@ async function markFailed(row, attempts, error) {
   });
 }
 
-async function processRow(row, token) {
+async function processRow(row) {
   const attempts = Number(row.attempts || 0) + 1;
   await db.sync_queue.update(row.id, {
     status: STAFF_EVENT_STATUSES.syncing,
@@ -217,7 +217,7 @@ async function processRow(row, token) {
   });
 
   try {
-    const response = await eventsApi.pushEvents([row.payload], token);
+    const response = await eventsApi.pushEvents([row.payload]);
     const result = response?.results?.[0];
     if (result?.status === 'accepted' || result?.status === 'duplicate') {
       await markSynced(row, result);
@@ -253,8 +253,7 @@ export async function processStaffEventQueue({ limit = 5 } = {}) {
     return { processed: 0, results: [] };
   }
 
-  const token = await getAuthToken();
-  if (!token) return { processed: 0, results: [] };
+  if (!isSessionActive()) return { processed: 0, results: [] };
 
   const now = Date.now();
   const due = (await db.sync_queue.toArray())
@@ -268,7 +267,7 @@ export async function processStaffEventQueue({ limit = 5 } = {}) {
 
   const results = [];
   for (const row of due) {
-    results.push(await processRow(row, token));
+    results.push(await processRow(row));
   }
   return { processed: due.length, results };
 }
