@@ -1,5 +1,7 @@
 import db from '../../../db';
 import { formatEthiopian } from '../../../utils/ethiopianCalendar';
+import { getAuthToken, destroySyncEngine } from '../../../utils/syncEngine';
+import { apiFetch } from '../../../utils/shared-ui.jsx';
 
 const csvCell = (value) => {
   const str = value == null ? '' : String(value);
@@ -103,7 +105,27 @@ export const exportToCSV = async (transactions, lang) => {
   );
 };
 
+// R-3: "Start over on this phone" must leave the phone genuinely clean.
+// Previously it wiped 15 IndexedDB tables only, leaving behind:
+//   * Cache Storage (the PWA precache + runtime caches served stale app code
+//     and kept the installed app looking "set up"),
+//   * localStorage preferences (gebya_lang, privacy mode, onboarding flags),
+//   * the server session (httpOnly 30-day cookie + the bearer token) — so the
+//     "fresh" phone was still silently signed in on the next visit.
+// Now: stop background sync, end the server session if signed in, wipe the
+// database, drop every cache and local preference, then reload to onboarding.
 export const clearAllData = async (setCleared, setShowClearConfirm) => {
+  // 1. Stop the sync engine so a push in flight cannot re-create rows.
+  try { destroySyncEngine(); } catch { /* not initialised */ }
+
+  // 2. Sign out on the server (revokes the token + clears the httpOnly
+  //    cookie). Best effort: a signed-out or offline phone just skips this.
+  try {
+    const token = await getAuthToken();
+    if (token) await apiFetch('/auth/logout', { method: 'POST' });
+  } catch { /* offline or already signed out — the local wipe is the point */ }
+
+  // 3. Wipe the local database.
   await db.transaction(
     'rw',
     db.transactions, db.customers, db.customer_transactions, db.catalog_entries,
@@ -129,6 +151,18 @@ export const clearAllData = async (setCleared, setShowClearConfirm) => {
       ]);
     }
   );
+  // 4. Drop every Cache Storage entry (service-worker precache + runtime).
+  try {
+    if (typeof caches !== 'undefined') {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((key) => caches.delete(key)));
+    }
+  } catch { /* cache API unavailable (private mode / older webview) */ }
+
+  // 5. Clear localStorage (language, privacy mode, onboarding / tour flags).
+  try { window.localStorage.clear(); } catch { /* storage disabled */ }
+  try { window.sessionStorage.clear(); } catch { /* storage disabled */ }
+
   setCleared(true);
   setShowClearConfirm(false);
   setTimeout(() => window.location.reload(), 800);
