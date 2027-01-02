@@ -169,6 +169,41 @@ test.describe('i18n — English mode renders no Ethiopic text', () => {
     expect(found, `Ethiopic text leaked into English mode: ${JSON.stringify(found)}`).toEqual({});
   });
 
+  test('customer detail tabs show no Ethiopic text in English mode', async ({ page }) => {
+    await page.locator('nav').getByRole('button').filter({ hasText: 'Credit' }).first().click();
+    await page.getByText('Abebe QA').first().click();
+    await expect(page.getByRole('tablist', { name: 'Customer detail sections' })).toBeVisible();
+    const found: Record<string, string[]> = {};
+    for (const tab of ['Timeline', 'Promises', 'Notes']) {
+      await page.getByRole('tab', { name: tab, exact: true }).click();
+      await page.waitForTimeout(300);
+      const leaks = await ethiopicLeaks(page);
+      if (leaks.length) found[tab] = leaks;
+    }
+    // Also check the overflow actions and edit-customer dialogs.
+    await page.getByRole('button', { name: /More actions|Edit customer/i }).first().click();
+    await page.waitForTimeout(300);
+    const dialogLeaks = await ethiopicLeaks(page);
+    if (dialogLeaks.length) found['dialog'] = dialogLeaks;
+    expect(found, `Ethiopic text leaked into English customer detail: ${JSON.stringify(found)}`).toEqual({});
+  });
+
+  test('entry forms show no Ethiopic text in English mode', async ({ page }) => {
+    const found: Record<string, string[]> = {};
+    for (const type of ['sale', 'expense', 'credit']) {
+      await page.evaluate((t) => {
+        window.dispatchEvent(new CustomEvent('gebya:open-form', { detail: { type: t } }));
+      }, type);
+      await page.waitForTimeout(500);
+      const leaks = await ethiopicLeaks(page);
+      if (leaks.length) found[type] = leaks;
+      const back = page.getByRole('button', { name: /^(Back|Cancel)$/i }).first();
+      if (await back.isVisible().catch(() => false)) await back.click();
+      await page.waitForTimeout(200);
+    }
+    expect(found, `Ethiopic text leaked into English entry forms: ${JSON.stringify(found)}`).toEqual({});
+  });
+
   test('settings sub-tabs show no Ethiopic text in English mode', async ({ page }) => {
     await page.locator('nav').getByRole('button').filter({ hasText: 'More' }).first().click();
     const found: Record<string, string[]> = {};

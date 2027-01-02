@@ -1,0 +1,36 @@
+name: Production Smoke
+
+on:
+  # Run after Vercel reports a successful Production deployment. Preview
+  # deployments are ignored by the job-level condition below.
+  deployment_status:
+  workflow_dispatch:
+  schedule:
+    # Daily canary in case a deployment event is missed or production drifts.
+    - cron: "30 6 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-smoke-${{ github.event.deployment.environment || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Production smoke (frontend, headers, API readiness, OTP validation)
+    if: >-
+      github.event_name != 'deployment_status' ||
+      (github.event.deployment_status.state == 'success' &&
+       startsWith(github.event.deployment.environment, 'Production'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GEBYA_WEB_URL: ${{ vars.GEBYA_WEB_URL || 'https://gebya-notebook-addis-gebya.vercel.app' }}
+      GEBYA_API_URL: ${{ vars.GEBYA_API_URL || 'https://gebya-notebook-addis-api-server.vercel.app' }}
+      SMOKE_ATTEMPTS: "8"
+      SMOKE_DELAY_SECONDS: "15"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run production smoke checks
+        run: bash .github/scripts/production-smoke.sh
