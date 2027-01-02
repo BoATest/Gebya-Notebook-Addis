@@ -5,6 +5,7 @@ import path from "path";
 import { readFileSync } from "node:fs";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 import { VitePWA } from "vite-plugin-pwa";
+import { buildSecurityHeaders } from "./securityHeaders.mjs";
 
 // R2.3 (owner-locked): one real app version, defined at build time and consumed
 // by src/utils/appVersion.js (Settings footer + About card). VITE_APP_VERSION
@@ -26,35 +27,27 @@ const sentrySourceMaps = process.env.SENTRY_SOURCE_MAPS === "true";
 const apiBase = process.env.VITE_API_BASE ?? process.env.VITE_API_BASE_URL ?? "";
 
 const normalizedBasePath = basePath.endsWith("/") ? basePath : `${basePath}/`;
-const apiConnectOrigin = (() => {
-  try {
-    return apiBase ? new URL(apiBase).origin : null;
-  } catch {
-    return null;
-  }
-})();
+const apiConnectOrigins = [
+  apiBase,
+  process.env.VITE_SYNC_API_URL,
+  process.env.VITE_API_BASE_URL,
+]
+  .map((raw) => {
+    if (!raw) return null;
+    try {
+      return new URL(raw).origin;
+    } catch {
+      return null;
+    }
+  })
+  .filter((o): o is string => Boolean(o));
 
 function securityHeadersPlugin(): Plugin {
   const setSecurityHeaders = (res: { setHeader: (k: string, v: string) => void }, isDev: boolean) => {
-    res.setHeader("X-Frame-Options", "SAMEORIGIN");
-    res.setHeader("X-Content-Type-Options", "nosniff");
-    // S-2: camera=(self) is required for the in-browser proof-photo capture
-    // (CameraCapture.jsx uses getUserMedia). Matches vercel.json so dev,
-    // preview and production behave the same.
-    res.setHeader("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()");
-    res.setHeader(
-      "Content-Security-Policy",
-      [
-        "default-src 'self'",
-        isDev ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'" : "script-src 'self' 'unsafe-inline'",
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-        "font-src 'self' https://fonts.gstatic.com data:",
-        "img-src 'self' data: blob:",
-        ["connect-src 'self' https:", apiConnectOrigin].filter(Boolean).join(" "),
-        "worker-src 'self' blob:",
-        "manifest-src 'self'",
-      ].join("; ")
-    );
+    // S-1: headers come from one shared builder (securityHeaders.mjs) so the
+    // preview server and production serve the same CSP/HSTS/frame policy.
+    const headers = buildSecurityHeaders({ isDev, apiOrigins: apiConnectOrigins });
+    for (const [key, value] of Object.entries(headers)) res.setHeader(key, value);
   };
 
   return {
