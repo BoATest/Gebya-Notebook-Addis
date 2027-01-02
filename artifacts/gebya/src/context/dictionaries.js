@@ -395,6 +395,8 @@ export const EN = {
   noEntriesPrompt: 'Tap Type Sale above to record your first sale',
 
   saleSaved: 'Sale saved - keep going',
+  savedOnDeviceSuffix: ' — saved on this phone',
+  toastUndoAction: 'Undo',
   expenseSaved: 'Expense recorded',
   creditSaved: 'Dubie recorded',
   paymentSaved: 'Payment recorded',
@@ -809,6 +811,8 @@ export const AM = {
   noEntriesPrompt: 'የመጀመሪያ ሽያጭዎን ለማስቀመጥ ከላይ ያለውን ቁልፍ ይጫኑ',
 
   saleSaved: 'ሽያጭ ተቀምጧል',
+  savedOnDeviceSuffix: ' — በዚህ ስልክ ተቀምጧል',
+  toastUndoAction: 'መልስ',
   expenseSaved: 'ወጪ ተቀምጧል',
   creditSaved: 'ዱቤ ተቀምጧል',
   undone: 'ተመልሷል',

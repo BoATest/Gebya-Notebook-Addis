@@ -20,7 +20,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import {
   X,
-  Check,
   Save,
   Plus,
   Camera,
@@ -230,7 +229,6 @@ function TransactionForm({
   const [amountDisplay, setAmountDisplay] = useState('');
   const [customerQuery, setCustomerQuery] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  const [justSaved, setJustSaved] = useState(false);
   const [popupName, setPopupName] = useState('');
   const [popupAmount, setPopupAmount] = useState('');
   const [popupFreq, setPopupFreq] = useState('monthly');
@@ -238,10 +236,6 @@ function TransactionForm({
   const [addRecurringHint, setAddRecurringHint] = useState(false);
   const [partialReceived, setPartialReceived] = useState('');
   const amountInputRef = useRef(null);
-  const justSavedTimerRef = useRef(null);
-
-  // Clear any pending "Saved ✓" flash timer on unmount to avoid setState-after-unmount.
-  useEffect(() => () => { if (justSavedTimerRef.current) clearTimeout(justSavedTimerRef.current); }, []);
 
   // ─── Derived ────────────────────────────────────────────────────────────
   const dueDateOptions = getDueDateOptions();
@@ -373,13 +367,9 @@ function TransactionForm({
       });
       
       resetFormInternal();
-      // Seamless flow: re-enable saving immediately and show a brief "Saved ✓" flash
-      // so fast back-to-back entries need no navigation. Ref-held timer is cleared on
-      // each new save and on unmount to stay race-safe.
+      // Seamless flow: the single app-level confirmation toast is the only
+      // success message; the form resets immediately for the next entry.
       setIsSaving(false);
-      setJustSaved(true);
-      if (justSavedTimerRef.current) clearTimeout(justSavedTimerRef.current);
-      justSavedTimerRef.current = setTimeout(() => setJustSaved(false), 1200);
     } catch (err) {
       setIsSaving(false);
       fireToast(t.saveFailed || 'Could not save. Please try again.', 3500);
@@ -779,10 +769,8 @@ function TransactionForm({
         <div className="flex-shrink-0 px-3 sm:px-4 py-3" style={{ borderTop: '1px solid var(--color-border)', background: 'var(--color-surface)' }}>
           {!canSave && sellingPrice > 0 && isCreditSale && <p className="text-xs font-semibold text-center mb-2" style={{ color: 'var(--color-warning)' }}>{copy.selectOrAddCustomer}</p>}
           <button type="button" onClick={handleSave} disabled={!canSave} className="w-full p-3 font-black text-base flex items-center justify-center gap-2 transition-all press-scale"
-            style={{ background: (justSaved && !canSave) ? 'var(--color-success)' : (canSave ? 'var(--color-success-text)' : 'var(--color-bg-disabled)'), color: ((justSaved && !canSave) || canSave) ? 'var(--color-bg-white)' : 'var(--color-text-soft)', cursor: canSave ? 'pointer' : 'default', borderRadius: 'var(--radius-md)' }}>
-            {(justSaved && !canSave)
-              ? <><Check className="w-5 h-5" />{copy.saved}</>
-              : <><Save className="w-5 h-5" />{saleSaveLabel}</>}</button>
+            style={{ background: canSave ? 'var(--color-success-text)' : 'var(--color-bg-disabled)', color: canSave ? 'var(--color-bg-white)' : 'var(--color-text-soft)', cursor: canSave ? 'pointer' : 'default', borderRadius: 'var(--radius-md)' }}>
+            <Save className="w-5 h-5" />{saleSaveLabel}</button>
           <p className="text-[11px] font-semibold text-center mt-1.5" style={{ color: 'var(--color-text-muted)' }}>{copy.savedOnPhone}</p>
         </div>
 
@@ -1028,10 +1016,8 @@ function TransactionForm({
           return <p style={{ fontSize: '0.78rem', color: 'var(--color-warning)', background: 'var(--color-warning-bg)', border: '1px solid var(--color-warning-border)', borderRadius: 8, padding: '8px 10px', marginBottom: 8, fontWeight: 600, textAlign: 'center' }}>{blocker}</p>;
         })()}
         <button onClick={handleSave} disabled={!canSave} className="w-full p-3 font-bold text-white text-base flex items-center justify-center gap-2 transition-all press-scale"
-          style={{ background: (justSaved && !canSave) ? 'var(--color-success)' : (canSave ? accentColor : 'var(--color-bg-disabled)'), color: ((justSaved && !canSave) || canSave) ? 'var(--color-bg-white)' : 'var(--color-text-soft)', cursor: canSave ? 'pointer' : 'default', borderRadius: 'var(--radius-md)' }}>
-          {(justSaved && !canSave)
-            ? <><Check className="w-5 h-5" />{copy.saved}</>
-            : <><Save className="w-5 h-5" />{saveButtonText}</>}</button>
+          style={{ background: canSave ? accentColor : 'var(--color-bg-disabled)', color: canSave ? 'var(--color-bg-white)' : 'var(--color-text-soft)', cursor: canSave ? 'pointer' : 'default', borderRadius: 'var(--radius-md)' }}>
+          <Save className="w-5 h-5" />{saveButtonText}</button>
       </div>
 
       {/* Recurring popup */}

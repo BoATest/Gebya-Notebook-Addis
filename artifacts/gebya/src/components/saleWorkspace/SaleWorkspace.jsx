@@ -13,7 +13,7 @@
 //              hides after reveal; collapsing details never deletes data.
 //
 // Post-save (per spec §15/§16): stays open, resets transaction-specific state,
-// 1.2s "Saved ✓" button flash + 4s UNDO toast (soft-delete via
+// and shows one confirmation toast with Undo (soft-delete via
 // onDeleteTransaction). No onDone() eject — the merchant records the next
 // sale without a round-trip to the home screen.
 //
@@ -23,7 +23,7 @@
 // Expense and standalone-credit forms are NOT touched by this component.
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { ArrowLeft, Camera, Save, Check, Trash2, X, Share2, Copy } from 'lucide-react';
+import { ArrowLeft, Camera, Save, Trash2, X, Share2, Copy } from 'lucide-react';
 
 // One-time global styles for the live-summary total pulse + other workspace polish.
 // Injected once per page load (idempotent).
@@ -63,6 +63,7 @@ import { normalizeEthiopianPhone } from '../../utils/phoneNumber';
 import { MAX_PHOTOS, DRAFT_KEY, STRIP_DRAFT_KEY, loadDraft, saveDraft, clearDraft } from '../smartSale/itemizedSaleHelpers';
 import { usePermissionsStore } from '../../stores/permissionsStore';
 import { trackEvent } from '../../utils/eventTracking';
+import { isBrowserOnline } from '../../utils/appShellUtils';
 import Portal from './Portal';
 
 export default function SaleWorkspace({
@@ -140,8 +141,6 @@ export default function SaleWorkspace({
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const hasUnsavedChanges = useRef(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [justSaved, setJustSaved] = useState(false);
-  const justSavedTimerRef = useRef(null);
   // Post-save "share payment link" (Phase 9) — only set for credit/partial sales.
   const [checkoutShare, setCheckoutShare] = useState(null);
   const [sessionRecentIds, setSessionRecentIds] = useState(new Set());
@@ -213,7 +212,7 @@ export default function SaleWorkspace({
   const getEffectiveDueTs = () =>
     customDueIso ? new Date(`${customDueIso}T12:00:00`).getTime() : selectedDueTs;
 
-  const canSave = activeTotal > 0 && !isSaving && !justSaved && phoneValid && !discountOverTotal && (
+  const canSave = activeTotal > 0 && !isSaving && phoneValid && !discountOverTotal && (
     stage === 'simple'
       ? sellingPrice > 0
       : (filledRows.length > 0 && totalAmount > 0)
@@ -295,13 +294,10 @@ export default function SaleWorkspace({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Clear pending "Saved ✓" flash timer on unmount
-  useEffect(() => () => { if (justSavedTimerRef.current) clearTimeout(justSavedTimerRef.current); }, []);
-
   // Row-delete undo toast (existing engine behavior)
   useEffect(() => {
     if (!undoStack) return;
-    fireToast(t.toastDeletedUndo, 5000, () => undoDelete());
+    fireToast(t.toastDeletedUndo, 5000, () => undoDelete(), t.toastUndoAction);
   }, [undoStack, t, undoDelete]);
 
   // ─── D3: SIMPLE → ITEMIZED. The typed amount becomes row 1 ───
@@ -476,7 +472,9 @@ export default function SaleWorkspace({
         };
       }
 
-      const saved = await onSave(data);
+      // AppShell handles the default toast; this surface owns the single
+      // confirmation so it can include Undo and the offline state.
+      const saved = await onSave(data, { suppressSuccessToast: true });
       const savedId = saved?.id ?? null;
 
       // Catalog learning — ITEMIZED path keeps the legacy behavior exactly
@@ -590,25 +588,25 @@ export default function SaleWorkspace({
         had_draft: !!draft,
       });
 
-      // 1.2s "Saved ✓" button flash (legacy justSaved morph)
-      setJustSaved(true);
-      if (justSavedTimerRef.current) clearTimeout(justSavedTimerRef.current);
-      justSavedTimerRef.current = setTimeout(() => setJustSaved(false), 1200);
-
-      // 5s UNDO toast (spec §16 / V2 §11) — soft-delete via the app's
-      // existing tombstone path, which itself offers restore.
+      // ONE confirmation toast. Offline state is mentioned only when it adds
+      // value (the record has not reached the cloud yet); online saves stay
+      // concise. Undo uses the app's existing tombstone path.
+      const baseMessage = shareAuto && isItemizedStage ? t.toastCompletedShared : t.saleSaved;
+      const confirmation = isBrowserOnline()
+        ? baseMessage
+        : `${baseMessage}${t.savedOnDeviceSuffix || ''}`;
       if (savedId && onDeleteTransaction) {
         const finalTransactionId = savedId;
-        fireToast(t.savedUndoLabel, 5000, () => {
+        fireToast(confirmation, 5000, () => {
           trackEvent('sale_workspace_undo_tapped', {
             transaction_id: finalTransactionId,
             variant: isInline ? 'inline' : 'fullscreen',
             stage: stageAtSave,
           });
           onDeleteTransaction(finalTransactionId);
-        });
+        }, t.toastUndoAction);
       } else {
-        fireToast(shareAuto && isItemizedStage ? t.toastCompletedShared : t.toastCompleted, 2000);
+        fireToast(confirmation, isBrowserOnline() ? 2500 : 4000);
       }
 
       // Share-to-customer (ITEMIZED + toggle only, D21)
@@ -1474,17 +1472,15 @@ export default function SaleWorkspace({
               ? 'w-full py-3 font-black text-sm flex items-center justify-center gap-1.5 transition-all press-scale'
               : 'px-4 py-2 font-black text-xs flex items-center justify-center gap-1 transition-all press-scale flex-1'}
             style={{
-              background: justSaved ? 'var(--color-success-text)' : (canSave ? 'var(--color-success)' : 'var(--color-bg-disabled)'),
-              color: canSave || justSaved ? 'var(--color-bg-white)' : 'var(--color-text-soft)',
+              background: canSave ? 'var(--color-success)' : 'var(--color-bg-disabled)',
+              color: canSave ? 'var(--color-bg-white)' : 'var(--color-text-soft)',
               cursor: canSave ? 'pointer' : 'not-allowed',
               borderRadius: 'var(--radius-md)',
               minHeight: '48px',
             }}
           >
-            {justSaved ? <Check className="w-4 h-4" /> : <Save className="w-3.5 h-3.5" />}
-            {justSaved
-              ? t.saleSaved
-              : `${saveCtaBase}${activeTotal > 0 ? ` · ${fmt(activeTotal)}` : ''}`}
+            <Save className="w-3.5 h-3.5" />
+            {`${saveCtaBase}${activeTotal > 0 ? ` · ${fmt(activeTotal)}` : ''}`}
           </button>
 
           {/* Phase 9 — share payment link (credit/partial sales) */}
