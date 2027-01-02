@@ -38,6 +38,10 @@ function securityHeadersPlugin(): Plugin {
   const setSecurityHeaders = (res: { setHeader: (k: string, v: string) => void }, isDev: boolean) => {
     res.setHeader("X-Frame-Options", "SAMEORIGIN");
     res.setHeader("X-Content-Type-Options", "nosniff");
+    // S-2: camera=(self) is required for the in-browser proof-photo capture
+    // (CameraCapture.jsx uses getUserMedia). Matches vercel.json so dev,
+    // preview and production behave the same.
+    res.setHeader("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()");
     res.setHeader(
       "Content-Security-Policy",
       [
