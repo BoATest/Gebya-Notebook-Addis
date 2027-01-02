@@ -2,11 +2,8 @@ import db from '../../../db';
 import { formatEthiopian } from '../../../utils/ethiopianCalendar';
 import { getAuthToken, destroySyncEngine } from '../../../utils/syncEngine';
 import { apiFetch } from '../../../utils/shared-ui.jsx';
+import { escapeCsv as csvCell } from '../../../utils/csv.js';
 
-const csvCell = (value) => {
-  const str = value == null ? '' : String(value);
-  return `"${str.replace(/"/g, '""')}"`;
-};
 
 const buildCsvSection = (title, headers, rows) =>
   [
@@ -43,7 +40,7 @@ export const exportToCSV = async (transactions, lang) => {
     'Transactions',
     ['Date (Ethiopian)', 'Type', 'Item', 'Quantity', 'Amount (birr)', 'Cost (birr)', 'Profit (birr)', 'Payment', 'Customer', 'Entered by', 'Actor role', 'Actor staff ID'],
     transactions.map((tx) => [
-      formatEthiopian(tx.created_at), tx.type, tx.item_name || '', tx.quantity || 1,
+      formatEthiopian(tx.created_at, lang), tx.type, tx.item_name || '', tx.quantity || 1,
       tx.amount || 0, tx.cost_price || '',
       tx.profit != null ? tx.profit : '',
       [tx.payment_type, tx.payment_provider].filter(Boolean).join(' ') || '',
@@ -58,8 +55,8 @@ export const exportToCSV = async (transactions, lang) => {
     customerRows.map((c) => [
       c.id, c.display_name || '', c.phone_number || '', c.note || '',
       c.telegram_username || '', c.telegram_notify_enabled ? 'yes' : 'no',
-      c.created_at ? formatEthiopian(c.created_at) : '',
-      c.updated_at ? formatEthiopian(c.updated_at) : '',
+      c.created_at ? formatEthiopian(c.created_at, lang) : '',
+      c.updated_at ? formatEthiopian(c.updated_at, lang) : '',
     ])
   );
 
@@ -68,9 +65,9 @@ export const exportToCSV = async (transactions, lang) => {
     ['ID', 'Customer ID', 'Type', 'Amount (birr)', 'Item note', 'Due date (Ethiopian)', 'Created at (Ethiopian)', 'Updated at (Ethiopian)', 'Entered by', 'Actor role', 'Actor staff ID'],
     customerTransactionRows.map((e) => [
       e.id, e.customer_id, e.type, e.amount || 0, e.item_note || '',
-      e.due_date ? formatEthiopian(e.due_date) : '',
-      e.created_at ? formatEthiopian(e.created_at) : '',
-      e.updated_at ? formatEthiopian(e.updated_at) : '',
+      e.due_date ? formatEthiopian(e.due_date, lang) : '',
+      e.created_at ? formatEthiopian(e.created_at, lang) : '',
+      e.updated_at ? formatEthiopian(e.updated_at, lang) : '',
       e.actor_name_snapshot || '', e.actor_role || '', e.actor_staff_member_id ?? '',
     ])
   );
@@ -81,8 +78,8 @@ export const exportToCSV = async (transactions, lang) => {
     supplierRows.map((s) => [
       s.id, s.display_name || '', s.phone_number || '', s.note || '',
       s.active === false ? 'no' : 'yes',
-      s.created_at ? formatEthiopian(s.created_at) : '',
-      s.updated_at ? formatEthiopian(s.updated_at) : '',
+      s.created_at ? formatEthiopian(s.created_at, lang) : '',
+      s.updated_at ? formatEthiopian(s.updated_at, lang) : '',
     ])
   );
 
@@ -92,8 +89,8 @@ export const exportToCSV = async (transactions, lang) => {
     supplierTransactionRows.map((e) => [
       e.id, e.supplier_id, e.type, e.item_name || '',
       e.quantity != null ? e.quantity : '', e.amount || 0, e.note || '',
-      e.created_at ? formatEthiopian(e.created_at) : '',
-      e.updated_at ? formatEthiopian(e.updated_at) : '',
+      e.created_at ? formatEthiopian(e.created_at, lang) : '',
+      e.updated_at ? formatEthiopian(e.updated_at, lang) : '',
       e.actor_name_snapshot || '', e.actor_role || '', e.actor_staff_member_id ?? '',
     ])
   );

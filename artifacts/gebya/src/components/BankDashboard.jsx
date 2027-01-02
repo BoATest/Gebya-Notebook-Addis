@@ -8,13 +8,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import { fmt } from '../utils/numformat';
 import { apiFetch } from '../utils/shared-ui.jsx';
+import { escapeCsv } from '../utils/csv.js';
 
 // --- CSV Export ---
 
 function exportReportCsv(report) {
   const lines = [];
   lines.push('Shop Report');
-  lines.push(`Shop,${report.shop.name}`);
+  lines.push(`Shop,${escapeCsv(report.shop.name)}`);
   lines.push(`Generated,${report.generated_at}`);
   lines.push('');
 
@@ -39,7 +40,7 @@ function exportReportCsv(report) {
     lines.push('Customer Credit Details');
     lines.push('Customer ID,Credit Extended (birr),Repaid (birr),Outstanding (birr),Repayment Rate,Credit Count,Oldest Credit (days)');
     for (const c of report.customer_summaries) {
-      lines.push(`${c.customer_id},${c.total_credit_extended},${c.total_repaid},${c.outstanding_balance},${c.repayment_rate}%,${c.credit_count},${c.oldest_credit_days}`);
+      lines.push(`${escapeCsv(c.customer_id)},${c.total_credit_extended},${c.total_repaid},${c.outstanding_balance},${c.repayment_rate}%,${c.credit_count},${c.oldest_credit_days}`);
     }
   }
 

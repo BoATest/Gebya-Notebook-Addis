@@ -17,13 +17,7 @@ export function fmtCsvType(raw) {
   return raw || "";
 }
 
-export function escapeCsv(val) {
-  const s = String(val ?? "");
-  if (s.includes(",") || s.includes('"') || s.includes("\n")) {
-    return '"' + s.replace(/"/g, '""') + '"';
-  }
-  return s;
-}
+export { escapeCsv } from './csv.js';
 
 export function fmtBirr(n) {
   return "birr " + Number(n).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 });

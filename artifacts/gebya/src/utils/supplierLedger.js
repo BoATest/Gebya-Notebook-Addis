@@ -1,3 +1,4 @@
+import { escapeCsv } from './csv.js';
 import { roundMoney2dp } from './moneyGuard';
 
 export const SUPPLIER_TRANSACTION_TYPES = Object.freeze({
@@ -16,13 +17,6 @@ function fmtCsvTimestamp(ts) {
   return [date, time];
 }
 
-function escapeCsv(val) {
-  const s = String(val ?? '');
-  if (s.includes(',') || s.includes('"') || s.includes('\n')) {
-    return '"' + s.replace(/"/g, '""') + '"';
-  }
-  return s;
-}
 
 export function buildSupplierReport({ shopName = 'Shop', suppliers = [], supplierTransactions = [] }) {
   const totalPurchases = suppliers.reduce((sum, s) => {
