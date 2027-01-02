@@ -145,7 +145,7 @@ export const COPY = {
     recurringHint: 'You can add more recurring expenses in Settings',
     quickFillExamples: 'QUICK-FILL (EXAMPLES)',
     rent: 'Rent',
-    equb: 'እቁብ',
+    equb: 'Equb',
     amountUpper: 'AMOUNT',
     paymentMethod: 'Payment Method',
     addNewCustomer: 'Add new customer',
@@ -192,7 +192,7 @@ function TransactionForm({
   const copy = COPY[lang] || COPY.en;
 
       // ─── Type config (header label, icon, save button text) ──────────────────
-  const headerLabel = T.typeLabel[type] || T.typeLabel.sale;
+  const headerLabel = (T.typeLabel[type] || T.typeLabel.sale)[lang];
 
   const accentColor = {
     sale: 'var(--color-success)',
