@@ -1,4 +1,5 @@
 import { useSyncStore } from '../stores/syncStore';
+import { friendlySyncError, conflictWarningText, conflictRecordLine, conflictReviewNote } from '../utils/syncCopy.js';
 
 export default function OfflineStatusStrip({
   pwa,
@@ -30,14 +31,9 @@ export default function OfflineStatusStrip({
     tone = 'offline';
     label = lang === 'am' ? 'ማመሳሰል አልተሳካም' : 'Sync failed';
     if (syncError) {
-      // Never surface a raw parser/runtime message (e.g. "Unexpected token
-      // '<'") to the shopkeeper. Anything that looks like an HTML/JSON parse
-      // failure gets a calm, actionable line instead.
-      const raw = String(syncError);
-      const isParserNoise = /unexpected token|not valid json|is not json|<!doctype|<html|unexpected reply/i.test(raw);
-      detail = isParserNoise
-        ? (lang === 'am' ? 'አገልጋዩ ያልተጠበቀ ምላሽ ሰጠ — በኋላ ይሞክራል' : 'Server reply not understood — will retry')
-        : (lang === 'am' ? 'ስህተት: ' : 'Error: ') + raw.slice(0, 70);
+      // Raw backend/parser/HTTP messages are never shown to shopkeepers; the
+      // helper maps them to calm, localized, actionable copy.
+      detail = friendlySyncError(syncError, lang);
     }
   } else if (!pwa?.isOnline) {
     tone = 'offline';
@@ -86,30 +82,21 @@ export default function OfflineStatusStrip({
   }
 
   if (conflictWarning) {
-    const detailLines = (conflictDetails || []).slice(0, 3).map((d) => {
-      const changes = (d.changedFields || []).slice(0, 3).map((field) => {
-        const oldVal = d.localVersion?.[field];
-        const newVal = d.serverVersion?.[field];
-        const oldStr = oldVal == null ? '(empty)' : String(oldVal).substring(0, 30);
-        const newStr = newVal == null ? '(empty)' : String(newVal).substring(0, 30);
-        return `${field}: ${oldStr} → ${newStr}`;
-      });
-      const more = (d.changedFields || []).length > 3 ? ` +${(d.changedFields || []).length - 3} more` : '';
-      return `${d.table} #${d.recordId}: ${changes.join(', ')}${more}`;
-    });
+    const detailLines = (conflictDetails || []).slice(0, 3).map((d) => conflictRecordLine(d, lang));
+    const isPendingNotice = conflictWarning === 'sync_pending_retry';
     return (
       <div
         role="alert"
         className="mt-2 flex flex-col gap-1"
         style={{ minHeight: 36, padding: '7px 9px', borderRadius: 8, background: 'var(--color-warning-bg)', border: '1px solid var(--color-warning-border)', color: 'var(--color-warning)', fontSize: 12, fontWeight: 800 }}
       >
-        <span className="truncate">
-          ⚠️ {lang === 'am' ? 'ሁከት ተፈጠረ' : 'Sync conflict'} · {conflictWarning}
+        <span>
+          {isPendingNotice ? conflictWarningText(conflictWarning, lang) : `${lang === 'am' ? 'ሁከት ተፈጠረ' : 'Sync conflict'} · ${conflictWarningText(conflictWarning, lang)}`}
         </span>
         {detailLines.length > 0 && (
           <span style={{ fontWeight: 600, fontSize: 11, opacity: 0.85 }}>
             {detailLines.join(' · ')}
-            {(conflictDetails || []).length > 3 && ` +${(conflictDetails || []).length - 3} more`}
+            {(conflictDetails || []).length > 3 ? ` · ${conflictReviewNote(lang)}` : ''}
           </span>
         )}
       </div>

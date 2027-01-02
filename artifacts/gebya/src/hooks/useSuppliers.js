@@ -28,8 +28,8 @@ export function useSuppliers(t = FALLBACK_T) {
     (async () => {
       try {
         const [supplierRows, supplierTxRows] = await Promise.all([
-          db.suppliers?.toArray?.().then(r => r.filter(s => !s.deletedAt)) || [],
-          db.supplier_transactions?.toArray?.() || [],
+          db.suppliers?.toArray?.().then(r => r.filter(s => !s.deletedAt && !s.deleted_at && s.active !== false)) || [],
+          db.supplier_transactions?.toArray?.().then(r => r.filter(t => !t.deleted_at && !t.deletedAt)) || [],
         ]);
         if (!cancelled) {
           setSuppliers(supplierRows || []);
@@ -308,13 +308,21 @@ export function useSuppliers(t = FALLBACK_T) {
       }
 
       const supplierTx = await db.supplier_transactions.where('supplier_id').equals(existing.supplier_id).toArray();
-      const remainingTx = supplierTx.filter(item => item.id !== transactionId);
+      const remainingTx = supplierTx.filter(
+        (item) => item.id !== transactionId && !item.deleted_at && !item.deletedAt
+      );
       if (getSupplierBalance(remainingTx) < 0) {
         staleOverPayment = true;
         return;
       }
 
-      await db.supplier_transactions.delete(transactionId);
+      // Soft delete: a tombstone syncs cleanly across devices and is audited
+      // as DELETE, instead of a hard delete that leaves a stale outbox entry.
+      await db.supplier_transactions.update(transactionId, {
+        deleted_at: now,
+        updated_at: now,
+        active: false,
+      });
       await db.suppliers.update(existing.supplier_id, { updated_at: now });
     });
 

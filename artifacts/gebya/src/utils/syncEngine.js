@@ -51,6 +51,11 @@ const BASE_RETRY_DELAY_MS = 1000; // 1 second
 const MAX_RETRY_DELAY_MS = 300000; // 5 minutes
 const RETRY_BACKOFF_MULTIPLIER = 2;
 
+// Maximum conflict resolution re-push rounds per sync before deferring to the
+// next scheduled cycle. Prevents an unbounded recursive push loop when two
+// devices keep conflicting back-to-back.
+const MAX_CONFLICT_RESOLUTION_ROUNDS = 3;
+
 // Maximum outbox size to prevent indefinite growth during extended outages
 const MAX_OUTBOX_SIZE = 10000;
 // Maximum queue size per table
@@ -159,6 +164,8 @@ class SyncEngine {
       useSyncStore.getState().setConflictWarning(message);
       if (details && details.length > 0) {
         useSyncStore.getState().setConflictDetails(details);
+      } else {
+        useSyncStore.getState().setConflictDetails([]);
       }
       // Log conflict event for frequency tracking (Section D)
       this._logConflictEvent(message, details);
@@ -188,6 +195,45 @@ class SyncEngine {
         },
       });
     } catch { /* non-critical */ }
+  }
+
+  /**
+   * Generate a stable, unique key for one local mutation. The key travels
+   * with the outbox entry across retries and lets the server deduplicate a
+   * replayed push (for example when a response was lost after the write).
+   */
+  _newReplayKey(tableName, recordId) {
+    try {
+      const uuid = globalThis.crypto?.randomUUID?.();
+      if (uuid) return `${tableName}:${recordId}:${uuid}`;
+    } catch { /* fall through */ }
+    const rand = Math.random().toString(36).slice(2, 12);
+    return `${tableName}:${recordId}:${Date.now()}-${rand}`;
+  }
+
+  /**
+   * Persist a durable audit snapshot for a conflict decision. Used before a
+   * server or local version wins so neither side is silently discarded.
+   * The table is additive (Dexie v29); older test doubles may not expose it.
+   */
+  async _auditConflict(entry) {
+    const table = db.sync_conflicts;
+    if (!table?.add) return;
+    try {
+      await table.add({
+        table: entry.table,
+        record_id: entry.recordId ?? null,
+        origin_device_id: entry.originDeviceId ?? null,
+        origin_local_id: entry.originLocalId ?? null,
+        transaction_id: entry.transactionId ?? null,
+        changed_fields: Array.isArray(entry.changedFields) ? entry.changedFields : [],
+        local_version: entry.localVersion ?? null,
+        server_version: entry.serverVersion ?? null,
+        resolution: entry.resolution,
+        policy: entry.policy || 'version_updated_at_lww',
+        resolved_at: entry.resolvedAt ?? Date.now(),
+      });
+    } catch { /* non-critical: never block sync on audit write */ }
   }
 
   _diffFields(local, remote, excludeKeys = ['id', 'sync_version', 'updated_at', 'created_at', 'device_id', 'transaction_id']) {
@@ -317,7 +363,13 @@ class SyncEngine {
         const rows = await table.where('updated_at').above(this.lastSyncAt).toArray();
         for (const row of rows) {
           if (row?.id == null) continue;
-          await db.sync_outbox.put({ key: `${name}:${row.id}`, table: name, record_id: row.id, created_at: now });
+          await db.sync_outbox.put({
+            key: `${name}:${row.id}`,
+            table: name,
+            record_id: row.id,
+            created_at: now,
+            replay_key: this._newReplayKey(name, row.id),
+          });
         }
       }
       await db.settings.put({ key: OUTBOX_SEED_KEY, value: true });
@@ -451,8 +503,18 @@ class SyncEngine {
     if (recordId == null || !db.sync_outbox) return;
     if (this.status === 'syncing') this._wroteDuringSync = true;
     
+    const now = Date.now();
     Promise.resolve(
-      db.sync_outbox.put({ key: `${tableName}:${recordId}`, table: tableName, record_id: recordId, created_at: Date.now() })
+      db.sync_outbox.put({
+        key: `${tableName}:${recordId}`,
+        table: tableName,
+        record_id: recordId,
+        created_at: now,
+        // Every local mutation gets its own idempotency key. A retry of the
+        // same mutation reuses this key; a new edit replaces the key so an
+        // in-flight ack cannot retire the newer edit.
+        replay_key: this._newReplayKey(tableName, recordId),
+      })
     )
       .then(() => this._refreshPending())
       .catch(() => { /* outbox unavailable — legacy timestamp scan still covers it */ });
@@ -518,10 +580,12 @@ class SyncEngine {
     this._notify();
 
     try {
-      await Promise.all([
-        this._pushAll(),
-        this._pullAll(),
-      ]);
+      // Push pending local mutations first, then pull. Running both
+      // concurrently allowed a pull to overwrite a local edit that was still
+      // queued in the outbox. Any push conflict is resolved (and re-pushed)
+      // before the pull applies the remaining server rows.
+      await this._pushAll();
+      await this._pullAll();
       // Update lastSyncAt BEFORE recounting pending, otherwise the recount
       // uses the stale timestamp and the queue never appears to drain.
       this.lastSyncAt = Date.now();
@@ -581,10 +645,12 @@ class SyncEngine {
     this._notify();
 
     try {
-      await Promise.all([
-        this._pushAll(),
-        this._pullAll(),
-      ]);
+      // Push pending local mutations first, then pull. Running both
+      // concurrently allowed a pull to overwrite a local edit that was still
+      // queued in the outbox. Any push conflict is resolved (and re-pushed)
+      // before the pull applies the remaining server rows.
+      await this._pushAll();
+      await this._pullAll();
       this.lastSyncAt = Date.now();
       await db.settings.put({ key: LAST_SYNC_AT_KEY, value: this.lastSyncAt });
       await db.settings.put({ key: TABLE_LAST_SYNC_KEY, value: this.tableLastSync });
@@ -612,15 +678,13 @@ class SyncEngine {
     this._notify();
   }
 
-  async _pushAll() {
+  async _pushAll(depth = 0) {
     const payload = { device_id: this.deviceId, tables: {} };
-    // Per-table ack keys so the server's per-table applied-count can decide
-    // which entries are safe to retire (defence-in-depth against the server
-    // capping rows and the client not knowing which were dropped).
-    const ackKeysByTable = Object.create(null);
-    // Per-table count of rows actually included in the payload — compared
-    // against response.results[name].count to detect truncation.
-    const sentCountByTable = Object.create(null);
+    // For each pushed row we remember the outbox key and the replay key we
+    // sent, so the ack can retire only that exact mutation. A newer local edit
+    // written while the request was in flight has a different key and stays
+    // queued.
+    const sentByTable = Object.create(null);
 
     const entries = db.sync_outbox ? await db.sync_outbox.toArray() : [];
     const byTable = {};
@@ -633,30 +697,44 @@ class SyncEngine {
       const tableEntries = byTable[name];
       if (!tableEntries?.length) continue;
 
-      const ids = tableEntries.map((e) => e.record_id);
+      // Cap the per-table payload at the server's hard limit. Remaining
+      // entries stay queued for the next cycle.
+      const cappedEntries = tableEntries.slice(0, MAX_PUSH_ROWS_PER_TABLE);
+      const ids = cappedEntries.map((e) => e.record_id);
       const loaded = (await db[name].bulkGet(ids)) || [];
-      // Cap the per-table payload at the server's hard limit. The remaining
-      // outbox entries for this table stay queued and ship on the next cycle
-      // — never silently dropped.
-      const rows = loaded.filter(Boolean).slice(0, MAX_PUSH_ROWS_PER_TABLE);
 
-      // Rows pulled from another device carry their origin here. Re-key them
-      // to that origin so edits (e.g. an owner's settlement review) update the
-      // same server row instead of spawning a duplicate.
-      payload.tables[name] = rows.map((row) =>
-        (row.remote_local_id != null && row.device_id)
+      const rows = [];
+      const sent = [];
+      for (let i = 0; i < cappedEntries.length; i++) {
+        const entry = cappedEntries[i];
+        const row = loaded[i];
+        if (!row) continue;
+
+        // Legacy outbox entries have no replay key yet. Mint and persist one
+        // before sending so a retry of this same mutation stays idempotent.
+        let replayKey = entry.replay_key;
+        if (!replayKey) {
+          replayKey = this._newReplayKey(name, entry.record_id);
+          try {
+            await db.sync_outbox.put({ ...entry, replay_key: replayKey });
+          } catch { /* fall back to in-memory key for this attempt */ }
+        }
+
+        // Rows pulled from another device carry their origin here. Re-key them
+        // to that origin so edits (e.g. an owner's settlement review) update
+        // the same server row instead of spawning a duplicate.
+        const wireRow = (row.remote_local_id != null && row.device_id)
           ? { ...row, id: row.remote_local_id, device_id: row.device_id }
-          : row
-      );
+          : { ...row };
+        wireRow.replay_key = replayKey;
+        rows.push(wireRow);
+        sent.push({ key: entry.key, replay_key: replayKey });
+      }
 
-      // Only mark outbox entries whose rows we actually included in the
-      // payload. Entries beyond the cap stay in the outbox for next cycle.
-      const includedIds = new Set(rows.map((r) => r.id));
-      ackKeysByTable[name] = tableEntries
-        .filter((entry) => includedIds.has(entry.record_id))
-        .map((entry) => entry.key);
-      sentCountByTable[name] = rows.length;
-      if (!rows.length) delete payload.tables[name];
+      if (rows.length) {
+        payload.tables[name] = rows;
+        sentByTable[name] = sent;
+      }
     }
 
     for (const name of KV_TABLES) {
@@ -703,36 +781,63 @@ class SyncEngine {
     const response = await readJsonResponse(res, 'Push');
 
     // Server acknowledged — retire only the outbox entries the server
-    // confirmed it applied. If a table was truncated (results[name].count
-    // < sentCountByTable[name]), KEEP those entries: they will retry on the
-    // next sync cycle instead of being silently lost. If `results` is absent
-    // (older server / cached response), fall back to the legacy behaviour
-    // and trust the HTTP 200.
-    const ackKeys = [];
+    // confirmed it applied or reported as conflicts. A row the server
+    // truncated stays queued. A conflict is considered handled because the
+    // conflict resolver below records an audit snapshot and re-prepares the
+    // local version; keeping it would just retry forever.
+    const ackCandidates = [];
     const results = response?.results;
     const truncatedTables = [];
-    for (const name of Object.keys(ackKeysByTable)) {
-      const applied = results?.[name]?.count;
-      if (typeof applied === 'number' && applied < (sentCountByTable[name] || 0)) {
-        // C1: truncation must be VISIBLE, never silent — collect per-table and
-        // surface a persistent sync warning through the same channel as conflicts.
-        truncatedTables.push({ table: name, sent: sentCountByTable[name] || 0, applied });
+    for (const name of Object.keys(sentByTable)) {
+      const sent = sentByTable[name];
+      const result = results?.[name];
+      // Explicit truncation signal from current servers. Older servers omit
+      // it, so fall back to comparing applied + conflicts against sent.
+      const explicitTruncated = typeof result?.truncated === 'number'
+        ? result.truncated
+        : (typeof result?.truncated === 'boolean' ? (result.truncated ? 1 : 0) : null);
+      const applied = typeof result?.count === 'number' ? result.count : null;
+      const conflictCount = typeof result?.conflicts === 'number' ? result.conflicts : 0;
+      if (explicitTruncated !== null) {
+        if (explicitTruncated > 0) {
+          truncatedTables.push({ table: name, sent: sent.length, applied: applied ?? 0 });
+          continue;
+        }
+      } else if (applied !== null && (applied + conflictCount) < sent.length) {
+        // Legacy server: count excludes conflicts; only a real gap means rows
+        // were dropped by the cap.
+        truncatedTables.push({ table: name, sent: sent.length, applied: applied + conflictCount });
         continue;
       }
-      ackKeys.push(...ackKeysByTable[name]);
+      ackCandidates.push(...sent);
     }
-    if (truncatedTables.length > 0) {
-      const summary = truncatedTables
-        .map((t) => `${t.table}: ${t.applied}/${t.sent} synced — the rest will retry automatically`)
-        .join('; ');
-      try {
-        useSyncStore.getState().setConflictWarning(
-          `Some records haven't synced yet (server limit). ${summary}`
-        );
-      } catch { /* store unavailable */ }
-    }
+
+    let ackKeys = ackCandidates.map((e) => e.key);
     if (ackKeys.length && db.sync_outbox) {
-      try { await db.sync_outbox.bulkDelete(ackKeys); } catch { /* recount heals */ }
+      try {
+        // Condition the ack on the outbox still holding the same replay key.
+        // bulkGet returns one entry per requested key (undefined if gone).
+        const fresh = await db.sync_outbox.bulkGet(ackKeys);
+        if (Array.isArray(fresh) && fresh.some((row) => row != null)) {
+          ackKeys = ackCandidates
+            .filter((sent, i) => {
+              const current = fresh[i];
+              if (!current) return true;
+              return !sent.replay_key || current.replay_key === sent.replay_key;
+            })
+            .map((e) => e.key);
+        }
+      } catch { /* fall back to unconditional ack of this exact send */ }
+      if (ackKeys.length) {
+        try { await db.sync_outbox.bulkDelete(ackKeys); } catch { /* recount heals */ }
+      }
+    }
+
+    if (truncatedTables.length > 0) {
+      try {
+        useSyncStore.getState().setConflictWarning('sync_pending_retry');
+        useSyncStore.getState().setConflictDetails([]);
+      } catch { /* store unavailable */ }
     }
 
     // Track business_id from server if returned
@@ -743,35 +848,45 @@ class SyncEngine {
 
     // Handle conflicts: re-pull and re-merge conflicting records
     if (response.conflicts && response.conflicts.length > 0) {
-      const count = response.conflicts.length;
-      const summary = `${count} record${count > 1 ? 's' : ''} had conflicting edits. The latest version was kept.`;
-      this._warnConflict(summary);
+      this._warnConflict('sync_conflict_local_kept');
       try { useSyncStore.getState().setLastConflicts(response.conflicts); } catch { /* ignore */ }
-      await this._resolveConflicts(response.conflicts);
+      await this._resolveConflicts(response.conflicts, depth);
       try { useSyncStore.getState().setLastConflicts([]); } catch { /* ignore */ }
     }
   }
 
-  async _resolveConflicts(conflicts) {
-    // Batched resolution: ONE pull request covers every conflicting record,
-    // instead of the previous one-request-per-record pattern that multiplied
-    // latency (and rate-limit pressure) during multi-record conflicts.
+  async _resolveConflicts(conflicts, depth = 0) {
+    // Batched resolution: ONE pull covers every conflicting record. Policy for
+    // a push conflict: the local pending version wins (last-write-wins with
+    // the local mutation treated as newest), but the server snapshot that is
+    // about to be superseded is durably recorded in sync_conflicts first so no
+    // edit is silently discarded.
     const resolveConflicts = []; // field-level diffs surfaced to the user
     if (!Array.isArray(conflicts) || conflicts.length === 0) return;
 
-    // Load local records once (by provenance first; localId is the origin id
-    // for rows re-keyed from another device).
-    const locals = new Map(); // `${table}:${localId}` -> localRecord
+    const locals = new Map();
     let minUpdatedAt = Infinity;
     for (const conflict of conflicts) {
       const tableName = conflict.table;
       const localId = conflict.localId;
-      let localRecord = await db[tableName]?.get(localId);
-      if (!localRecord && tableName !== 'settings' && tableName !== 'analytics') {
-        localRecord = await db[tableName]?.where('remote_local_id').equals(localId).first();
+      const table = db[tableName];
+      if (!table) continue;
+      let localRecord = null;
+
+      // Match the origin (device, local id) before falling back to local PK.
+      // The latter can collide with an unrelated row created on this phone.
+      if (conflict.deviceId && table.where) {
+        try {
+          localRecord = await table.where('remote_local_id').equals(localId)
+            .and((r) => r.device_id === conflict.deviceId)
+            .first();
+        } catch { /* fall through */ }
       }
-      if (!localRecord) continue;
-      locals.set(`${tableName}:${localId}`, { localRecord, table: tableName, localId });
+      if (!localRecord && (!conflict.deviceId || conflict.deviceId === this.deviceId)) {
+        localRecord = await table.get(localId);
+      }
+      if (!localRecord || localRecord.id == null) continue;
+      locals.set(`${tableName}:${conflict.deviceId || 'self'}:${localId}`, { localRecord, table: tableName, localId, deviceId: conflict.deviceId || this.deviceId });
       minUpdatedAt = Math.min(minUpdatedAt, localRecord.updated_at || 0);
     }
     if (locals.size === 0) return;
@@ -784,28 +899,31 @@ class SyncEngine {
       const serverRes = await fetchWithRetryAndAuthRefresh(
         `${SYNC_API_BASE}/sync/pull?since=${Math.max(0, minUpdatedAt - 1)}&limit=1000`,
         { headers: resolveHeaders },
-        {
-          onAuthExpired: _refreshAuth,
-        }
+        { onAuthExpired: _refreshAuth }
       );
       if (serverRes.ok) ({ tables: serverTables = {} } = await readJsonResponse(serverRes, 'Pull'));
-    } catch { /* network hiccup — keep local versions, next cycle retries */ }
+    } catch { /* offline — keep local version and retry on next cycle */ }
 
-    // Index server rows by origin localId per table.
+    // Index server rows by origin (deviceId, localId); keep a localId-only
+    // fallback for older servers that don't include device provenance.
     const serverIndex = {};
+    const serverFallback = {};
     for (const [tableName, rows] of Object.entries(serverTables || {})) {
       serverIndex[tableName] = new Map();
+      serverFallback[tableName] = new Map();
       for (const row of rows || []) {
-        serverIndex[tableName].set(row.localId != null ? row.localId : row.id, row);
+        const rowLocalId = row.localId != null ? row.localId : row.id;
+        if (row.deviceId) serverIndex[tableName].set(`${row.deviceId}:${rowLocalId}`, row);
+        serverFallback[tableName].set(rowLocalId, row);
       }
     }
 
-    for (const { localRecord, table: tableName, localId } of locals.values()) {
+    for (const { localRecord, table: tableName, localId, deviceId } of locals.values()) {
       try {
-        const serverRecord = serverIndex[tableName]?.get(localId);
+        const serverRecord = serverIndex[tableName]?.get(`${deviceId}:${localId}`)
+          || serverFallback[tableName]?.get(localId);
         if (!serverRecord) continue;
 
-        // Compute diff before resolving
         const mappedServer = normalizePulledRow(tableName, mapPullRow(serverRecord));
         const changedFields = this._diffFields(localRecord, mappedServer);
         if (changedFields.length > 0) {
@@ -816,28 +934,46 @@ class SyncEngine {
             changedFields,
             localVersion: localRecord,
             serverVersion: mappedServer,
+            resolution: 'local_won',
+          });
+          await this._auditConflict({
+            table: tableName,
+            recordId: localRecord.id,
+            originDeviceId: deviceId,
+            originLocalId: localId,
+            transactionId: localRecord.transaction_id || mappedServer.transaction_id || null,
+            changedFields,
+            localVersion: localRecord,
+            serverVersion: mappedServer,
+            resolution: 'local_won',
+            policy: 'version_updated_at_lww_pending_local_wins',
           });
         }
 
-        // Merge: accept server version but bump local version so next push wins
+        // Keep the pending local values and bump local version so the next
+        // push applies them over the server version. The version we saw is
+        // recorded above before the overwrite.
         const merged = { ...localRecord };
-        merged.sync_version = (serverRecord.syncVersion || 1) + 1;
+        merged.sync_version = Math.max(
+          localRecord.sync_version || 1,
+          (serverRecord.syncVersion || 1) + 1
+        );
         merged.updated_at = Date.now();
-
         await db[tableName].put(merged);
       } catch (err) {
         if (import.meta.env.DEV) console.error('[sync] conflict resolution failed:', err);
       }
     }
 
-    // Re-push the merged records
-    await this._pushAll();
+    // Re-push the merged records, with a bounded number of rounds. If the
+    // server keeps conflicting, the queued mutation stays in the outbox and
+    // will retry on the next sync cycle.
+    if (depth + 1 < MAX_CONFLICT_RESOLUTION_ROUNDS) {
+      await this._pushAll(depth + 1);
+    }
 
-    // Surface push-conflict diffs to the user
     if (resolveConflicts.length > 0) {
-      const count = resolveConflicts.length;
-      const summary = `${count} record${count > 1 ? 's' : ''} had conflicting edits. Your version was kept; here's what changed elsewhere:`;
-      this._warnConflict(summary, resolveConflicts);
+      this._warnConflict('sync_conflict_local_kept', resolveConflicts);
     }
   }
 
@@ -864,6 +1000,7 @@ class SyncEngine {
       // the merge below is idempotent and version-aware.
       let cursor = Math.max(0, this.lastSyncAt - PULL_OVERLAP_MS);
       let pulledAny = false;
+      let needsPush = false;
       const pullConflicts = [];
 
       while (hasMore) {
@@ -886,8 +1023,7 @@ class SyncEngine {
           await db.settings.put({ key: BUSINESS_ID_KEY, value: business_id });
         }
 
-        await db.transaction(
-          'rw',
+        const txScopes = [
           db.transactions,
           db.customers,
           db.customer_transactions,
@@ -898,6 +1034,15 @@ class SyncEngine {
           db.settlements,
           db.settings,
           db.analytics,
+        ];
+        // Include outbox and conflict audit stores in the transaction so a
+        // kept-local decision and its audit record commit atomically with the
+        // pull loop's reads.
+        if (db.sync_outbox) txScopes.push(db.sync_outbox);
+        if (db.sync_conflicts) txScopes.push(db.sync_conflicts);
+        await db.transaction(
+          'rw',
+          ...txScopes,
           async () => {
             for (const [name, rows] of Object.entries(serverTables)) {
               const table = db[name];
@@ -935,24 +1080,77 @@ class SyncEngine {
                   delete mapped.id;
                   await table.add(mapped);
                 } else {
-                  // Skip only when the local copy is strictly not older.
-                  // Comparing sync_version as a tie-breaker protects against
-                  // clock skew between devices (same timestamp, newer version
-                  // must still win).
+                  // Version + updated_at last-write-wins. A queued local edit
+                  // always beats a remote update until this device has had a
+                  // chance to push it (push runs before pull, but a write can
+                  // still arrive while the pull is in flight).
                   const lUpd = local.updated_at || 0;
                   const rUpd = mapped.updated_at || 0;
                   const lVer = local.sync_version || 0;
                   const rVer = mapped.sync_version || 0;
-                  if (lUpd > rUpd || (lUpd === rUpd && lVer >= rVer)) continue;
+                  const localNotOlder = lUpd > rUpd || (lUpd === rUpd && lVer >= rVer);
                   const changedFields = this._diffFields(local, mapped);
+
+                  let pending = null;
+                  try {
+                    pending = await db.sync_outbox.get(`${name}:${local.id}`);
+                  } catch { /* outbox unavailable — rely on version order */ }
+
+                  if (pending || localNotOlder) {
+                    if (changedFields.length > 0) {
+                      const resolution = pending ? 'kept_local_pending' : 'kept_local_newer';
+                      await this._auditConflict({
+                        table: name,
+                        recordId: local.id,
+                        originDeviceId: mapped.device_id || mapped.deviceId,
+                        originLocalId: mapped.remote_local_id ?? mapped.localId ?? null,
+                        transactionId: local.transaction_id || mapped.transaction_id || null,
+                        changedFields,
+                        localVersion: local,
+                        serverVersion: mapped,
+                        resolution,
+                        policy: 'version_updated_at_lww_local_pending_wins',
+                      });
+                      pullConflicts.push({
+                        table: name,
+                        recordId: local.id,
+                        transactionId: mapped.transaction_id || local.transaction_id || null,
+                        changedFields,
+                        localVersion: local,
+                        serverVersion: mapped,
+                        resolution,
+                      });
+                    }
+                    if (changedFields.length > 0 && !pending && db.sync_outbox) {
+                      // Local is newer but was never queued (e.g. seeded data
+                      // from an older build). Queue it now so it isn't lost.
+                      await db.sync_outbox.put({
+                        key: `${name}:${local.id}`,
+                        table: name,
+                        record_id: local.id,
+                        created_at: Date.now(),
+                        replay_key: this._newReplayKey(name, local.id),
+                      });
+                      needsPush = true;
+                    }
+                    continue;
+                  }
+
+                  // Server version is strictly newer and there is no pending
+                  // local edit: apply it. If fields actually change, keep a
+                  // snapshot of the overwritten local copy for auditability.
                   if (changedFields.length > 0) {
-                    pullConflicts.push({
+                    await this._auditConflict({
                       table: name,
                       recordId: local.id,
-                      transactionId: mapped.transaction_id,
+                      originDeviceId: mapped.device_id || mapped.deviceId || null,
+                      originLocalId: mapped.remote_local_id ?? mapped.localId ?? null,
+                      transactionId: local.transaction_id || mapped.transaction_id || null,
                       changedFields,
                       localVersion: local,
                       serverVersion: mapped,
+                      resolution: 'server_won',
+                      policy: 'version_updated_at_lww',
                     });
                   }
                   await table.put({ ...mapped, id: local.id });
@@ -978,10 +1176,9 @@ class SyncEngine {
         if (!pulledAny && !hasMore) break;
       }
 
+      if (needsPush) this._wroteDuringSync = true;
       if (pullConflicts.length > 0) {
-        const count = pullConflicts.length;
-        const summary = `${count} record${count > 1 ? 's' : ''} updated elsewhere. Local edits were preserved where possible.`;
-        this._warnConflict(summary, pullConflicts);
+        this._warnConflict('sync_conflict_pull_kept', pullConflicts);
       }
     } finally {
       this._pulling = false;

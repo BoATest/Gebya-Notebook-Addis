@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
   selectConds: [] as any[],
   inserts: [] as any[],
   updates: [] as Array<{ values: any; cond: any }>,
+  replayKeys: new Set<string>(),
 }));
 
 vi.mock("@workspace/db", () => ({
@@ -30,7 +31,8 @@ vi.mock("@workspace/db/schema", () => ({
   staffMembers: { __table: "staffMembers", businessId: "staff.businessId" },
   settings: { __table: "settings", businessId: "settings.businessId" },
   analytics: { __table: "analytics", businessId: "analytics.businessId" },
-  devices: {}, businessMembers: {}, auditLog: {}, notifications: {}, settlements: { __table: "settlements", businessId: "settlements.businessId" },
+  devices: {}, businessMembers: {}, auditLog: { __table: "auditLog", businessId: "auditLog.businessId" }, notifications: { __table: "notifications", businessId: "notifications.businessId" }, settlements: { __table: "settlements", businessId: "settlements.businessId" },
+  syncReplayKeys: { __table: "syncReplayKeys", businessId: "syncReplayKeys.businessId", deviceId: "syncReplayKeys.deviceId", replayKey: "syncReplayKeys.replayKey", id: "syncReplayKeys.id" },
 }));
 vi.mock("drizzle-orm", () => ({
   eq: (col: string, val: unknown) => ({ op: "eq", col, val }),
@@ -70,11 +72,38 @@ function selectChain() {
   return q;
 }
 
+function insertBuilder(table: any, values: any) {
+  let conflictMode = false;
+  const builder: any = {
+    values: (v: any) => { values = v; return builder; },
+    onConflictDoNothing: () => { conflictMode = true; return builder; },
+    returning: () => {
+      if (table?.__table === "syncReplayKeys") {
+        const key = `${values.businessId}:${values.deviceId}:${values.replayKey}`;
+        if (h.replayKeys.has(key) || conflictMode) {
+          if (h.replayKeys.has(key)) return Promise.resolve([]);
+        }
+        if (values.deviceId === "device-conflict") {
+          // Mimic an existing claim for the conflict test fixture.
+          return Promise.resolve([]);
+        }
+        h.replayKeys.add(key);
+        return Promise.resolve([{ id: h.replayKeys.size }]);
+      }
+      h.inserts.push(values);
+      return Promise.resolve([]);
+    },
+    then: (resolve: any, reject: any) => {
+      if (table?.__table !== "syncReplayKeys") h.inserts.push(values);
+      return Promise.resolve([]).then(resolve, reject);
+    },
+  };
+  return builder;
+}
+
 const fakeDb: any = {
   select: vi.fn(() => selectChain()),
-  insert: vi.fn(() => ({
-    values: (values: any) => { h.inserts.push(values); return Promise.resolve([]); },
-  })),
+  insert: vi.fn((table: any) => insertBuilder(table, undefined)),
   update: vi.fn(() => ({
     set: (values: any) => ({
       where: (cond: any) => { h.updates.push({ values, cond }); return Promise.resolve([]); },
@@ -119,6 +148,7 @@ describe("pushTable tenant isolation", () => {
     h.selectConds.length = 0;
     h.inserts.length = 0;
     h.updates.length = 0;
+    h.replayKeys.clear();
   });
 
   it("does not see or overwrite another business's row with the same local_id", async () => {
@@ -167,5 +197,57 @@ describe("pushTable tenant isolation", () => {
     expect(h.inserts).toHaveLength(0);
     expect(result.conflicts).toHaveLength(1);
     expect(result.conflicts[0]).toMatchObject({ table: "transactions", localId: 42 });
+  });
+
+  it("deduplicates a replayed push with the same replay key", async () => {
+    const row = {
+      localId: 77, deviceId: "device-A", syncVersion: 1, updatedAt: 200,
+      active: true, amount: 50, replay_key: "transactions:77:key-1",
+    };
+
+    const first = await callPush([row], 1);
+    const second = await callPush([row], 1);
+
+    expect(first.count).toBe(1);
+    expect(first.replayed).toBe(0);
+    expect(h.inserts.filter((i) => i.localId === 77)).toHaveLength(1);
+    expect(second.count).toBe(1);
+    expect(second.replayed).toBe(1);
+    // No duplicate row and no duplicate audit mutation for the replay.
+    expect(h.inserts.filter((i) => i.localId === 77)).toHaveLength(1);
+    expect(second.mutations).toHaveLength(0);
+  });
+
+  it("applies an edit to a row originating on another device using row provenance", async () => {
+    h.rows.push({ ...storedRow, businessId: 1, deviceId: "device-A", syncVersion: 2, updatedAt: 100, amount: 100 });
+
+    // Request comes from device-B but the row belongs to device-A.
+    const result = await pushTable(
+      "transactions", table, [], "device-B",
+      [{ localId: 42, deviceId: "device-A", syncVersion: 3, updatedAt: 300, active: true, amount: 250 }],
+      (r: any) => r,
+      cols.localIdCol, cols.deviceIdCol, cols.syncVersionCol, cols.updatedAtCol,
+      1, null,
+    );
+
+    expect(h.inserts.filter((i) => i.localId === 42)).toHaveLength(0);
+    expect(h.updates).toHaveLength(1);
+    expect(JSON.stringify(h.updates[0].cond)).toContain('"val":"device-A"');
+    expect(result.mutations[0]).toMatchObject({ action: "UPDATE" });
+  });
+
+  it("returns the server snapshot for a delete/edit conflict instead of overwriting", async () => {
+    h.rows.push({
+      ...storedRow, businessId: 1, syncVersion: 4, updatedAt: 400,
+      active: false, deletedAt: 400, amount: 100,
+    });
+
+    const result = await callPush([
+      { localId: 42, deviceId: "device-A", syncVersion: 3, updatedAt: 200, active: true, amount: 75 },
+    ], 1);
+
+    expect(result.conflicts).toHaveLength(1);
+    expect(result.conflicts[0].serverRecord).toMatchObject({ active: false, deletedAt: 400 });
+    expect(h.updates).toHaveLength(0);
   });
 });

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Shield, AlertTriangle, User, Calendar, Filter, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import { useLang } from '../context/LangContext';
+import { conflictRecordLine, conflictReviewNote } from '../utils/syncCopy.js';
 import { usePermissionsStore } from '../stores/permissionsStore';
 import { useSyncStore } from '../stores/syncStore';
 import { useSyncRefresh } from '../hooks/useSyncRefresh';
@@ -105,15 +106,15 @@ function ConflictsCard({ lang }) {
         {lastConflicts.map((conflict, idx) => (
           <div key={idx} className="rounded-xl border px-3 py-2" style={{ borderColor: 'var(--color-warning-border)', background: 'var(--color-surface)' }}>
             <div className="text-xs font-bold text-amber-900">
-              {conflict.table} · localId {conflict.localId}
+              {conflictRecordLine({ table: conflict.table, resolution: 'local_won' }, lang)}
             </div>
             <div className="text-[10px] text-gray-600 mt-0.5">
-              Server version: {conflict.serverVersion ? `v${conflict.serverVersion}` : '—'} · {conflict.serverUpdatedAt ? new Date(conflict.serverUpdatedAt).toLocaleString() : '—'}
+              {conflict.serverUpdatedAt ? new Date(conflict.serverUpdatedAt).toLocaleString() : '—'}
             </div>
           </div>
         ))}
         <div className="text-[10px] text-amber-700 mt-1">
-          {lang === 'am' ? 'የላቀ ስሪት ተቀብሏል።' : 'Latest version kept. Staff changes were merged automatically.'}
+          {conflictReviewNote(lang)}
         </div>
       </div>
     </div>

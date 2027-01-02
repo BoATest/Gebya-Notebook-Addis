@@ -37,6 +37,7 @@ vi.mock("@workspace/db/schema", () => ({
   auditLog: { id: "id", businessId: "businessId" },
   notifications: { id: "id", businessId: "businessId", ownerUserId: "ownerUserId", type: "type", title: "title", body: "body", entityType: "entityType", entityId: "entityId", actorName: "actorName", read: "read" },
   settlements: { businessId: "businessId", updatedAt: "updatedAt", deviceId: "deviceId", localId: "localId", syncVersion: "syncVersion", id: "id", staffId: "staffId", status: "status" },
+  syncReplayKeys: { businessId: "businessId", deviceId: "deviceId", replayKey: "replayKey", id: "id" },
 }));
 
 vi.mock("drizzle-orm", () => ({

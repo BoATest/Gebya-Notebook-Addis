@@ -18,33 +18,42 @@ function fmtCsvTimestamp(ts) {
 }
 
 
+function isDeletedSupplierTransaction(tx) {
+  return tx?.deleted_at != null || tx?.deletedAt != null;
+}
+
+function isVisibleSupplier(supplier) {
+  return supplier && supplier.deleted_at == null && supplier.deletedAt == null && supplier.active !== false;
+}
+
 export function buildSupplierReport({ shopName = 'Shop', suppliers = [], supplierTransactions = [] }) {
-  const totalPurchases = suppliers.reduce((sum, s) => {
-    const purchases = (s.transactions || []).filter(tx => tx.type === SUPPLIER_TRANSACTION_TYPES.PURCHASE_ADD);
+  const activeSuppliers = (suppliers || []).filter(isVisibleSupplier);
+  const totalPurchases = activeSuppliers.reduce((sum, s) => {
+    const purchases = (s.transactions || []).filter(tx => !isDeletedSupplierTransaction(tx) && tx.type === SUPPLIER_TRANSACTION_TYPES.PURCHASE_ADD);
     return sum + purchases.reduce((a, t) => a + (Number(t.amount) || 0), 0);
   }, 0);
-  const totalPayments = suppliers.reduce((sum, s) => {
-    const payments = (s.transactions || []).filter(tx => tx.type === SUPPLIER_TRANSACTION_TYPES.PAYMENT);
+  const totalPayments = activeSuppliers.reduce((sum, s) => {
+    const payments = (s.transactions || []).filter(tx => !isDeletedSupplierTransaction(tx) && tx.type === SUPPLIER_TRANSACTION_TYPES.PAYMENT);
     return sum + payments.reduce((a, t) => a + (Number(t.amount) || 0), 0);
   }, 0);
-  const totalOwed = suppliers.reduce((sum, s) => sum + (Number(s.balance) || 0), 0);
+  const totalOwed = activeSuppliers.reduce((sum, s) => sum + (Number(s.balance) || 0), 0);
 
   return {
     report_type: 'supplier_report',
     generated_at: new Date().toISOString(),
     shop: { name: shopName },
     summary: {
-      total_suppliers: suppliers.length,
+      total_suppliers: activeSuppliers.length,
       total_purchases_birr: totalPurchases,
       total_payments_birr: totalPayments,
       total_owed_birr: totalOwed,
     },
-    suppliers: suppliers.map(s => ({
+    suppliers: activeSuppliers.map(s => ({
       id: s.id,
       name: s.display_name,
       phone: s.phone_number || null,
       outstanding_birr: Number(s.balance) || 0,
-      transaction_count: (s.transactions || []).length,
+      transaction_count: (s.transactions || []).filter(tx => !isDeletedSupplierTransaction(tx)).length,
     })),
   };
 }
@@ -71,7 +80,7 @@ export function exportSupplierReportCsv(report, supplierTransactions = [], filen
     }
 
     const supplierTxns = supplierTransactions
-      .filter(t => t.supplier_id != null && supplierMap[t.supplier_id])
+      .filter(t => !isDeletedSupplierTransaction(t) && t.supplier_id != null && supplierMap[t.supplier_id])
       .sort((a, b) => {
         if ((a.supplier_id || 0) !== (b.supplier_id || 0)) return (a.supplier_id || 0) - (b.supplier_id || 0);
         return (a.created_at || 0) - (b.created_at || 0);
@@ -135,7 +144,7 @@ export function sortSupplierTransactions(items = []) {
 }
 
 export function getSupplierBalance(items = []) {
-  return roundMoney2dp(items.reduce((sum, item) => {
+  return roundMoney2dp(items.filter((item) => !isDeletedSupplierTransaction(item)).reduce((sum, item) => {
     const amt = roundMoney2dp(item.amount);
     if (item.type === SUPPLIER_TRANSACTION_TYPES.PURCHASE_ADD) return sum + amt;
     if (item.type === SUPPLIER_TRANSACTION_TYPES.PAYMENT) return sum - amt;
@@ -144,13 +153,13 @@ export function getSupplierBalance(items = []) {
 }
 
 export function buildSupplierSummaries(suppliers = [], supplierTransactions = []) {
-  const txBySupplier = supplierTransactions.reduce((acc, item) => {
+  const txBySupplier = supplierTransactions.filter((item) => !isDeletedSupplierTransaction(item)).reduce((acc, item) => {
     if (!acc[item.supplier_id]) acc[item.supplier_id] = [];
     acc[item.supplier_id].push(item);
     return acc;
   }, {});
 
-  return suppliers
+  return (suppliers || []).filter(isVisibleSupplier)
     .map((supplier) => {
       const items = sortSupplierTransactions(txBySupplier[supplier.id] || []);
       const balance = getSupplierBalance(items);

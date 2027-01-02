@@ -3,6 +3,7 @@ import { X, RefreshCw } from 'lucide-react';
 import { useSyncStore } from '../stores/syncStore';
 import { getSyncEngine, isSessionActive } from '../utils/syncEngine';
 import { useLang } from '../context/LangContext';
+import { friendlySyncError, syncStatusLabel } from '../utils/syncCopy.js';
 
 function timeAgo(ts) {
   if (!ts) return 'never';
@@ -39,7 +40,7 @@ export default function SyncDiagnosticSheet({ open, onClose, pwaOnline, onSignIn
 
   const am = lang === 'am';
   const rows = [
-    { k: am ? 'ሁኔታ' : 'Status', v: status },
+    { k: am ? 'ሁኔታ' : 'Status', v: syncStatusLabel(status, lang) },
     { k: am ? 'የኤንጂን ኔትወርክ' : 'Engine online', v: online ? (am ? 'አዎ' : 'yes') : (am ? 'አልሆነም' : 'no') },
     { k: am ? 'የመተግበሪያ ኔትወርክ' : 'App online', v: pwaOnline ? (am ? 'አዎ' : 'yes') : (am ? 'አልሆነም' : 'no') },
     { k: am ? 'የማጠቃለያ ምልክት' : 'Auth token', v: hasToken == null ? '…' : hasToken ? (am ? 'አለ' : 'present') : (am ? 'የለም' : 'missing') },
@@ -87,10 +88,10 @@ export default function SyncDiagnosticSheet({ open, onClose, pwaOnline, onSignIn
 
         {error && (
           <div
-            className="mb-3 p-2 rounded-lg text-[12px] font-mono"
+            className="mb-3 p-2 rounded-lg text-[12px]"
             style={{ background: 'var(--color-warning-bg)', border: '1px solid var(--color-warning-border)', color: '#9a3412', wordBreak: 'break-word' }}
           >
-            {(am ? 'ስህተት: ' : 'Error: ') + String(error)}
+            {friendlySyncError(error, lang)}
           </div>
         )}
 
