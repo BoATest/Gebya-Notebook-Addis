@@ -29,6 +29,8 @@ export const COPY = {
     alreadyMember: 'You are already a member.',
     invalidPhone: 'Please enter a valid Ethiopian phone number',
     otpSent: 'Code sent! Check Telegram',
+    otpSentSms: 'Code sent! Check your SMS',
+    deliveryFailed: 'We could not send your code right now. Please try again in a moment.',
     genericError: 'Something went wrong. Please try again.',
     expired: 'This invite has expired. Ask the owner to send a new one.',
     revoked: 'This invite has been revoked.',
@@ -56,6 +58,8 @@ export const COPY = {
     alreadyMember: 'አስቀድመው አባል ናችሁ።',
     invalidPhone: 'የሚሰራ የኢትዮጵያ ስልክ ቁጥር ያስገቡ',
     otpSent: 'ኮድ ተላከ! ቴሌግራም ያረጋግጡ',
+    otpSentSms: 'ኮድ ተላከ! የጽሑፍ መልእክትዎን ያረጋግጡ',
+    deliveryFailed: 'ኮዱን አሁን መላክ አልቻልንም። እባክዎ ከጥቂት ጊዜ በኋላ ይደጉሙ።',
     genericError: 'ችግር ተፈጥሯል። እባክዎ ይደጉሙ።',
     expired: 'ይህ ጥሪ ጊዜው አልፎበታል። አዲስ ለመጠየቅ የባለቤቱን ይጠይቁ።',
     revoked: 'ይህ ጥሪ ተሰርዟል።',
@@ -195,11 +199,11 @@ export default function JoinPage() {
     setError(null);
     setLoading(true);
     try {
-      await requestOtp(formatted);
+      const sent = await requestOtp(formatted);
       setStep('otp');
-      fireToast(tx.otpSent, 3000);
+      fireToast(sent?.channel === 'sms' ? tx.otpSentSms : tx.otpSent, 3000);
     } catch (err) {
-      setError(err.message || tx.genericError);
+      setError(err?.code === 'OTP_DELIVERY_FAILED' ? tx.deliveryFailed : (err.message || tx.genericError));
     } finally {
       setLoading(false);
     }

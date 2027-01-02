@@ -93,13 +93,18 @@ router.post("/otp", async (req, res) => {
     consumed: false,
   });
 
-  // Send OTP via Telegram if user has a linked chat_id
-  if (user?.telegramChatId) {
+  // R-5: report delivery honestly. Previously both senders ran inside a
+  // swallow-all try/catch and the route still answered { ok: true, sent: true },
+  // so a Telegram/SMS outage left the user waiting for a code that never came.
+  const channel: "telegram" | "sms" = user?.telegramChatId ? "telegram" : "sms";
+  let delivered = false;
+  if (channel === "telegram") {
     try {
       await sendTelegramTextMessage(
-        user.telegramChatId,
+        user!.telegramChatId!,
         `Your Gebya login code: ${plainOtp}\n\nThis code expires in 10 minutes. Do not share it with anyone.`
       );
+      delivered = true;
     } catch (err) {
       console.error("[auth:otp] Telegram send failed:", err);
     }
@@ -108,17 +113,38 @@ router.post("/otp", async (req, res) => {
     try {
       const { sendSms } = await import("../services/smsSender.js");
       await sendSms(normalizedPhone, `Your Gebya login code: ${plainOtp}. Expires in 10 min. Do not share.`);
+      delivered = true;
     } catch (err) {
       console.error("[auth:otp] SMS send failed:", err);
     }
   }
 
-  // In dev, return the OTP for testing
+  // In dev, return the OTP for testing (delivery may be unavailable locally).
   if (process.env.NODE_ENV === "development") {
-    return res.json({ ok: true, phone_number: normalizedPhone, otp: plainOtp });
+    return res.json({ ok: true, phone_number: normalizedPhone, otp: plainOtp, sent: delivered, channel });
   }
 
-  return res.json({ ok: true, phone_number: normalizedPhone, sent: true });
+  if (!delivered) {
+    // Retire the undelivered code so it cannot be used if it leaks, and tell
+    // the client so it can offer "Resend code" instead of waiting forever.
+    try {
+      await requireDb().update(otps)
+        .set({ consumed: true })
+        .where(and(eq(otps.phoneNumber, normalizedPhone), eq(otps.consumed, false)));
+    } catch (err) {
+      console.error("[auth:otp] Failed to retire undelivered OTP:", err);
+    }
+    const via = channel === "telegram" ? "Telegram" : "SMS";
+    return res.status(503).json({
+      ok: false,
+      sent: false,
+      channel,
+      code: "OTP_DELIVERY_FAILED",
+      error: `We couldn't send your login code by ${via}. Please try again in a moment.`,
+    });
+  }
+
+  return res.json({ ok: true, phone_number: normalizedPhone, sent: true, channel });
 });
 
 // --- POST /api/auth/verify ---

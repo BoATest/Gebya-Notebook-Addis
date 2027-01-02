@@ -91,6 +91,9 @@ export async function requestOtp(phoneNumber) {
   if (!res.ok) {
     const err = new Error(data.message || data.error || 'Failed to send OTP');
     err.status = res.status;
+    // R-5: OTP_DELIVERY_FAILED means the server could not reach Telegram/SMS;
+    // callers can show a localized retry hint instead of the raw server copy.
+    err.code = data.code;
     throw err;
   }
   return data;
