@@ -888,7 +888,7 @@ export default function AppShell() {
     }
   };
 
-  const handleAddTransaction = async (transaction) => {
+  const handleAddTransaction = async (transaction, options = {}) => {
     try {
       // Enforce max_transactions_per_month entitlement
       const { entitlements } = await getCurrentEntitlements();
@@ -1133,7 +1133,9 @@ export default function AppShell() {
       // Non-destructive confirmation only. Corrections are made by tapping the
       // transaction row (Today/History) → edit/delete, which unwinds related
       // records (customer credit, Telegram, cloud-proof) via the proper paths.
-      fireToast(safeToastMsg, isOnlineNow ? 4000 : 4500);
+      if (!options?.suppressSuccessToast) {
+        fireToast(safeToastMsg, isOnlineNow ? 4000 : 4500);
+      }
 
       // Return the saved record so capture surfaces (Sale Workspace) can
       // offer the post-save UNDO via the soft-delete path.
@@ -1191,7 +1193,7 @@ export default function AppShell() {
         } catch (err) {
           if (import.meta.env.DEV) console.error('Undo delete transaction failed:', err);
         }
-      });
+      }, t.toastUndoAction || (lang === 'am' ? 'መልስ' : 'Undo'));
     } catch (err) {
       if (import.meta.env.DEV) console.error('Failed to delete:', err);
     }
@@ -1637,7 +1639,7 @@ export default function AppShell() {
       } catch (err) {
         if (import.meta.env.DEV) console.error('Undo delete customer_transaction failed:', err);
       }
-    });
+    }, t.toastUndoAction || (lang === 'am' ? 'መልስ' : 'Undo'));
   };
 
   const handleSaveCustomerTransactionUnsafe = async (payload) => {
