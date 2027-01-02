@@ -1,5 +1,9 @@
 # Gebya Platform — Comprehensive Technical & Product Documentation
 
+> **Reference note:** June 2026 platform snapshot prepared for an external
+> evaluation. Use the root `README.md` and current code as the source of truth
+> for architecture, environment variables, routes, and product behavior.
+
 **Prepared for**: Google AI Studio Evaluation  
 **Platform Name**: Gebya (ገበያ) — "Market" in Amharic  
 **Version**: 1.0 (MVP + Phase 1 Features)  

@@ -1,4 +1,7 @@
-# REVERT — Rollback Runbook
+# Rollback Runbook
+
+> Formerly `REVERT.md` at the repo root. This runbook covers code, API bundle,
+> database migration, and feature-flag rollback.
 
 Production runs as **two separate Vercel projects** (frontend `artifacts/gebya`, API `artifacts/api-server`). Pick the smallest layer that fixes the problem; when a change spans both, roll back both. Read the "Code + DB are one unit" warning before touching the database.
 
@@ -25,7 +28,7 @@ If the failure is a bad environment variable rather than code: fix the variable 
 
 ## 3. Database migration rollback (0007 money numeric / 0008 perf indexes)
 
-Source: `MIGRATION_PLAN_NUMERIC_MONEY.md` §4. Summary:
+Source: [`docs/migrations/numeric-money.md`](../migrations/numeric-money.md) §4. Summary:
 
 1. **Before any migration:** `pg_dump "$DATABASE_URL" > pre_money_migration_$(date +%F).sql` **and** create a Neon branch/snapshot from Production. Record the restore point / LSN.
 2. The migration SQL is transaction-wrapped (`BEGIN/COMMIT`). A failure mid-flight rolls back automatically; there is no partial state.

@@ -13,7 +13,7 @@ Goal: remove the blockers a CTO/consultant review found between the current prod
 | P4 | Managers could edit peer managers' permissions; legacy route let managers create managers | P1 security | **Done** — role hierarchy enforced server-side |
 | P5 | Device approve/reject/revoke skipped the owner check when `shop_id` was NULL | P1 security | **Done** — unassigned devices can only be acted on by their registering user |
 | P6 | Restore-from-backup and clear-all-data left `sync_outbox` populated, so stale queued edits could be pushed over restored data | P1 data | **Done** — outbox cleared inside the same transaction |
-| P7 | No root README, no rollback runbook, no env-var reference; `replit.md` claimed "no backend" | P1 docs | **Done** — see repo root |
+| P7 | No root README, no rollback runbook, no env-var reference; `docs/archive/replit.md` claimed "no backend" | P1 docs | **Done** — see root `README.md` and `docs/README.md` |
 | — | CI unblockers: malformed `pnpm-workspace.yaml` catalog, broken `pnpm-lock.yaml`, API typecheck error on numeric money, stale committed API bundle | blocker | **Done** |
 | P8 / D1 | No real paid path — "Upgrade" only sets `plan_tier` in IndexedDB, "No payment is taken" | business | **Decision needed** — see `monetization-decision.md` |
 | P9 | i18n fragmented (~1000 inline `lang === 'am' ? … : …` ternaries) | quality | **In progress** — `PartialPaymentSheet`, `TodayBusiness`, `SettingsGroupedPage`, `TransactionForm`, `AuthRequiredPrompt`, and `JoinPage` moved to `COPY` objects; `AuthGate` inline string moved to its dictionary; `i18n:progress` script added; 909 inline occurrences remain across 90 files; review packet regenerated with 0 needs-fix; see `p9-i18n-consolidation.md` |
@@ -43,7 +43,7 @@ Goal: remove the blockers a CTO/consultant review found between the current prod
 ### Tooling / CI
 - `pnpm-workspace.yaml` — removed duplicate/mis-indented `vite` and `zod` catalog entries; `pnpm install --frozen-lockfile` passes.
 - `pnpm-lock.yaml` — regenerated from the last healthy lockfile with `pnpm install --lockfile-only`; only vite-related churn.
-- `README.md`, `REVERT.md`, `.env.example` (API + frontend), `plans/*`, `replit.md` corrections.
+- `README.md`, `docs/runbooks/rollback.md`, `.env.example` (API + frontend), `plans/*`, and `docs/archive/replit.md` corrections.
 
 ## Verification (run locally, Node 22 / pnpm 11)
 

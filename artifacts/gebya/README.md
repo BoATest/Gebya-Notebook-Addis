@@ -160,7 +160,7 @@ That is intentionally out of scope for the current beta path.
 
 The code is done. The next move is putting it in front of 5-10 real shop owners.
 
-See `FIELD_TEST_PROTOCOL.md` for the complete testing guide, including:
+See [`docs/operations/field-test-protocol.md`](../../docs/operations/field-test-protocol.md) for the complete testing guide, including:
 - Who to pick (5-10 shops with specific criteria)
 - What to say when handing them the phone
 - What to watch for in week 1 (without biasing them)

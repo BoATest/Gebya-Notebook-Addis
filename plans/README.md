@@ -1,6 +1,6 @@
 # Plans & Open Decisions
 
-Working index for launch readiness. These files are current; historical root-level `*.md` reports are not.
+Working index for launch readiness. These files are current; historical snapshots in `docs/archive/` are not.
 
 | File | Status | What it covers |
 | --- | --- | --- |
