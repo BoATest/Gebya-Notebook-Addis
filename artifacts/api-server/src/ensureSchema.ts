@@ -162,10 +162,31 @@ export interface SchemaResult {
   error?: string;
 }
 
+function errorChain(e: unknown): unknown[] {
+  const chain: unknown[] = [];
+  let current: unknown = e;
+  for (let depth = 0; current && depth < 5; depth++) {
+    chain.push(current);
+    current = (current as { cause?: unknown } | null)?.cause;
+  }
+  return chain;
+}
+
 function isMissingTableError(e: unknown): boolean {
-  const code = (e as { code?: string } | null)?.code;
-  const msg = e instanceof Error ? e.message : String(e);
-  return code === "42P01" || /does not exist|no such table/i.test(msg);
+  return errorChain(e).some((entry) => {
+    const candidate = entry as { code?: string; message?: string } | null;
+    const msg = candidate?.message ?? String(entry);
+    return candidate?.code === "42P01" || /does not exist|no such table/i.test(msg);
+  });
+}
+
+function describeError(e: unknown): string {
+  const parts = errorChain(e).map((entry) => {
+    const candidate = entry as { code?: string; message?: string } | null;
+    const msg = candidate?.message ?? String(entry);
+    return candidate?.code ? `${candidate.code}: ${msg}` : msg;
+  });
+  return [...new Set(parts)].join(" | ");
 }
 
 async function readLedgerVersion(): Promise<{ tableExists: boolean; version: string | null }> {
@@ -278,7 +299,7 @@ export async function runSchemaBootstrap(options: { apply?: boolean; force?: boo
       console.error(`[migrate] schema ${BOOTSTRAP_VERSION} incomplete: ${fail.n} statement(s) failed — version not recorded`);
     }
   } catch (e) {
-    result.error = e instanceof Error ? e.message : String(e);
+    result.error = describeError(e);
     console.error("[migrate] schema bootstrap failed:", result.error);
   }
 
