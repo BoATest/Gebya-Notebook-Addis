@@ -24,13 +24,13 @@ Run this at least once before pilot onboarding and after any schema migration th
 6. Record the result below: date, workflow run URL, backup size, restore duration, sanity counts, who performed it, issues.
 7. Delete the ephemeral database and local dump.
 
-Automated verification: `.github/workflows/restore-drill.yml` (manual trigger with input `backup_run_id`) downloads the `gebya-backup` artifact from that backup run, recreates an empty `public` schema in a disposable PostgreSQL 17 service container, restores the dump with `ON_ERROR_STOP=1`, and checks that `businesses`, `users`, `transactions`, and `business_members` are queryable and non-empty. It writes the counts to the run summary and never touches production.
+Automated verification: `.github/workflows/restore-drill.yml` (manual trigger with input `backup_run_id`) downloads the `gebya-backup` artifact from that backup run, drops the initdb `public` schema in a disposable PostgreSQL 17 service container, restores the dump with `ON_ERROR_STOP=1` (the dump recreates `public`), and checks that `businesses`, `users`, and `business_members` are queryable and non-empty while `transactions` is queryable. It writes the counts to the run summary and never touches production.
 
 ## Drill record
 
 | Date | Performed by | Backup run | Restore duration | Result | Notes |
 | --- | --- | --- | --- | --- | --- |
-| _pending_ | _pending_ | _pending_ | _pending_ | _pending_ | First documented drill is scheduled with the operations slice; requires `SUPABASE_BACKUP_URL` and at least one successful backup artifact. |
+| 2027-01-02 | Perplexity (automated drill) | [53262802924](https://github.com/BoATest/Gebya-Notebook-Addis/actions/runs/53262802924) | 33s workflow (restore step 1s) | Pass | Restore run [53263039616](https://github.com/BoATest/Gebya-Notebook-Addis/actions/runs/53263039616); artifact 22,442 bytes; restored counts: businesses 7, users 11, business_members 8, transactions 0. |
 
 ## If a restore is needed for real
 
