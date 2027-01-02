@@ -3,6 +3,11 @@ import { formatEthiopian } from '../../../utils/ethiopianCalendar';
 import { isSessionActive, destroySyncEngine } from '../../../utils/syncEngine';
 import { apiFetch } from '../../../utils/shared-ui.jsx';
 import { escapeCsv as csvCell } from '../../../utils/csv.js';
+import {
+  validateBackupForRestore,
+  isRestorableSettingKey,
+  RESTORE_SYNC_TABLES,
+} from './backupValidation.js';
 
 
 const buildCsvSection = (title, headers, rows) =>
@@ -164,9 +169,38 @@ export const clearAllData = async (setCleared, setShowClearConfirm) => {
   setTimeout(() => window.location.reload(), 800);
 };
 
+async function readCurrentShopIdentity() {
+  let currentBusinessId = null;
+  let currentShopId = null;
+  try {
+    const bizRow = await db.settings.get('gebya_business_id');
+    currentBusinessId = bizRow?.value ?? null;
+  } catch { /* non-fatal: no local shop identity yet */ }
+  try {
+    const identity = await db.identity.get('me');
+    currentShopId = identity?.shop_id ?? null;
+  } catch { /* non-fatal: identity store may not exist yet */ }
+  return { currentBusinessId, currentShopId };
+}
+
+export const previewBackupRestore = async (data) => {
+  const { currentBusinessId, currentShopId } = await readCurrentShopIdentity();
+  return validateBackupForRestore(data, { currentBusinessId, currentShopId });
+};
+
 export const restoreFromJSON = async (data) => {
-  if (!data?.tables) throw new Error('Invalid backup');
-  const { tables } = data;
+  const { currentBusinessId, currentShopId } = await readCurrentShopIdentity();
+  const validated = validateBackupForRestore(data, { currentBusinessId, currentShopId });
+  const { tables, counts, droppedSettings } = validated;
+  const shouldQueueForSync = isSessionActive();
+
+  // Stop hooks/listeners before mutating. Validation above already completed,
+  // so invalid input never interrupts an active sync or touches local data.
+  try { destroySyncEngine(); } catch { /* not initialised */ }
+
+  let queuedCount = 0;
+  const restoredAt = Date.now();
+
   await db.transaction(
     'rw',
     db.transactions, db.customers, db.customer_transactions, db.catalog_entries,
@@ -174,12 +208,31 @@ export const restoreFromJSON = async (data) => {
     db.suggestion_log, db.cross_shop_unmatched, db.credit_records, db.credit_payment_logs, db.daily_closings,
     db.sync_outbox,
     async () => {
-      // Preserve device/session-bound settings before wiping.
-      const preserved = {};
-      for (const key of ['gebya_auth_token', 'privacy_mode', 'gebya_device_id']) {
-        const row = await db.settings.get(key).catch(() => null);
-        if (row) preserved[key] = row;
-      }
+      // Keep every local-only setting (device id, shop/business id, session and
+      // sync state, entitlement cache, drafts, unknown local keys). For
+      // shop-data settings, use the backup value when supplied and keep the
+      // current value when the backup does not mention that key.
+      const backupSettings = tables.settings || [];
+      const backupSettingKeys = new Set(backupSettings.map((row) => row.key));
+      const localSettings = await db.settings.toArray();
+      const preservedSettings = localSettings.filter(
+        (row) => !isRestorableSettingKey(row.key) || !backupSettingKeys.has(row.key),
+      );
+      const restoredSettings = backupSettings
+        .filter((row) => isRestorableSettingKey(row.key))
+        .map((row) => ({
+          ...row,
+          created_at: row.created_at ?? restoredAt,
+          // KV sync pushes rows newer than the current cursor; stamping restored
+          // settings now makes them eligible even when the backup is old.
+          updated_at: restoredAt,
+        }));
+      const restoredAnalytics = (tables.analytics || []).map((row) => ({
+        ...row,
+        created_at: row.created_at ?? restoredAt,
+        updated_at: restoredAt,
+      }));
+
       await Promise.all([
         db.transactions.clear(), db.customers.clear(),
         db.customer_transactions.clear(), db.catalog_entries.clear(),
@@ -196,21 +249,48 @@ export const restoreFromJSON = async (data) => {
         // over the restored (or intentionally cleared) data.
         db.sync_outbox.clear(),
       ]);
-      if (Object.keys(preserved).length) await db.settings.bulkPut(Object.values(preserved));
-      if (Array.isArray(tables.customers))             await db.customers.bulkAdd(tables.customers);
-      if (Array.isArray(tables.suppliers))             await db.suppliers.bulkAdd(tables.suppliers);
-      if (Array.isArray(tables.catalog_entries))       await db.catalog_entries.bulkAdd(tables.catalog_entries);
-      if (Array.isArray(tables.staff_members))         await db.staff_members.bulkAdd(tables.staff_members);
-      if (Array.isArray(tables.transactions))          await db.transactions.bulkAdd(tables.transactions);
-      if (Array.isArray(tables.customer_transactions)) await db.customer_transactions.bulkAdd(tables.customer_transactions);
-      if (Array.isArray(tables.supplier_transactions)) await db.supplier_transactions.bulkAdd(tables.supplier_transactions);
-      if (Array.isArray(tables.settings))              await db.settings.bulkAdd(tables.settings);
-      if (Array.isArray(tables.analytics))             await db.analytics.bulkAdd(tables.analytics);
-      if (Array.isArray(tables.suggestion_log))        await db.suggestion_log.bulkAdd(tables.suggestion_log);
-      if (Array.isArray(tables.cross_shop_unmatched))  await db.cross_shop_unmatched.bulkAdd(tables.cross_shop_unmatched);
-      if (Array.isArray(tables.credit_records))        await db.credit_records.bulkAdd(tables.credit_records);
-      if (Array.isArray(tables.credit_payment_logs))   await db.credit_payment_logs.bulkAdd(tables.credit_payment_logs);
-      if (Array.isArray(tables.daily_closings))        await db.daily_closings.bulkAdd(tables.daily_closings);
-    }
+
+      if (preservedSettings.length) await db.settings.bulkPut(preservedSettings);
+      if (restoredSettings.length) await db.settings.bulkPut(restoredSettings);
+      if (tables.customers?.length) await db.customers.bulkAdd(tables.customers);
+      if (tables.suppliers?.length) await db.suppliers.bulkAdd(tables.suppliers);
+      if (tables.catalog_entries?.length) await db.catalog_entries.bulkAdd(tables.catalog_entries);
+      if (tables.staff_members?.length) await db.staff_members.bulkAdd(tables.staff_members);
+      if (tables.transactions?.length) await db.transactions.bulkAdd(tables.transactions);
+      if (tables.customer_transactions?.length) await db.customer_transactions.bulkAdd(tables.customer_transactions);
+      if (tables.supplier_transactions?.length) await db.supplier_transactions.bulkAdd(tables.supplier_transactions);
+      if (restoredAnalytics.length) await db.analytics.bulkAdd(restoredAnalytics);
+      if (tables.suggestion_log?.length) await db.suggestion_log.bulkAdd(tables.suggestion_log);
+      if (tables.cross_shop_unmatched?.length) await db.cross_shop_unmatched.bulkAdd(tables.cross_shop_unmatched);
+      if (tables.credit_records?.length) await db.credit_records.bulkAdd(tables.credit_records);
+      if (tables.credit_payment_logs?.length) await db.credit_payment_logs.bulkAdd(tables.credit_payment_logs);
+      if (tables.daily_closings?.length) await db.daily_closings.bulkAdd(tables.daily_closings);
+
+      if (shouldQueueForSync) {
+        const outboxRows = [];
+        for (const tableName of RESTORE_SYNC_TABLES) {
+          for (const row of tables[tableName] || []) {
+            outboxRows.push({
+              key: `${tableName}:${row.id}`,
+              table: tableName,
+              record_id: row.id,
+              created_at: restoredAt,
+            });
+          }
+        }
+        if (outboxRows.length) {
+          await db.sync_outbox.bulkPut(outboxRows);
+          queuedCount = outboxRows.length;
+        }
+      }
+    },
   );
+
+  return {
+    counts,
+    droppedSettings,
+    localOnly: !shouldQueueForSync,
+    syncQueued: shouldQueueForSync && queuedCount > 0,
+    queuedCount,
+  };
 };
