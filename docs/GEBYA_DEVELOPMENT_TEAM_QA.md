@@ -79,7 +79,7 @@
 - Web Speech API with Amharic locale; transcript + detected total shown for confirm/fix/re-record; non-blocking fallback to manual. (The cloud Whisper pipeline in the deep-dive doc is **optional/phase-2**; the working path today is on-device Web Speech.)
 
 **8. Telegram integration — ✅**
-- Per-customer linking (QR/bot link/manual), notification queue that drains when online, delivery-state tracking per transaction (`telegram_delivery_state`, `telegram_delivery_error`, `telegram_delivery_attempted_at`), resend support (tests: `telegram-resend.spec.ts`, `telegram-slow-network.spec.ts`).
+- Per-customer linking (QR/bot link/manual), notification queue that drains when online, delivery-state tracking per transaction (`telegram_delivery_state`, `telegram_delivery_error`, `telegram_delivery_attempted_at`), resend support (see `docs/testing.md` for the current local E2E coverage).
 - Server bot (`telegramBotClient.js`) with webhook verification and customer-language confirmations; **never blocks** a save when Telegram is unlinked.
 
 **9. Settings — ✅**

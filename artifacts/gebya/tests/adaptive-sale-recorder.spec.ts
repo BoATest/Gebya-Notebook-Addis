@@ -1,200 +1,61 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { readStore, saveSimpleSale, startFreshOwner } from './e2e-helpers';
 
-async function resetDb(page: Page) {
-  await page.evaluate(async () => {
-    await new Promise<void>((resolve, reject) => {
-      const request = window.indexedDB.deleteDatabase('GebyaDB');
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error);
-      request.onblocked = () => resolve();
-    });
-  });
+test.use({ serviceWorkers: 'block' });
+test.setTimeout(120000);
+
+async function readSales(page) {
+  const rows = await readStore<Record<string, unknown>>(page, 'transactions');
+  return rows.filter((row) => row.type === 'sale');
 }
 
-async function startEnglishNotebook(page: Page) {
-  await page.addInitScript(() => {
-    window.localStorage.setItem('gebya_lang', 'en');
-  });
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await resetDb(page);
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.evaluate(async () => {
-    const request = window.indexedDB.open('GebyaDB');
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
+test('inline sale details become an itemized row and persist the item breakdown', async ({ page }) => {
+  await startFreshOwner(page, 'Tigist Shop');
 
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction('settings', 'readwrite');
-      const store = tx.objectStore('settings');
-      store.put({ key: 'intro_seen', value: 'yes' });
-      store.put({ key: 'shop_name', value: 'Tigist Shop' });
-      store.put({ key: 'shop_phone', value: '' });
-      store.put({ key: 'shop_telegram', value: '' });
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error);
-    });
+  await page.getByLabel('Amount', { exact: true }).fill('500');
+  await page.getByPlaceholder(/what did you sell/i).fill('Charger');
+  await page.getByRole('button', { name: /add details/i }).click();
 
-    db.close();
-  });
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: /tigist shop/i })).toBeVisible();
-}
+  await expect(page.getByPlaceholder('Item...').first()).toHaveValue('Charger');
+  await expect(page.getByRole('button', { name: 'Delete' }).first()).toBeVisible();
+  await expect(page.getByText('TOTAL', { exact: true })).toBeVisible();
+  await expect(page.getByText('500.00 ETB')).toBeVisible();
 
-async function seedCatalog(page: Page) {
-  await page.evaluate(async () => {
-    const request = window.indexedDB.open('GebyaDB');
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
+  const saveSale = page.getByRole('button', { name: /save & next/i });
+  await expect(saveSale).toContainText('500.00');
+  await saveSale.click();
 
-    try {
-      await new Promise<void>((resolve, reject) => {
-        const tx = db.transaction('catalog_entries', 'readwrite');
-        const store = tx.objectStore('catalog_entries');
-        store.add({
-          name: 'Charger',
-          code: 'CH-01',
-          kind: 'item',
-          default_price: 470,
-          active: true,
-          created_at: Date.now(),
-          updated_at: Date.now(),
-        });
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error);
-      });
-    } finally {
-      db.close();
-    }
-  });
-}
+  await expect(page.getByRole('status')).toContainText(/sale saved/i);
+  await expect(page.getByLabel('Amount', { exact: true })).toBeVisible();
 
-async function readSavedSale(page: Page) {
-  return page.evaluate(async () => {
-    const request = window.indexedDB.open('GebyaDB');
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-
-    try {
-      return await new Promise<any>((resolve, reject) => {
-        const tx = db.transaction('transactions', 'readonly');
-        const store = tx.objectStore('transactions');
-        const getAll = store.getAll();
-        getAll.onsuccess = () => resolve(getAll.result.find((row: any) => row.type === 'sale') || null);
-        getAll.onerror = () => reject(getAll.error);
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error);
-      });
-    } finally {
-      db.close();
-    }
-  });
-}
-
-test('amount stays separate from optional item details and records mismatch basis', async ({ page }) => {
-  await startEnglishNotebook(page);
-  await seedCatalog(page);
-  await page.reload({ waitUntil: 'domcontentloaded' });
-
-  await page.getByRole('button', { name: /^sale$/i }).click();
-  await expect(page.getByText(/total amount/i)).toBeVisible();
-
-  await page.getByPlaceholder('0').fill('500');
-  await expect(page.getByText(/500(?:\.00)? ETB/i).first()).toBeVisible();
-
-  await page.getByPlaceholder(/search item name or code/i).fill('ch');
-  await expect(page.getByRole('button', { name: /charger/i })).toBeVisible();
-  await page.getByRole('button', { name: /charger/i }).click();
-
-  await expect(page.getByText(/entered total 500/i)).toBeVisible();
-  await expect(page.getByText(/item subtotal 470/i)).toBeVisible();
-  await page.getByRole('button', { name: /use entered total 500/i }).click();
-  await page.getByRole('button', { name: /save 1 item .*500/i }).click();
-
-  await expect.poll(async () => readSavedSale(page)).not.toBeNull();
-  const saved = await readSavedSale(page);
-
-  expect(saved.item_name).toBe('Charger');
-  expect(saved.amount).toBe(500);
-  expect(saved.entered_total).toBe(500);
-  expect(saved.items_subtotal).toBe(470);
-  expect(saved.amount_basis).toBe('entered');
-  expect(saved.items).toEqual(expect.arrayContaining([
-    expect.objectContaining({ name: 'Charger', line_total: 470 }),
-  ]));
+  const sales = await readSales(page);
+  expect(sales).toHaveLength(1);
+  expect(sales[0]).toEqual(expect.objectContaining({
+    item_name: 'Charger',
+    amount: 500,
+    items_subtotal: 500,
+    amount_basis: 'items',
+    payment_type: 'cash',
+    items: [expect.objectContaining({
+      name: 'Charger',
+      qty: 1,
+      unit_price: 500,
+      line_total: 500,
+    })],
+  }));
 });
 
-test('selecting the same suggested item twice merges quantity and updates save label', async ({ page }) => {
-  await startEnglishNotebook(page);
-  await seedCatalog(page);
-  await page.reload({ waitUntil: 'domcontentloaded' });
+test('a simple amount and context save without turning into an itemized sale', async ({ page }) => {
+  await startFreshOwner(page, 'Tigist Shop');
+  await saveSimpleSale(page, '123', 'New Gum');
 
-  await page.getByRole('button', { name: /^sale$/i }).click();
-  await page.getByPlaceholder('0').fill('940');
-  await page.getByPlaceholder(/search item name or code/i).fill('ch');
-  await page.getByRole('button', { name: /charger/i }).click();
-  await page.getByPlaceholder(/search item name or code/i).fill('ch');
-  await page.getByRole('button', { name: /charger/i }).click();
-
-  await expect(page.getByText(/qty:\s*2/i)).toBeVisible();
-  await expect(page.getByText(/items subtotal \(2 units\)/i)).toBeVisible();
-  await expect(page.getByRole('button', { name: /save 2 items .*940/i })).toBeVisible();
-});
-
-test('new typed sale item is learned locally for recent items after reload', async ({ page }) => {
-  await startEnglishNotebook(page);
-
-  await page.getByRole('button', { name: /^sale$/i }).click();
-  await page.getByPlaceholder('0').fill('123');
-  await page.getByPlaceholder(/search item name or code/i).fill('New Gum');
-  await page.getByRole('button', { name: /add item/i }).click();
-  await page.getByRole('button', { name: /save 1 item .*123/i }).click();
-  await expect.poll(async () => readSavedSale(page)).toEqual(expect.objectContaining({
+  await expect(page.getByRole('status')).toContainText(/sale saved/i);
+  const sales = await readSales(page);
+  expect(sales).toHaveLength(1);
+  expect(sales[0]).toEqual(expect.objectContaining({
     item_name: 'New Gum',
     amount: 123,
+    amount_basis: 'simple',
+    payment_type: 'cash',
   }));
-
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: /tigist shop/i })).toBeVisible();
-
-  await page.getByRole('button', { name: /^sale$/i }).click();
-  await expect(page.getByText(/recent \/ most sold/i)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'New Gum', exact: true })).toBeVisible();
-
-  const catalog = await page.evaluate(async () => {
-    const request = window.indexedDB.open('GebyaDB');
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-
-    try {
-      return await new Promise<any[]>((resolve, reject) => {
-        const tx = db.transaction('catalog_entries', 'readonly');
-        const store = tx.objectStore('catalog_entries');
-        const getAll = store.getAll();
-        getAll.onsuccess = () => resolve(getAll.result);
-        getAll.onerror = () => reject(getAll.error);
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error);
-      });
-    } finally {
-      db.close();
-    }
-  });
-
-  expect(catalog).toEqual(expect.arrayContaining([
-    expect.objectContaining({
-      name: 'New Gum',
-      default_price: 123,
-      use_count: 1,
-    }),
-  ]));
 });

@@ -5,15 +5,6 @@ test('first-run onboarding is lean and deterministic', async ({ page }) => {
     window.localStorage.setItem('gebya_lang', 'en');
   });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.evaluate(async () => {
-    await new Promise<void>((resolve, reject) => {
-      const request = window.indexedDB.deleteDatabase('GebyaDB');
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error);
-      request.onblocked = () => resolve();
-    });
-  });
-  await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByText(/select account type|የአጠቃቀም አይነት ይምረጡ/i)).toBeVisible();
   await expect(page.getByRole('button', { name: /shop owner|የሱቅ ባለቤት የራስዎን ማስታወሻ ይፍጠሩ/i })).toBeVisible();
   await expect(page.getByRole('button', { name: /join a shop|ሱቅ ይቀላቀሉ እንደ ሰራተኛ ይገናኙ/i })).toBeVisible();
@@ -24,11 +15,11 @@ test('first-run onboarding is lean and deterministic', async ({ page }) => {
   await expect(page.getByRole('button', { name: /start using gebya|rocket start using gebya|ጀምር|start/i })).toBeVisible();
   await page.getByPlaceholder('Enter your name').fill('Tigist Shop');
   await page.getByRole('button', { name: /start using gebya|rocket start using gebya|ጀምር|start/i }).click();
-  await expect(page.getByText(/tigist shop/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: /recording as tigist shop/i })).toBeVisible();
   await expect(page.locator('nav').getByRole('button', { name: /today/i })).toBeVisible();
   await expect(page.getByText(/start your notebook|select account type|የአጠቃቀም አይነት ይምረጡ/i)).toHaveCount(0);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.getByText(/tigist shop/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: /recording as tigist shop/i })).toBeVisible();
   await expect(page.getByText(/start your notebook|select account type|የአጠቃቀም አይነት ይምረጡ/i)).toHaveCount(0);
 });
 
@@ -102,15 +93,6 @@ test('Gate C: owner is stamped same-session (before /api/me) and never downgrade
   });
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.evaluate(async () => {
-    await new Promise<void>((resolve, reject) => {
-      const request = window.indexedDB.deleteDatabase('GebyaDB');
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error);
-      request.onblocked = () => resolve();
-    });
-  });
-  await page.reload({ waitUntil: 'domcontentloaded' });
   // 1 - pick "Shop Owner".
   await expect(page.getByText(/select account type/i)).toBeVisible();
   await page.getByRole('button', { name: /shop owner/i }).click();
@@ -119,7 +101,7 @@ test('Gate C: owner is stamped same-session (before /api/me) and never downgrade
   await expect(page.getByPlaceholder('Enter your name')).toBeVisible();
   await page.getByPlaceholder('Enter your name').fill('Gate C Shop');
   await page.getByRole('button', { name: /start using gebya|start/i }).click();
-  await expect(page.getByText(/gate c shop/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: /recording as gate c shop/i })).toBeVisible();
 
   // 3 - OWNER STATE IS LIVE WHILE /api/me IS STILL PENDING.
   //     meLanded has NOT been released. This is the assertion the bug fails:
@@ -156,7 +138,7 @@ test('Gate C: owner is stamped same-session (before /api/me) and never downgrade
   // 4 - release auth. /api/me now answers as owner: assert NO downgrade.
   releaseMe();
   await expect(page.locator('nav').getByRole('button', { name: /(^|\s)Staff(\s|$)/i })).toBeVisible();
-  await expect(page.getByText(/gate c shop/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: /recording as gate c shop/i })).toBeVisible();
   await expect(page.getByText(/start your notebook|select account type/i)).toHaveCount(0);
   await expect
     .poll(async () => (await readStampedPermissions())?.value?.role ?? null, { timeout: 5000 })
@@ -165,7 +147,7 @@ test('Gate C: owner is stamped same-session (before /api/me) and never downgrade
   // 5 - returning owner: reload must not drop back to staff fall-through.
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('nav').getByRole('button', { name: /(^|\s)Staff(\s|$)/i })).toBeVisible();
-  await expect(page.getByText(/gate c shop/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: /recording as gate c shop/i })).toBeVisible();
   await expect
     .poll(async () => (await readStampedPermissions())?.value?.role ?? null, { timeout: 5000 })
     .toBe('owner');

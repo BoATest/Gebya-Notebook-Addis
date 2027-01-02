@@ -1,25 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
+import { navTab, saveSimpleSale, startFreshOwner } from './e2e-helpers';
 
 const CLOUD_PROOF_KIND = 'cloud_proof_upsert';
 const DEVICE_KEY = 'cloud_proof_device_id';
 
+test.setTimeout(120000);
+
 async function startFreshShop(page: Page) {
-  await page.addInitScript(() => {
-    window.localStorage.setItem('gebya_lang', 'en');
-  });
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.evaluate(async () => {
-    await new Promise<void>((resolve, reject) => {
-      const request = window.indexedDB.deleteDatabase('GebyaDB');
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error);
-      request.onblocked = () => resolve();
-    });
-  });
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.getByPlaceholder(/e\.g\. tigist/i).fill('Tigist Shop');
-  await page.getByRole('button', { name: /start using gebya/i }).click();
-  await expect(page.getByText(/tigist shop/i)).toBeVisible();
+  await startFreshOwner(page, 'Tigist Shop');
 }
 
 async function readStore<T = any>(page: Page, storeName: string): Promise<T[]> {
@@ -129,17 +117,16 @@ test('offline sale and expense get cloud proof contract rows without sensitive p
   await startFreshShop(page);
   await context.setOffline(true);
 
-  await page.getByRole('button', { name: /^sale$/i }).click();
-  await page.getByPlaceholder(/add details|bread|sugar/i).fill('Sugar private item');
-  await page.getByPlaceholder('0').fill('250');
-  await page.getByRole('button', { name: /save sale/i }).click();
-  await expect(page.getByText(/sugar private item/i)).toBeVisible();
+  await saveSimpleSale(page, '250', 'Sugar private item');
+  await expect(page.getByText(/sugar private item/i).first()).toBeVisible();
 
   await page.getByRole('button', { name: /^expense$/i }).click();
+  await expect(page.getByRole('heading', { name: /expense/i })).toBeVisible();
+  await page.getByPlaceholder('0').last().fill('90');
   await page.getByPlaceholder(/add details/i).fill('Rent private note');
-  await page.getByPlaceholder('0').fill('90');
   await page.getByRole('button', { name: /save expense/i }).click();
-  await expect(page.getByText(/rent private note/i)).toBeVisible();
+  await expect(page.getByText(/rent private note/i).first()).toBeVisible();
+  await waitForStoreCount(page, 'transactions', 2);
 
   const device = await readSetting(page, DEVICE_KEY);
   expect(device?.value).toEqual(expect.any(String));
@@ -165,25 +152,24 @@ test('offline sale and expense get cloud proof contract rows without sensitive p
 
 test('offline customer dubie and payment get cloud proof contract rows', async ({ page, context }) => {
   await startFreshShop(page);
-  await page.locator('nav').getByRole('button', { name: /credit/i }).click();
-  await page.getByRole('button', { name: /add (your first )?customer/i }).click();
-  await page.getByPlaceholder(/e\.g\. tigist/i).fill('Almaz Secret');
-  await page.getByPlaceholder(/9x/i).fill('912345678');
-  await page.getByRole('button', { name: /save customer/i }).click();
-  await expect(page.getByText(/almaz secret/i)).toBeVisible();
+  await navTab(page, 'Credit').click();
+  await page.getByRole('button', { name: 'Add Customer', exact: true }).click();
+  await page.getByPlaceholder('e.g. Tigist').fill('Almaz Secret');
+  await page.getByRole('button', { name: 'Save customer', exact: true }).click();
+  await expect(page.getByText('Almaz Secret', { exact: true }).first()).toBeVisible();
 
   await context.setOffline(true);
 
-  await page.getByRole('main').getByRole('button', { name: /^credit$/i }).click();
-  await page.getByPlaceholder('0').fill('250');
+  await page.getByRole('button', { name: /you gave/i }).click();
+  await page.getByPlaceholder('0').first().fill('250');
   await page.getByPlaceholder(/what they took/i).fill('Sugar private item');
-  await page.getByRole('button', { name: /save (credit|dubie)/i }).click();
+  await page.getByRole('button', { name: 'Save Credit', exact: true }).click();
   await waitForStoreCount(page, 'customer_transactions', 1);
 
-  await page.getByRole('main').getByRole('button', { name: /^payment$/i }).click();
-  await page.getByPlaceholder('0').fill('80');
+  await page.getByRole('button', { name: /you got/i }).click();
+  await page.getByPlaceholder('0').first().fill('80');
   await page.getByPlaceholder(/any note about this payment/i).fill('Cash private note');
-  await page.getByRole('button', { name: /save payment/i }).click();
+  await page.getByRole('button', { name: 'Save Payment', exact: true }).click();
   await waitForStoreCount(page, 'customer_transactions', 2);
 
   const device = await readSetting(page, DEVICE_KEY);
@@ -210,24 +196,24 @@ test('offline customer dubie and payment get cloud proof contract rows', async (
 
 test('offline supplier purchase and payment get cloud proof contract rows', async ({ page, context }) => {
   await startFreshShop(page);
-  await page.locator('nav').getByRole('button', { name: /credit/i }).click();
-  await page.getByRole('button', { name: /suppliers/i }).click();
-  await page.getByRole('button', { name: /^add$/i }).click();
+  await navTab(page, 'Credit').click();
+  await page.getByRole('button', { name: 'Suppliers', exact: true }).click();
+  await page.getByRole('button', { name: /add supplier/i }).click();
   await page.getByPlaceholder(/kiros coffee wholesale/i).fill('Kiros Secret Supplier');
-  await page.getByRole('button', { name: /save supplier/i }).click();
-  await expect(page.getByText(/kiros secret supplier/i)).toBeVisible();
+  await page.getByRole('button', { name: 'Save supplier', exact: true }).click();
+  await expect(page.getByText('Kiros Secret Supplier', { exact: true }).first()).toBeVisible();
 
   await context.setOffline(true);
 
-  await page.getByRole('button', { name: /^buy$/i }).click();
-  await page.getByPlaceholder('0').fill('400');
+  await page.getByRole('button', { name: /purchase \(\+\)/i }).click();
+  await page.getByPlaceholder('0').first().fill('400');
   await page.getByPlaceholder(/5 bags coffee/i).fill('Coffee private batch');
-  await page.getByRole('button', { name: /save purchase/i }).click();
+  await page.getByRole('button', { name: 'Save purchase', exact: true }).click();
   await waitForStoreCount(page, 'supplier_transactions', 1);
 
-  await page.getByRole('button', { name: /^pay$/i }).click();
-  await page.getByPlaceholder('0').fill('150');
-  await page.getByRole('button', { name: /save payment/i }).click();
+  await page.getByRole('button', { name: /pay \(-\)/i }).click();
+  await page.getByPlaceholder('0').first().fill('150');
+  await page.getByRole('button', { name: 'Save payment', exact: true }).click();
   await waitForStoreCount(page, 'supplier_transactions', 2);
 
   const device = await readSetting(page, DEVICE_KEY);
@@ -281,14 +267,12 @@ test('cloud proof queue failure does not block local save and telegram queue kin
     (window as any).__gebyaTestCloudProofQueueFailure = true;
   });
 
-  await page.getByRole('button', { name: /^sale$/i }).click();
-  await expect(page.getByPlaceholder(/add details|bread|sugar/i)).toBeVisible();
+  await expect(page.getByLabel('Amount', { exact: true })).toBeVisible();
 
   await context.setOffline(true);
-  await page.getByPlaceholder(/add details|bread|sugar/i).fill('Queue failure sale');
-  await page.getByPlaceholder('0').fill('75');
-  await page.getByRole('button', { name: /save sale/i }).click();
-  await expect(page.getByText(/queue failure sale/i)).toBeVisible();
+  await saveSimpleSale(page, '75', 'Queue failure sale');
+  await expect(page.getByText(/queue failure sale/i).first()).toBeVisible();
+  await waitForStoreCount(page, 'transactions', 1);
 
   const transactions = await readStore(page, 'transactions');
   const saved = transactions.find((row) => row.item_name === 'Queue failure sale');
