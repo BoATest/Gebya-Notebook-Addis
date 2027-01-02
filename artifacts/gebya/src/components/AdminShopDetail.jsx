@@ -1,6 +1,6 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { useLang } from '../context/LangContext';
-import { apiFetch } from '../utils/shared-ui.jsx';
+import { apiFetch } from '../utils/apiFetch.js';
 import { fmt } from '../utils/numformat';
 import { resetSmsQuota, addShopNote, nudgeOwner, resendReminders } from '../api/admin.js';
 import { formatDays, formatDaysOverdue } from '../utils/durationFormat';

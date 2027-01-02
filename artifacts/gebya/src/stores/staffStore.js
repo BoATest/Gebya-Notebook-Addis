@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import db, { getAllSettlements, saveSettlement, updateSettlement } from '../db';
-import { apiFetch, ROLE_BADGE } from '../utils/shared-ui.jsx';
+import { apiFetch } from '../utils/apiFetch.js';
+import { ROLE_BADGE } from '../utils/shared-ui.jsx';
 import { fireToast } from '../components/Toast';
 import { getCurrentEntitlements } from '../utils/entitlements';
 import { calculateExpected, createReconciliationEntry, generateSettlementId } from '../utils/settlementSelectors';

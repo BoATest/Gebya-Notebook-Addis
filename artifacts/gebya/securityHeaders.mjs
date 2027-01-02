@@ -4,7 +4,8 @@
 // built index.html contains no inline <script>), connect-src is narrowed to
 // the API origin plus Sentry ingest instead of every HTTPS host, img-src is
 // limited to local/data/blob sources (all photos are stored locally as data
-// URLs), and HSTS is sent on every HTTPS response.
+// URLs), and HSTS is sent on every HTTPS response. Fonts and styles are
+// same-origin only (Noto Sans Ethiopic is self-hosted as subsetted woff2).
 //
 // `vercel.json` cannot import JavaScript, so its header block is kept in
 // lockstep by tests/security-headers.test.mjs; both the preview server
@@ -44,8 +45,8 @@ export function buildCsp({ isDev = false, apiOrigins = [] } = {}) {
     "default-src 'self'",
     isDev ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'" : "script-src 'self'",
     // Inline styles are used by React style props and the Tailwind runtime.
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com data:",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
     // Photos are local data:/blob: URLs; no remote images are rendered.
     "img-src 'self' data: blob:",
     `connect-src ${connect.join(" ")}`,

@@ -4,6 +4,7 @@ import { resolvePermissions } from '../utils/permissions';
 import { markSessionActive, clearSession, purgeLegacyAuthToken } from '../utils/syncEngine';
 import { getCurrentUser, ensureFreshToken, logoutSession } from '../utils/authClient';
 import { setBusinesses, getBusinesses } from '../db';
+import { setApiBusinessIdGetter } from '../utils/apiFetch';
 
 export const useAuthStore = create((set, get) => ({
   user: null,
@@ -84,3 +85,7 @@ export const useAuthStore = create((set, get) => ({
     set({ user: false, checked: true, role: null, permissions: null, businesses: [], currentBusinessId: null, hasPassword: false, isPlatformAdmin: false });
   },
 }));
+
+// Keep x-business-id on merchant API calls without making apiFetch depend on
+// this store (the bank portal imports apiFetch without needing Dexie).
+setApiBusinessIdGetter(() => useAuthStore.getState?.().currentBusinessId);

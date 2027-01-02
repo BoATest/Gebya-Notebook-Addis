@@ -41,6 +41,16 @@ describe('security headers (S-1 contract)', () => {
     expect(connectSrc).not.toContain('https:');
   });
 
+  it('styles and fonts are same-origin (no Google Fonts origins)', () => {
+    const csp = buildCsp({ isDev: false });
+    const styleSrc = csp.split('; ').find((d) => d.startsWith('style-src'));
+    const fontSrc = csp.split('; ').find((d) => d.startsWith('font-src'));
+    expect(styleSrc).toBe("style-src 'self' 'unsafe-inline'");
+    expect(fontSrc).toBe("font-src 'self' data:");
+    expect(csp).not.toContain('fonts.googleapis.com');
+    expect(csp).not.toContain('fonts.gstatic.com');
+  });
+
   it('img-src no longer allows arbitrary remote hosts and hardening directives exist', () => {
     const csp = buildCsp({ isDev: false });
     const imgSrc = csp.split('; ').find((d) => d.startsWith('img-src'));

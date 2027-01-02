@@ -4,7 +4,7 @@
  */
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useLang } from '../context/LangContext';
-import { apiFetch } from '../utils/shared-ui.jsx';
+import { apiFetch } from '../utils/apiFetch.js';
 
 function fmt(n) { return n == null ? '0' : Number(n).toLocaleString('en-US'); }
 function fmtBirr(n) { return `${fmt(n)} ETB`; }

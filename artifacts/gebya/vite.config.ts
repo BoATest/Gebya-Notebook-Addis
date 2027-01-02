@@ -117,23 +117,25 @@ export default defineConfig({
         importScripts: ['/sw-push.js'],
         cleanupOutdatedCaches: true,
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        // S-7: keep the merchant precache focused on the merchant app. The
+        // standalone bank portal and platform-admin-only surfaces load on
+        // demand; Sentry is a lazy error-reporting chunk. None of these should
+        // count toward a shopkeeper's install/first-load weight.
+        globIgnores: [
+          "bank.html",
+          "assets/bank-*.js",
+          "assets/Admin*.js",
+          "assets/admin-*.js",
+          "assets/OwnerActivityDashboard-*.js",
+          "assets/SupportPanel-*.js",
+          "assets/SimpleAnalytics-*.js",
+          "assets/CrossShopCurationQueue-*.js",
+          "assets/vendor-sentry-*.js",
+        ],
+        // `/admin` and the standalone bank portal are not precached, so do not
+        // let an offline navigation fall back to the merchant index.html.
+        navigateFallbackDenylist: [/^\/admin(?:\/|$)/, /^\/bank\.html(?:$|\?)/],
         runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: "CacheFirst",
-            options: {
-              cacheName: "google-fonts-cache",
-              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: "CacheFirst",
-            options: {
-              cacheName: "google-fonts-static-cache",
-              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
-            },
-          },
           {
             // API calls - use NetworkFirst with background sync fallback
             urlPattern: /^https?:\/\/.*\/api\/.*/i,
@@ -183,6 +185,7 @@ export default defineConfig({
           if (id.includes("node_modules/react-dom")) return "vendor-react";
           if (id.includes("node_modules/react")) return "vendor-react";
           if (id.includes("node_modules/scheduler")) return "vendor-react";
+          if (id.includes("node_modules/@sentry")) return "vendor-sentry";
           if (id.includes("/src/db")) return "db";
         },
       },
