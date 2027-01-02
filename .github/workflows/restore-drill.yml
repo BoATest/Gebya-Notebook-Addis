@@ -52,9 +52,10 @@ jobs:
           set -euo pipefail
           test -s backup/gebya-backup.sql
           PSQL="/usr/lib/postgresql/17/bin/psql -h localhost -U restore -d restore -v ON_ERROR_STOP=1"
-          # Start from an empty public schema so a dump that includes
-          # CREATE SCHEMA public does not collide with the initdb schema.
-          $PSQL -c "DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;"
+          # The dump includes CREATE SCHEMA public, so drop the initdb
+          # schema without recreating it; otherwise the restore collides
+          # with "schema public already exists".
+          $PSQL -c "DROP SCHEMA IF EXISTS public CASCADE;"
           $PSQL -f backup/gebya-backup.sql
 
       - name: Sanity-check restored data
