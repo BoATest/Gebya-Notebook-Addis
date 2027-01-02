@@ -10,8 +10,9 @@
  */
 import { db } from '../db';
 import { computeImpactMetrics } from '../utils/entitlements';
+import { getApiBase } from '../utils/apiBase.js';
 
-const BASE = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/$/, '');
+const BASE = getApiBase();
 
 async function request(path, options = {}) {
   const url = `${BASE}${path}`;
@@ -19,11 +20,6 @@ async function request(path, options = {}) {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
   };
-
-  const token = options.token;
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
 
   const res = await fetch(url, {
     ...options,

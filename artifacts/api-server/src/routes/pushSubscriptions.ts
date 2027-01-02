@@ -3,6 +3,7 @@ import { requireDb } from "@workspace/db";
 import { pushSubscriptions, notifications, businessMembers } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { verifyJwt } from "./auth.js";
+import { getSessionToken } from "../lib/authCookie.js";
 import { sendPushToOwner, getVapidPublicKey, isPushConfigured } from "../services/pushNotificationSender.js";
 import { createNotification } from "../services/notificationCreator.js";
 import { getOwnerBusiness } from "../lib/auth.js";
@@ -10,9 +11,7 @@ import { getOwnerBusiness } from "../lib/auth.js";
 const router = Router();
 
 function getUserIdFromRequest(req: any): number | null {
-  const authHeader = (req.headers as any).authorization || (req.headers as any).Authorization || "";
-  const headerValue = Array.isArray(authHeader) ? authHeader[0] : authHeader;
-  const token = String(headerValue).replace(/^Bearer\s+/i, "");
+  const token = getSessionToken(req);
   if (!token) return null;
   const decoded = verifyJwt(token);
   return decoded?.userId || null;

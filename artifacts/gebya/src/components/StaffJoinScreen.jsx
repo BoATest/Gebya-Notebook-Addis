@@ -4,7 +4,7 @@ import { useLang } from '../context/LangContext';
 import { identityApi } from '../api/identity';
 import { setIdentity } from '../db';
 import db from '../db';
-import { setAuthToken } from '../utils/syncEngine';
+import { markSessionActive } from '../utils/syncEngine';
 import { getOrCreateCloudProofDeviceId } from '../utils/cloudProof';
 import { requestOtp, verifyOtp, linkDevice } from '../utils/authClient';
 import { isValidEthiopianPhone, normalizeEthiopianPhone, extractSubscriberDigits, formatEthiopianPhone } from '../utils/phoneNumber';
@@ -123,10 +123,8 @@ export default function StaffJoinScreen({ onJoined, onBack }) {
       });
 
       await persistIdentity(result);
-
-      if (result.auth_token) {
-        await setAuthToken(result.auth_token);
-      }
+      // The join response sets the httpOnly session cookie.
+      await markSessionActive();
       if (onJoined) onJoined(result);
     } catch (err) {
       if (err.status === 409) {
@@ -150,7 +148,6 @@ export default function StaffJoinScreen({ onJoined, onBack }) {
       shop_id: result.shop_id,
       shop_name: result.shop_name || shopName,
       device_id: result.device_id,
-      device_token: result.device_token,
       staff_id: result.staff_id,
       display_name: result.display_name,
       phone_number: result.phone_number || phone,
@@ -184,10 +181,10 @@ export default function StaffJoinScreen({ onJoined, onBack }) {
     setOtpLoading(true);
     setError(null);
     try {
-      const { token, user, role, permissions, businesses } = await verifyOtp(normalizedPhone, otp);
-      await setAuthToken(token);
+      const { user, role, permissions, businesses } = await verifyOtp(normalizedPhone, otp);
+      await markSessionActive();
       const deviceId = await getOrCreateCloudProofDeviceId();
-      try { await linkDevice(token, deviceId); } catch { /* non-critical */ }
+      try { await linkDevice(deviceId); } catch { /* non-critical */ }
 
       const business = businesses?.[0];
       if (business) {
@@ -195,7 +192,6 @@ export default function StaffJoinScreen({ onJoined, onBack }) {
           shop_id: business.business_id,
           shop_name: business.name,
           device_id: deviceId,
-          device_token: token,
           staff_id: user?.id,
           display_name: user?.display_name || displayName.trim(),
           phone_number: user?.phone_number || normalizedPhone,
@@ -209,7 +205,6 @@ export default function StaffJoinScreen({ onJoined, onBack }) {
 
       setOtpLoading(false);
       if (onJoined) onJoined({
-        auth_token: token,
         shop_id: business?.business_id,
         shop_name: business?.name,
         staff_id: user?.id,

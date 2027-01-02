@@ -83,7 +83,7 @@ function GoogleAdminSignIn() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Google sign-in failed');
-      useAuthStore.getState().login(data.token, data.user, data.role, data.permissions, data.businesses, true);
+      useAuthStore.getState().login(data.user, data.role, data.permissions, data.businesses, true);
       await useAuthStore.getState().init();
     } catch (e) {
       setError(e.message);

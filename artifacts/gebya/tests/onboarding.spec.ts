@@ -35,13 +35,13 @@ test('first-run onboarding is lean and deterministic', async ({ page }) => {
 async function mockOwnerIdentity(page) {
   await page.route('**/api/shops', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
-    return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ shop_id: 'gatec-shop', shop_name: 'Gate C Shop', join_code: 'GATEC12', join_url: 'http://127.0.0.1:4173/?join=GATEC12', device_id: 'gatec-device', device_token: 'gatec-token', staff_id: 'gatec-staff', display_name: 'Gate C Shop', role: 'owner', permissions: {}, device_status: 'active', phone_required: false, approval_required: false }) });
+    return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ shop_id: 'gatec-shop', shop_name: 'Gate C Shop', join_code: 'GATEC12', join_url: 'http://127.0.0.1:4173/?join=GATEC12', device_id: 'gatec-device', staff_id: 'gatec-staff', display_name: 'Gate C Shop', role: 'owner', permissions: {}, device_status: 'active', phone_required: false, approval_required: false }) });
   });
   await page.route('**/api/me', async (route) => {
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: 'gatec-staff', display_name: 'Gate C Shop' }, role: 'owner', permissions: {}, businesses: [{ business_id: 'gatec-shop', name: 'Gate C Shop' }] }) });
   });
   await page.route('**/api/auth/refresh', async (route) => {
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ token: 'gatec-token' }) });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, role: 'owner' }) });
   });
 }
 
@@ -73,10 +73,10 @@ test('Gate C: owner is stamped same-session (before /api/me) and never downgrade
   });
   await page.route('**/api/shops', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
-    return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ shop_id: 'gatec-shop', shop_name: 'Gate C Shop', join_code: 'GATEC12', join_url: 'http://127.0.0.1:4173/?join=GATEC12', device_id: 'gatec-device', device_token: 'gatec-token', staff_id: 'gatec-staff', display_name: 'Gate C Shop', role: 'owner', permissions: {}, device_status: 'active', phone_required: false, approval_required: false }) });
+    return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ shop_id: 'gatec-shop', shop_name: 'Gate C Shop', join_code: 'GATEC12', join_url: 'http://127.0.0.1:4173/?join=GATEC12', device_id: 'gatec-device', staff_id: 'gatec-staff', display_name: 'Gate C Shop', role: 'owner', permissions: {}, device_status: 'active', phone_required: false, approval_required: false }) });
   });
   await page.route('**/api/auth/refresh', async (route) => {
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ token: 'gatec-token' }) });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, role: 'owner' }) });
   });
   // The auth path that could otherwise mask the bug — deliberately held open.
   await page.route('**/api/me', async (route) => {

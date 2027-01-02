@@ -5,9 +5,10 @@ import { normalizePhone } from "@workspace/db/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import crypto from "crypto";
 import { verifyJwt } from "./auth.js";
+import { getSessionToken } from "../lib/authCookie.js";
 
 export function getUserIdFromRequest(req: Request): number | null {
-  const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  const token = getSessionToken(req);
   if (!token) return null;
   return verifyJwt(token)?.userId || null;
 }

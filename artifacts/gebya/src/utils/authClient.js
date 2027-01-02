@@ -1,17 +1,12 @@
-const AUTH_API_BASE = import.meta.env.VITE_SYNC_API_URL || '/api';
+import { getSyncApiBase } from './apiBase.js';
 
-export { getAuthToken } from './syncEngine';
+const AUTH_API_BASE = getSyncApiBase();
 
-// ─── Silent token refresh ───
+// ─── Silent session refresh ───
 //
-// Long-lived tokens (1y for owners, 30d for staff) can still go stale before
-// the client knows about it (forced revocation, clock drift, server config
-// change). The /api/auth/refresh endpoint accepts an expired token within
-// (TTL + REFRESH_WINDOW) and returns a new one. Callers wrap any server
-// fetch with `withFreshToken` so a 401 transparently renews and retries.
-//
-// The dedupe: if N concurrent requests all see 401 simultaneously, they all
-// await the same in-flight refresh promise — not N parallel refresh calls.
+// The web session lives in an httpOnly cookie; browser code never sees or
+// stores the JWT. /api/auth/refresh rotates that cookie. Concurrent 401s share
+// one in-flight refresh so they do not stampede the endpoint.
 let _refreshInFlight = null;
 export function _resetRefreshForTest() {
   _refreshInFlight = null;
@@ -20,31 +15,21 @@ export function _resetRefreshForTest() {
 export async function ensureFreshToken() {
   if (_refreshInFlight) return _refreshInFlight;
   _refreshInFlight = (async () => {
-    const { getAuthToken, setAuthToken, clearAuthToken } = await import('./syncEngine.js');
-    const current = await getAuthToken();
     const res = await fetch(`${AUTH_API_BASE}/auth/refresh`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(current ? { Authorization: `Bearer ${current}` } : {}),
-      },
+      headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
     });
     if (!res.ok) {
-      // A 401 means the refresh token is invalid/expired/revoked. Drop the
-      // stored bearer so we (and authedFetch's retry) stop retrying a
-      // known-bad token. Other failures (5xx, network) are transient — leave
-      // the token intact so a later retry can still succeed.
       if (res.status === 401) {
-        await clearAuthToken().catch(() => {});
+        const { clearSession } = await import('./syncEngine.js');
+        await clearSession().catch(() => {});
       }
       const err = new Error(`refresh_failed_${res.status}`);
       err.status = res.status;
       throw err;
     }
-    const data = await res.json();
-    if (data?.token) await setAuthToken(data.token);
-    return data;
+    return res.json();
   })().finally(() => {
     _refreshInFlight = null;
   });
@@ -52,23 +37,15 @@ export async function ensureFreshToken() {
 }
 
 /**
- * Wrap a fetch call: on 401, try one silent refresh and retry the original
- * request with the new bearer. Bounded — never loops. Concurrent 401s share
- * a single in-flight refresh.
+ * Wrap a fetch call: cookies are always sent, and a 401 triggers one silent
+ * refresh + retry. Bounded — never loops. No Authorization header is built.
  */
 export async function authedFetch(url, options = {}) {
-  const { getAuthToken } = await import('./syncEngine.js');
-  const doFetch = async () => {
-    const token = await getAuthToken();
-    return fetch(url, {
-      ...options,
-      headers: {
-        ...(options.headers || {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      credentials: 'include',
-    });
-  };
+  const doFetch = () => fetch(url, {
+    ...options,
+    headers: { ...(options.headers || {}) },
+    credentials: 'include',
+  });
 
   const res = await doFetch();
   if (res.status !== 401) return res;
@@ -77,7 +54,7 @@ export async function authedFetch(url, options = {}) {
   } catch {
     return res; // refresh failed; surface the original 401
   }
-  return doFetch(); // retry once with the new token
+  return doFetch(); // retry once with the refreshed cookie
 }
 
 // ─── Request OTP ───
@@ -85,6 +62,7 @@ export async function requestOtp(phoneNumber) {
   const res = await fetch(`${AUTH_API_BASE}/auth/otp`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify({ phone_number: phoneNumber }),
   });
   const data = await res.json();
@@ -104,6 +82,7 @@ export async function verifyOtp(phoneNumber, otp) {
   const res = await fetch(`${AUTH_API_BASE}/auth/verify`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify({ phone_number: phoneNumber, otp: String(otp).trim() }),
   });
   const data = await res.json();
@@ -115,14 +94,12 @@ export async function verifyOtp(phoneNumber, otp) {
   return data;
 }
 
-// ─── Link device ───
-export async function linkDevice(token, deviceId, deviceName) {
+// ─── Link device (cookie-authenticated) ───
+export async function linkDevice(deviceId, deviceName) {
   const res = await fetch(`${AUTH_API_BASE}/auth/link-device`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
-    },
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify({ device_id: deviceId, device_name: deviceName || null }),
   });
   const data = await res.json();
@@ -134,10 +111,10 @@ export async function linkDevice(token, deviceId, deviceName) {
   return data;
 }
 
-// ─── Get current user ───
-export async function getCurrentUser(token) {
+// ─── Get current user (cookie-authenticated) ───
+export async function getCurrentUser() {
   const res = await fetch(`${AUTH_API_BASE}/auth/me`, {
-    headers: { 'Authorization': `Bearer ${token}` },
+    credentials: 'include',
   });
   const data = await res.json();
   if (!res.ok) {
@@ -153,6 +130,7 @@ export async function loginWithPassword(phoneNumber, password) {
   const res = await fetch(`${AUTH_API_BASE}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify({ phone_number: phoneNumber, password }),
   });
   const data = await res.json();
@@ -164,14 +142,12 @@ export async function loginWithPassword(phoneNumber, password) {
   return data;
 }
 
-// ─── Set password (requires auth token) ───
-export async function setPassword(token, password) {
+// ─── Set password (cookie-authenticated) ───
+export async function setPassword(password) {
   const res = await fetch(`${AUTH_API_BASE}/auth/set-password`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
-    },
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify({ password }),
   });
   const data = await res.json();
@@ -183,14 +159,12 @@ export async function setPassword(token, password) {
   return data;
 }
 
-// ─── Remove password (requires auth token) ───
-export async function removePassword(token) {
+// ─── Remove password (cookie-authenticated) ───
+export async function removePassword() {
   const res = await fetch(`${AUTH_API_BASE}/auth/remove-password`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
-    },
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
   });
   const data = await res.json();
   if (!res.ok) {
@@ -199,4 +173,12 @@ export async function removePassword(token) {
     throw err;
   }
   return data;
+}
+
+export async function logoutSession() {
+  const res = await fetch(`${AUTH_API_BASE}/auth/logout`, {
+    method: 'POST',
+    credentials: 'include',
+  });
+  return res.ok;
 }

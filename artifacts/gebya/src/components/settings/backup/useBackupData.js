@@ -1,6 +1,6 @@
 import db from '../../../db';
 import { formatEthiopian } from '../../../utils/ethiopianCalendar';
-import { getAuthToken, destroySyncEngine } from '../../../utils/syncEngine';
+import { isSessionActive, destroySyncEngine } from '../../../utils/syncEngine';
 import { apiFetch } from '../../../utils/shared-ui.jsx';
 import { escapeCsv as csvCell } from '../../../utils/csv.js';
 
@@ -118,8 +118,7 @@ export const clearAllData = async (setCleared, setShowClearConfirm) => {
   // 2. Sign out on the server (revokes the token + clears the httpOnly
   //    cookie). Best effort: a signed-out or offline phone just skips this.
   try {
-    const token = await getAuthToken();
-    if (token) await apiFetch('/auth/logout', { method: 'POST' });
+    if (isSessionActive()) await apiFetch('/auth/logout', { method: 'POST' });
   } catch { /* offline or already signed out — the local wipe is the point */ }
 
   // 3. Wipe the local database.

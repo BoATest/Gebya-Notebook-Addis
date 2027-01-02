@@ -2,12 +2,10 @@ import { requireDb } from "@workspace/db";
 import { supportTickets, businessMembers } from "@workspace/db/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { verifyJwt } from "./auth.js";
+import { getSessionToken } from "../lib/authCookie.js";
 
 export async function getAuthUser(req: any) {
-  const authHeader =
-    (req.headers as any).authorization || (req.headers as any).Authorization || "";
-  const headerValue = Array.isArray(authHeader) ? authHeader[0] : authHeader;
-  const token = String(headerValue).replace(/^Bearer\s+/i, "");
+  const token = getSessionToken(req);
   if (!token) return null;
   const decoded = verifyJwt(token);
   if (!decoded || !decoded.userId) return null;

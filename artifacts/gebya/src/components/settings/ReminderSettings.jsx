@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { fireToast } from '../Toast';
 import { remindersApi } from '../../api/reminders';
-import { getAuthToken } from '../../utils/syncEngine';
 
 // The reminder engine understands EXACTLY these three values — verified against
 // artifacts/api-server/src/routes/reminders.ts (frequencySchema =
@@ -24,12 +23,6 @@ function ReminderSettings({ shopId, lang }) {
 
   const loadConfig = useCallback(async () => {
     if (!shopId) return;
-    const token = await getAuthToken();
-    if (!token) {
-      setFrequency('daily');
-      setLoading(false);
-      return;
-    }
     try {
       setLoading(true);
       const data = await remindersApi.getShopDefault(shopId);

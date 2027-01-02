@@ -2,12 +2,11 @@ import { requireDb } from "@workspace/db";
 import { users, businessMembers, adminShopLogs } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { verifyJwt } from "./auth.js";
+import { getSessionToken } from "../lib/authCookie.js";
 import { isPlatformAdminUser } from "../services/platformAdmin.js";
 
 export async function requireAdmin(req: any) {
-  const authHeader = (req.headers as any).authorization || (req.headers as any).Authorization || "";
-  const headerValue = Array.isArray(authHeader) ? authHeader[0] : authHeader;
-  const token = String(headerValue).replace(/^Bearer\s+/i, "");
+  const token = getSessionToken(req);
   if (!token) return null;
   const decoded = verifyJwt(token);
   if (!decoded || !decoded.userId) return null;

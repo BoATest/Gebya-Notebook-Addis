@@ -242,7 +242,7 @@ describe("POST /api/auth/verify", () => {
     expect(res.body.error).toMatch(/Invalid or expired OTP/);
   });
 
-  it("returns 200 with token for valid OTP", async () => {
+  it("returns 200 with a session cookie and no token in the body for valid OTP", async () => {
     mockNormalizePhone.mockReturnValue("+251911111111");
     const storedHash = hashOtpForTest("123456");
     mockDbSelect
@@ -258,8 +258,15 @@ describe("POST /api/auth/verify", () => {
     await handler(req, res, () => {});
     expect(res.statusCode).toBe(200);
     expect(res.body.ok).toBe(true);
-    expect(res.body.token).toBe("mock-jwt-token");
+    expect(res.body.token).toBeUndefined();
+    expect(res.body.refreshed_token).toBeUndefined();
+    expect(JSON.stringify(res.body)).not.toContain("mock-jwt-token");
     expect(res.body.user).toBeDefined();
+    expect(res.cookie).toHaveBeenCalledWith(
+      "gebya_token",
+      "mock-jwt-token",
+      expect.objectContaining({ httpOnly: true, secure: false, sameSite: "lax", path: "/", maxAge: expect.any(Number) })
+    );
   });
 });
 
@@ -308,7 +315,7 @@ describe("POST /api/auth/logout", () => {
     await handler(req, res, () => {});
     expect(res.statusCode).toBe(200);
     expect(res.body.ok).toBe(true);
-    expect(res.clearCookie).toHaveBeenCalled();
+    expect(res.clearCookie).toHaveBeenCalledWith("gebya_token", expect.objectContaining({ httpOnly: true, secure: false, sameSite: "lax", path: "/" }));
   });
 });
 
@@ -351,6 +358,32 @@ describe("GET /api/auth/me", () => {
     expect(res.body.ok).toBe(true);
     expect(res.body.user).toBeDefined();
     expect(res.body.user.phone_number).toBe("+251911111111");
+  });
+
+  it("authenticates with the httpOnly cookie instead of Authorization", async () => {
+    mockDbSelect
+      .mockReturnValueOnce(chainable([{ id: 1, phoneNumber: "+251911111111", active: true, preferredLang: "en", createdAt: new Date() }]))
+      .mockReturnValueOnce(chainable([{ businessId: 1, role: "owner", permissions: null }]))
+      .mockReturnValueOnce(chainable([{ id: 1, name: "Test Shop", plan: "free" }]));
+    const handler = findHandler("get", "/me");
+    const req = makeReq({ method: "GET", url: "/me", headers: {}, cookies: { gebya_token: "cookie-token" } });
+    const res = makeRes();
+    await handler(req, res, () => {});
+    expect(res.statusCode).toBe(200);
+    expect(mockJwtVerify).toHaveBeenCalledWith("cookie-token", expect.any(String), expect.any(Object));
+    expect(res.body.refreshed_token).toBeUndefined();
+    expect(JSON.stringify(res.body)).not.toContain("cookie-token");
+  });
+
+  it("returns 401 for an expired cookie session", async () => {
+    mockJwtVerify.mockImplementationOnce(() => { throw new Error("jwt expired"); });
+    const handler = findHandler("get", "/me");
+    const req = makeReq({ method: "GET", url: "/me", headers: {}, cookies: { gebya_token: "expired-token" } });
+    const res = makeRes();
+    await handler(req, res, () => {});
+    expect(res.statusCode).toBe(401);
+    expect(res.body.error).toMatch(/Invalid or expired/);
+    expect(JSON.stringify(res.body)).not.toContain("expired-token");
   });
 });
 
@@ -400,10 +433,10 @@ describe("POST /api/auth/refresh", () => {
 
   it("returns 401 when the token has been revoked", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    vi.mocked(jwt.decode).mockReturnValueOnce({
-      userId: 1, role: "owner", jti: "revoked-jti",
+    mockJwtVerify.mockReturnValueOnce({
+      userId: 1, type: "access", role: "owner", jti: "revoked-jti",
       exp: nowSec + 3600, iat: nowSec,
-    } as any);
+    });
     mockDbSelect.mockReturnValueOnce(chainable([{ jti: "revoked-jti" }]));
     const handler = findHandler("post", "/refresh");
     const req = makeReq({ headers: { authorization: "Bearer revoked-token" } });
@@ -413,20 +446,39 @@ describe("POST /api/auth/refresh", () => {
     expect(res.body.error).toBe("token_revoked");
   });
 
-  it("returns a new token for a valid in-window token", async () => {
+  it("returns a new cookie for a valid in-window token without exposing the JWT", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    vi.mocked(jwt.decode).mockReturnValueOnce({
-      userId: 1, role: "owner", jti: "fresh-jti",
+    mockJwtVerify.mockReturnValueOnce({
+      userId: 1, type: "access", role: "owner", jti: "fresh-jti",
       exp: nowSec + 3600, iat: nowSec,
-    } as any);
+    });
     mockDbSelect.mockReturnValueOnce(chainable([])); // not revoked
     const handler = findHandler("post", "/refresh");
-    const req = makeReq({ headers: { authorization: "Bearer fresh-token" } });
+    const req = makeReq({ cookies: { gebya_token: "fresh-token" } });
     const res = makeRes();
     await handler(req, res, () => {});
     expect(res.statusCode).toBe(200);
     expect(res.body.ok).toBe(true);
-    expect(res.body.token).toBe("mock-jwt-token");
+    expect(res.body.token).toBeUndefined();
+    expect(JSON.stringify(res.body)).not.toContain("mock-jwt-token");
     expect(res.body.role).toBe("owner");
+    expect(res.cookie).toHaveBeenCalledWith(
+      "gebya_token",
+      "mock-jwt-token",
+      expect.objectContaining({ httpOnly: true, path: "/", sameSite: "lax" })
+    );
+  });
+
+  it("verifies the signature before trusting any decoded claims", async () => {
+    const decodeSpy = vi.mocked(jwt.decode);
+    decodeSpy.mockClear();
+    mockJwtVerify.mockImplementationOnce(() => { throw new Error("bad signature"); });
+    const handler = findHandler("post", "/refresh");
+    const req = makeReq({ cookies: { gebya_token: "forged-token" } });
+    const res = makeRes();
+    await handler(req, res, () => {});
+    expect(res.statusCode).toBe(401);
+    expect(decodeSpy).not.toHaveBeenCalled();
+    expect(res.body.token).toBeUndefined();
   });
 });

@@ -3,7 +3,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Lightweight mocks — authClient.js uses fetch + the syncEngine token helpers.
+// Lightweight mocks — authClient.js uses fetch with cookie credentials only.
 const { mockDb, mockFetch } = vi.hoisted(() => {
   function makeTable() {
     return {
@@ -36,30 +36,29 @@ describe('ensureFreshToken dedup', () => {
     mockFetch.mockReset();
     mockDb.settings.get.mockReset();
     mockDb.settings.put.mockReset();
-    mockDb.settings.get.mockResolvedValue({ value: 'old-jwt' });
+    mockDb.settings.get.mockResolvedValue(undefined);
     mockDb.settings.put.mockResolvedValue(undefined);
   });
 
-  it('calls /api/auth/refresh once and stores the new token', async () => {
+  it('calls /api/auth/refresh once with cookies and never reads or stores a JWT', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
-      json: () => Promise.resolve({ ok: true, token: 'new-jwt', role: 'owner' }),
+      json: () => Promise.resolve({ ok: true, role: 'owner' }),
     });
 
     const result = await ensureFreshToken();
-    expect(result.token).toBe('new-jwt');
+    expect(result).toEqual({ ok: true, role: 'owner' });
     expect(mockFetch).toHaveBeenCalledTimes(1);
     expect(mockFetch).toHaveBeenCalledWith(
       expect.stringContaining('/auth/refresh'),
-      expect.objectContaining({
-        method: 'POST',
-        headers: expect.objectContaining({ Authorization: 'Bearer old-jwt' }),
-      })
+      expect.objectContaining({ method: 'POST', credentials: 'include' })
     );
-    // The new token was persisted.
-    expect(mockDb.settings.put).toHaveBeenCalledWith(
-      expect.objectContaining({ key: 'gebya_auth_token', value: 'new-jwt' })
-    );
+    const [, options] = mockFetch.mock.calls[0];
+    expect(options.headers.Authorization).toBeUndefined();
+    expect(JSON.stringify(result)).not.toContain('token');
+    // No bearer token was persisted in IndexedDB.
+    expect(mockDb.settings.get).not.toHaveBeenCalled();
+    expect(mockDb.settings.put).not.toHaveBeenCalled();
   });
 
   it('deduplicates concurrent calls into a single refresh request', async () => {
@@ -77,11 +76,11 @@ describe('ensureFreshToken dedup', () => {
     // Only one in-flight refresh, even though three callers arrived.
     expect(mockFetch).toHaveBeenCalledTimes(1);
 
-    resolveRefresh({ ok: true, json: () => Promise.resolve({ ok: true, token: 'shared-jwt' }) });
+    resolveRefresh({ ok: true, json: () => Promise.resolve({ ok: true, role: 'owner' }) });
     const [r1, r2, r3] = await Promise.all([p1, p2, p3]);
-    expect(r1.token).toBe('shared-jwt');
-    expect(r2.token).toBe('shared-jwt');
-    expect(r3.token).toBe('shared-jwt');
+    expect(r1).toEqual({ ok: true, role: 'owner' });
+    expect(r2).toEqual({ ok: true, role: 'owner' });
+    expect(r3).toEqual({ ok: true, role: 'owner' });
     // Still only one fetch.
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
@@ -108,7 +107,7 @@ describe('authedFetch 401 retry', () => {
     mockFetch.mockReset();
     mockDb.settings.get.mockReset();
     mockDb.settings.put.mockReset();
-    mockDb.settings.get.mockResolvedValue({ value: 'old-jwt' });
+    mockDb.settings.get.mockResolvedValue(undefined);
   });
 
   it('returns the response on a non-401 status without refreshing', async () => {
@@ -124,38 +123,23 @@ describe('authedFetch 401 retry', () => {
       .mockResolvedValueOnce({ ok: false, status: 401, json: () => Promise.resolve({}) })
       .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ ok: true }) });
 
-    // ensureFreshToken's mock: resolves to a new token.
-    mockDb.settings.get
-      .mockResolvedValueOnce({ value: 'old-jwt' })   // first call: getAuthToken before first fetch
-      .mockResolvedValueOnce({ value: 'old-jwt' })   // second: inside ensureFreshToken
-      .mockResolvedValueOnce({ value: 'new-jwt' });  // third: getAuthToken for the retry
-    mockDb.settings.put.mockResolvedValue(undefined);
-
-    // Provide a valid refresh response (ensureFreshToken's internal fetch call).
-    // The authClient ensureFreshToken's own fetch — mock that as a separate call.
-    // We need to mock both the authClient's internal refresh fetch and the test's
-    // authedFetch target. Easiest: have the first fetch be the authedFetch target
-    // (401), the second be the refresh (200), the third be the retry (200).
-    // Already arranged above: 1st=401, 2nd=200. But the 2nd is the refresh
-    // (its URL contains /auth/refresh), and the 3rd is the retry. The mock
-    // returns the same response shape for both. That's fine.
-    // Actually, since ensureFreshToken is mocked via the real module here (not
-    // a top-level vi.mock), the refresh will hit mockFetch too. The 2nd mockFetch
-    // call IS the refresh. Need to make sure the response shape is what
-    // ensureFreshToken expects: { ok:true, json:() => Promise.resolve({ok:true, token: 'new-jwt'}) }
-    // Adjust: the 2nd mock should be the refresh response.
     mockFetch.mockReset();
     mockFetch
-      .mockResolvedValueOnce({ ok: false, status: 401, json: () => Promise.resolve({}) })           // 1st: authedFetch → 401
-      .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ ok: true, token: 'new-jwt', role: 'owner' }) }) // 2nd: ensureFreshToken's refresh
-      .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ ok: true, data: 'retry-success' }) }); // 3rd: authedFetch retry
+      .mockResolvedValueOnce({ ok: false, status: 401, json: () => Promise.resolve({}) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ ok: true, role: 'owner' }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ ok: true, data: 'retry-success' }) });
 
-    const res = await authedFetch('http://x.test/api/foo');
+    const res = await authedFetch('http://x.test/api/foo', { headers: { 'x-business-id': '1' } });
     expect(res.status).toBe(200);
     expect(mockFetch).toHaveBeenCalledTimes(3);
-    // The third (retry) call should carry the NEW token.
-    const thirdCallHeaders = mockFetch.mock.calls[2][1].headers;
-    expect(thirdCallHeaders.Authorization).toBe('Bearer new-jwt');
+    expect(mockFetch.mock.calls[1][0]).toContain('/auth/refresh');
+    // Every request sends the httpOnly cookie; no bearer token is ever attached.
+    for (const [, options] of mockFetch.mock.calls) {
+      expect(options.credentials).toBe('include');
+      expect(options.headers.Authorization).toBeUndefined();
+    }
+    expect(mockFetch.mock.calls[2][1].headers['x-business-id']).toBe('1');
+    expect(mockDb.settings.put).not.toHaveBeenCalled();
   });
 
   it('returns the 401 when ensureFreshToken also fails', async () => {

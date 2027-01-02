@@ -3,6 +3,7 @@ import { requireDb } from "@workspace/db";
 import { notifications, businessMembers, notificationPreferences } from "@workspace/db/schema";
 import { eq, and, or, desc, count, isNull, gt } from "drizzle-orm";
 import { verifyJwt } from "./auth.js";
+import { getSessionToken } from "../lib/authCookie.js";
 import { broadcastNotification, registerClient, removeClient } from "../services/notificationStream.js";
 import { createNotification } from "../services/notificationCreator.js";
 import { cleanupExpiredNotifications, getExpiredCount } from "../services/notificationCleanup.js";
@@ -21,9 +22,7 @@ const router = Router();
 // ─── Auth helpers ──────────────────────────────────────────────────────────
 
 function getUserIdFromRequest(req: any): number | null {
-  const authHeader = (req.headers as any).authorization || (req.headers as any).Authorization || "";
-  const headerValue = Array.isArray(authHeader) ? authHeader[0] : authHeader;
-  const token = String(headerValue).replace(/^Bearer\s+/i, "");
+  const token = getSessionToken(req);
   if (!token) return null;
   const decoded = verifyJwt(token);
   return decoded?.userId || null;

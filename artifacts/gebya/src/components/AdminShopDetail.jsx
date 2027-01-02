@@ -1,15 +1,15 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { useLang } from '../context/LangContext';
 import { apiFetch } from '../utils/shared-ui.jsx';
-import { getAuthToken } from '../utils/syncEngine';
 import { fmt } from '../utils/numformat';
 import { resetSmsQuota, addShopNote, nudgeOwner, resendReminders } from '../api/admin.js';
 import { formatDays, formatDaysOverdue } from '../utils/durationFormat';
 import { ChevronLeft, Activity, AlertTriangle } from 'lucide-react';
+import { getApiBase } from '../utils/apiBase.js';
 
 const SupportPanel = lazy(() => import('./SupportPanel.jsx'));
 
-const API_BASE = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/$/, '');
+const API_BASE = getApiBase();
 
 function CommsRow({ label, value, tone }) {
   const color = tone === 'green' ? 'var(--color-success-text)' : tone === 'amber' ? 'var(--color-warning)' : tone === 'red' ? 'var(--color-danger-text)' : 'var(--color-text)';
@@ -144,13 +144,12 @@ export default function AdminShopDetail({ businessId, onBack, lang: propLang }) 
     if (!msgTitle || !msgBody) return;
     setMsgSending(true);
     setMsgResult(null);
-    const token = await getAuthToken();
     try {
       const res = await fetch(`${API_BASE}/admin/broadcast`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({
           title: msgTitle,

@@ -38,7 +38,6 @@ async function mockIdentityRoutes(page: Page) {
         join_code: 'NUDGE-5000',
         join_url: 'http://127.0.0.1:4173/?join=NUDGE-5000',
         device_id: 'nudge-owner-device',
-        device_token: 'nudge-owner-token',
         staff_id: 'nudge-owner-staff',
         display_name: 'Nudge Smoke Shop',
         role: 'owner',

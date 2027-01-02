@@ -19,7 +19,7 @@ if (!process.env.JWT_SECRET) {
 export const JWT_SECRET = process.env.JWT_SECRET;
 // Backwards-compat export. New code should use getTokenExpiryForRole().
 export const JWT_EXPIRES_IN = "30d";
-export const JWT_COOKIE_NAME = "gebya_token";
+export { getAuthCookieName };
 
 // ── Long-lived tokens + silent refresh ──
 //
@@ -44,6 +44,7 @@ const OTP_EXPIRES_MS = 10 * 60 * 1000; // 10 minutes
 const OTP_MAX_ATTEMPTS = 5;
 
 import { getToken, setTokenCookie, clearTokenCookie, hashOtp, verifyOtp, generateOtp, signJwt, verifyJwt, type DecodedToken } from "./authHelpers.js";
+import { getAuthCookieName } from "../lib/authCookie.js";
 export { verifyJwt };
 
 // Per-phone OTP request rate limit (blunts OTP-bombing). In-memory windowing is
@@ -255,7 +256,6 @@ router.post("/verify", async (req, res) => {
 
   return res.json({
     ok: true,
-    token,
     user: {
       id: user.id,
       phone_number: user.phoneNumber,
@@ -314,31 +314,27 @@ router.post("/refresh", async (req, res) => {
     return res.status(401).json({ error: "Authorization token required" });
   }
 
-  // Decode WITHOUT expiry check so we can refresh recently-expired tokens.
-  // We deliberately use jwt.decode (no signature verify) first to get the
-  // exp; the actual signature is verified by verifyJwt-with-ignore-exp below.
-  const decoded = jwt.decode(token) as { jti?: string; userId?: number; role?: string; exp?: number } | null;
-  if (!decoded || !decoded.userId || !decoded.jti) {
+  // Verify signature FIRST (expiry ignored so recently-expired sessions can
+  // refresh). Never derive age/role from an unverified decode.
+  let payload: (DecodedToken & { iat?: number; exp?: number });
+  try {
+    payload = jwt.verify(token, JWT_SECRET, { ignoreExpiration: true }) as unknown as (DecodedToken & { iat?: number; exp?: number });
+  } catch {
+    return res.status(401).json({ error: "Invalid token" });
+  }
+  if (!payload || !payload.userId || !payload.jti) {
     return res.status(401).json({ error: "Invalid token" });
   }
 
   // The token's role determines the refresh window length. `iat` is the
   // token creation time in seconds; refresh is allowed up to (ttl +
   // REFRESH_WINDOW_DAYS) after iat.
-  const ttlDays = decoded.role === "staff" ? JWT_TTL_STAFF_DAYS : JWT_TTL_OWNER_DAYS;
+  const ttlDays = payload.role === "staff" ? JWT_TTL_STAFF_DAYS : JWT_TTL_OWNER_DAYS;
   const refreshWindowMs = (ttlDays + JWT_REFRESH_WINDOW_DAYS) * 24 * 60 * 60 * 1000;
-  const iatSec = (decoded as any).iat ?? Math.floor((decoded.exp ?? 0) - ttlDays * 24 * 60 * 60);
+  const iatSec = payload.iat ?? Math.floor((payload.exp ?? 0) - ttlDays * 24 * 60 * 60);
   const tokenAgeMs = Date.now() - iatSec * 1000;
   if (tokenAgeMs > refreshWindowMs) {
     return res.status(401).json({ error: "refresh_window_closed" });
-  }
-
-  // Verify signature (still required — we just allow expired tokens).
-  let payload: DecodedToken;
-  try {
-    payload = jwt.verify(token, JWT_SECRET, { ignoreExpiration: true }) as unknown as DecodedToken;
-  } catch {
-    return res.status(401).json({ error: "Invalid token" });
   }
 
   // Check the revocation list.
@@ -350,17 +346,16 @@ router.post("/refresh", async (req, res) => {
     return res.status(401).json({ error: "token_revoked" });
   }
 
-  // Issue a fresh token with the same role.
+  // Issue a fresh cookie-bound session; the JWT never appears in JSON.
   const newToken = signJwt(payload.userId, payload.role);
   setTokenCookie(res, newToken);
 
-  // Decode the new token to surface exp for the client.
-  const newDecoded = jwt.decode(newToken) as { exp: number };
+  const newDecoded = jwt.decode(newToken) as { exp?: number } | null;
+  const expiresAt = newDecoded?.exp ? newDecoded.exp * 1000 : Date.now() + ttlDays * 24 * 60 * 60 * 1000;
   return res.json({
     ok: true,
-    token: newToken,
-    expires_at: newDecoded.exp * 1000,
-    refresh_window_closes_at: (newDecoded.exp + JWT_REFRESH_WINDOW_DAYS * 24 * 60 * 60) * 1000,
+    expires_at: expiresAt,
+    refresh_window_closes_at: expiresAt + JWT_REFRESH_WINDOW_DAYS * 24 * 60 * 60 * 1000,
     role: payload.role,
   });
 });
@@ -371,7 +366,12 @@ router.post("/refresh", async (req, res) => {
 router.post("/logout", async (req, res) => {
   const token = getToken(req);
   if (token) {
-    const decoded = jwt.decode(token) as { jti?: string; userId?: string; exp?: number } | null;
+    let decoded: { jti?: string; userId?: string; exp?: number } | null = null;
+    try {
+      decoded = jwt.verify(token, JWT_SECRET, { ignoreExpiration: true }) as unknown as { jti?: string; userId?: string; exp?: number };
+    } catch {
+      // Invalid tokens have nothing trustworthy to revoke; still clear cookie.
+    }
     if (decoded?.jti && decoded?.exp) {
       try {
         await requireDb().insert(revokedTokens).values({
@@ -392,8 +392,8 @@ router.post("/logout", async (req, res) => {
 
 // --- GET /api/auth/me ---
 // Same as before, plus a silent-refresh side-effect: if the presented token
-// is within 7 days of expiry, transparently issue a new one in the response
-// (existing clients ignore it; the new client reads it from `refreshed_token`).
+// is within 7 days of expiry, transparently rotate the httpOnly cookie. The
+// token itself never appears in the JSON response.
 router.get("/me", async (req, res) => {
   const token = getToken(req);
   if (!token) {
@@ -441,8 +441,8 @@ router.get("/me", async (req, res) => {
     }));
   }
 
-  // Silent refresh: if the token is within 7 days of expiry, return a fresh
-  // one. Skip if the token is already revoked.
+  // Silent refresh: if the token is within 7 days of expiry, rotate the
+  // httpOnly cookie. The JWT is never returned in the JSON body.
   const SILENT_REFRESH_WINDOW_DAYS = 7;
   const nowSec = Math.floor(Date.now() / 1000);
   const secondsToExpiry = decoded.exp - nowSec;
@@ -465,7 +465,6 @@ router.get("/me", async (req, res) => {
     permissions: primary?.permissions || null,
     businesses: businessList,
     is_platform_admin: await isPlatformAdminUser(user),
-    ...(refreshedToken ? { refreshed_token: refreshedToken } : {}),
   });
 });
 
@@ -583,7 +582,6 @@ router.post("/login", async (req, res) => {
 
   return res.json({
     ok: true,
-    token,
     user: {
       id: user.id,
       phone_number: user.phoneNumber,
@@ -678,7 +676,6 @@ router.post("/google-admin", async (req, res) => {
 
   return res.json({
     ok: true,
-    token,
     user: {
       id: user.id,
       phone_number: user.phoneNumber,

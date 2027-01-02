@@ -99,6 +99,8 @@ function makeRes(): Response & { body?: unknown; statusCode: number } {
     res.body = body;
     return res;
   });
+  res.cookie = vi.fn();
+  res.clearCookie = vi.fn();
   return res;
 }
 
@@ -126,7 +128,7 @@ describe("POST /api/shops account-takeover guard", () => {
     expect(h.mockDbInsert).not.toHaveBeenCalled();
   });
 
-  it("an unauthenticated request with a NEW phone still completes signup (201 + token)", async () => {
+  it("an unauthenticated request with a NEW phone still completes signup (201 + cookie, no token in body)", async () => {
     h.selectQueue.push([]);                                 // findUserIdByPhone → no match
     h.selectQueue.push([]);                                 // ensureUser lookup → no match
     h.insertQueue.push([{ id: 5 }]);                        // ensureUser insert → new user
@@ -141,7 +143,10 @@ describe("POST /api/shops account-takeover guard", () => {
 
     expect(res.statusCode).toBe(201);
     expect((res.body as any).shop_id).toBe(1);
-    expect((res.body as any).auth_token).toBe("test-signed-jwt");
+    expect((res.body as any).auth_token).toBeUndefined();
+    expect((res.body as any).device_token).toBeUndefined();
+    expect(JSON.stringify(res.body)).not.toContain("test-signed-jwt");
+    expect(res.cookie).toHaveBeenCalledWith("gebya_token", "test-signed-jwt", expect.objectContaining({ httpOnly: true, path: "/", sameSite: "lax" }));
     expect(h.mockDbInsert).toHaveBeenCalledTimes(4);
   });
 });

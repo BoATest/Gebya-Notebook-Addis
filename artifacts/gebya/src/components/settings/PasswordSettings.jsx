@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useAuthStore } from '../../stores/authStore';
 import { fireToast } from '../Toast';
-import { getAuthToken } from '../../utils/syncEngine';
 import { setPassword, removePassword } from '../../utils/authClient';
 
 // Amharic copy lives in one block (the previous inline ternaries had drifted
@@ -70,12 +69,7 @@ function PasswordSettings({ lang }) {
     }
     setLoading(true);
     try {
-      const token = await getAuthToken();
-      if (!token) {
-        fireToast(c.signInRequired, 3000);
-        return;
-      }
-      await setPassword(token, password);
+      await setPassword(password);
       useAuthStore.setState({ hasPassword: true });
       fireToast(c.saved, 2000);
       setPasswordValue('');
@@ -93,12 +87,7 @@ function PasswordSettings({ lang }) {
     }
     setLoading(true);
     try {
-      const token = await getAuthToken();
-      if (!token) {
-        fireToast(c.signInRequired, 3000);
-        return;
-      }
-      await removePassword(token);
+      await removePassword();
       useAuthStore.setState({ hasPassword: false });
       fireToast(c.removed, 2000);
     } catch (err) {

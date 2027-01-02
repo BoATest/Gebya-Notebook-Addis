@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "/api/$1"
+      "destination": "https://gebya-notebook-addis-api-server.vercel.app/api/$1"
     },
     {
       "source": "/(.*)",

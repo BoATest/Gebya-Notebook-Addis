@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { requestOtp, verifyOtp, loginWithPassword, setPassword } from '../../utils/authClient';
-import { setAuthToken, getAuthToken } from '../../utils/syncEngine';
+import { markSessionActive } from '../../utils/syncEngine';
 import { fireToast } from '../Toast';
 
 // Copy lives in one per-language block so native reviewers can read Amharic
@@ -124,8 +124,8 @@ export default function AuthRequiredPrompt({ lang, onClose, onStaffJoin }) {
     setError(null);
     setLoading(true);
     try {
-      const { token, user, role, permissions, businesses } = await verifyOtp(`+251${digits}`, otp);
-      await setAuthToken(token);
+      await verifyOtp(`+251${digits}`, otp);
+      await markSessionActive();
 
       const { useAuthStore } = await import('../../stores/authStore');
       await useAuthStore.getState().init();
@@ -160,9 +160,7 @@ export default function AuthRequiredPrompt({ lang, onClose, onStaffJoin }) {
     setError(null);
     setLoading(true);
     try {
-      const token = await getAuthToken();
-      if (!token) throw new Error(t.error);
-      await setPassword(token, passwordInput);
+      await setPassword(passwordInput);
 
       const { useAuthStore } = await import('../../stores/authStore');
       useAuthStore.setState({ hasPassword: true });
@@ -180,8 +178,8 @@ export default function AuthRequiredPrompt({ lang, onClose, onStaffJoin }) {
     setError(null);
     setLoading(true);
     try {
-      const { token } = await loginWithPassword(`+251${digits}`, passwordInput);
-      await setAuthToken(token);
+      await loginWithPassword(`+251${digits}`, passwordInput);
+      await markSessionActive();
 
       const { useAuthStore } = await import('../../stores/authStore');
       await useAuthStore.getState().init();

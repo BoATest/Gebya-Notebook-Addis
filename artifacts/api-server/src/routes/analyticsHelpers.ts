@@ -2,10 +2,10 @@ import { requireDb } from "@workspace/db";
 import { bankUsers, bankDataShares, businesses, transactions, customers, customerTransactions } from "@workspace/db/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { verifyJwt } from "./auth.js";
+import { getSessionToken } from "../lib/authCookie.js";
 
 export async function getBankUserFromToken(req: any): Promise<{ bankUser: typeof bankUsers.$inferSelect; token: string } | null> {
-  const authHeader = req.headers.authorization || "";
-  const token = String(authHeader).replace(/^Bearer\s+/i, "");
+  const token = getSessionToken(req);
   if (!token) return null;
 
   const decoded = verifyJwt(token);

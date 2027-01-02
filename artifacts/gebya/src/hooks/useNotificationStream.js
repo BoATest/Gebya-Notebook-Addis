@@ -10,9 +10,10 @@
  */
 import { useEffect, useRef, useCallback } from 'react';
 import { useNotificationsStore } from '../stores/notificationsStore';
-import { getAuthToken } from '../utils/syncEngine';
+import { isSessionActive } from '../utils/syncEngine';
+import { getApiBase } from '../utils/apiBase.js';
 
-const BASE = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/$/, '');
+const BASE = getApiBase();
 const SSE_URL = `${BASE}/notifications/stream`;
 const RECONNECT_DELAY = 3000;
 const MAX_RECONNECT_ATTEMPTS = 10;
@@ -39,12 +40,10 @@ export function useNotificationStream(isAuthenticated) {
     if (!isAuthenticated || eventSourceRef.current) return;
 
     try {
-      const token = await getAuthToken();
-      if (!token) return;
+      if (!isSessionActive()) return;
 
-      // SSE doesn't support custom headers, so pass token as query param
-      const url = new URL(SSE_URL);
-      url.searchParams.set('token', token);
+      // EventSource sends the httpOnly session cookie with withCredentials.
+      const url = new URL(SSE_URL, window.location.origin);
 
       const eventSource = new EventSource(url.toString(), {
         withCredentials: true,

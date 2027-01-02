@@ -9,7 +9,7 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { setPassword, removePassword } from '../src/utils/authClient';
-import { getAuthToken } from '../src/utils/syncEngine';
+import { isSessionActive } from '../src/utils/syncEngine';
 import { useAuthStore } from '../src/stores/authStore';
 
 vi.mock('../src/utils/authClient');
@@ -26,8 +26,6 @@ afterEach(() => {
 });
 
 describe('PasswordSettings — business logic validation', () => {
-  const mockAuthToken = 'test-token-123';
-
   describe('password validation', () => {
     it('rejects passwords shorter than 6 characters', () => {
       const validatePassword = (pwd) => pwd.length >= 6;
@@ -39,23 +37,22 @@ describe('PasswordSettings — business logic validation', () => {
 
   describe('handleSetPassword', () => {
     it('calls setPassword with valid password', async () => {
-      getAuthToken.mockResolvedValue(mockAuthToken);
+      isSessionActive.mockReturnValue(true);
       setPassword.mockResolvedValue({});
       useAuthStore.setState = vi.fn();
 
       const handleSetPassword = async (password, shopId) => {
         if (password.length < 6) return { error: 'too_short' };
-        const token = await getAuthToken();
-        if (!token) return { error: 'no_token' };
-        await setPassword(token, password);
+        if (!isSessionActive()) return { error: 'no_session' };
+        await setPassword(password);
         useAuthStore.setState({ hasPassword: true });
         return { success: true };
       };
 
       const result = await handleSetPassword('secret123', 'shop-1');
 
-      expect(getAuthToken).toHaveBeenCalledOnce();
-      expect(setPassword).toHaveBeenCalledWith(mockAuthToken, 'secret123');
+      expect(isSessionActive).toHaveBeenCalledOnce();
+      expect(setPassword).toHaveBeenCalledWith('secret123');
       expect(useAuthStore.setState).toHaveBeenCalledWith({ hasPassword: true });
       expect(result.success).toBe(true);
     });
@@ -72,28 +69,26 @@ describe('PasswordSettings — business logic validation', () => {
       expect(setPassword).not.toHaveBeenCalled();
     });
 
-    it('returns error when no auth token', async () => {
-      getAuthToken.mockResolvedValue(null);
+    it('returns error when there is no active session', async () => {
+      isSessionActive.mockReturnValue(false);
 
       const handleSetPassword = async (password) => {
-        const token = await getAuthToken();
-        if (!token) return { error: 'no_token' };
+        if (!isSessionActive()) return { error: 'no_session' };
       };
 
       const result = await handleSetPassword('secret123');
-      expect(result.error).toBe('no_token');
+      expect(result.error).toBe('no_session');
       expect(setPassword).not.toHaveBeenCalled();
     });
 
     it('handles setPassword API failure', async () => {
-      getAuthToken.mockResolvedValue(mockAuthToken);
+      isSessionActive.mockReturnValue(true);
       setPassword.mockRejectedValue(new Error('API error'));
 
       const handleSetPassword = async (password) => {
-        const token = await getAuthToken();
-        if (!token) return { error: 'no_token' };
+        if (!isSessionActive()) return { error: 'no_session' };
         try {
-          await setPassword(token, password);
+          await setPassword(password);
           return { success: true };
         } catch (err) {
           return { error: err.message };
@@ -107,16 +102,15 @@ describe('PasswordSettings — business logic validation', () => {
 
   describe('handleRemovePassword', () => {
     it('calls removePassword after confirmation', async () => {
-      getAuthToken.mockResolvedValue(mockAuthToken);
+      isSessionActive.mockReturnValue(true);
       removePassword.mockResolvedValue({});
       useAuthStore.setState = vi.fn();
       vi.stubGlobal('confirm', vi.fn(() => true));
 
       const handleRemovePassword = async () => {
         if (!confirm('Are you sure?')) return { cancelled: true };
-        const token = await getAuthToken();
-        if (!token) return { error: 'no_token' };
-        await removePassword(token);
+        if (!isSessionActive()) return { error: 'no_session' };
+        await removePassword();
         useAuthStore.setState({ hasPassword: false });
         return { success: true };
       };
@@ -124,7 +118,7 @@ describe('PasswordSettings — business logic validation', () => {
       const result = await handleRemovePassword();
 
       expect(confirm).toHaveBeenCalledOnce();
-      expect(removePassword).toHaveBeenCalledWith(mockAuthToken);
+      expect(removePassword).toHaveBeenCalledWith();
       expect(useAuthStore.setState).toHaveBeenCalledWith({ hasPassword: false });
       expect(result.success).toBe(true);
     });
@@ -142,16 +136,15 @@ describe('PasswordSettings — business logic validation', () => {
     });
 
     it('handles removePassword API failure', async () => {
-      getAuthToken.mockResolvedValue(mockAuthToken);
+      isSessionActive.mockReturnValue(true);
       removePassword.mockRejectedValue(new Error('API error'));
       vi.stubGlobal('confirm', vi.fn(() => true));
 
       const handleRemovePassword = async () => {
         if (!confirm('Are you sure?')) return { cancelled: true };
-        const token = await getAuthToken();
-        if (!token) return { error: 'no_token' };
+        if (!isSessionActive()) return { error: 'no_session' };
         try {
-          await removePassword(token);
+          await removePassword();
           return { success: true };
         } catch (err) {
           return { error: err.message };

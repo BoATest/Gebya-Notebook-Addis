@@ -2,7 +2,9 @@
 // Uses the existing PR 1A backend routes under /api.
 // The base URL is configured via Vite env variable VITE_API_BASE (defaults to /api for same-origin).
 
-const BASE = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/$/, '');
+import { getApiBase } from '../utils/apiBase.js';
+
+const BASE = getApiBase();
 
 async function request(path, options = {}) {
   const url = `${BASE}${path}`;
@@ -10,12 +12,6 @@ async function request(path, options = {}) {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
   };
-
-  // Add bearer token from local identity cache if available
-  const token = options.token;
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
 
   // Add x-business-id for business-scoped endpoints
   const bizId = options.businessId;

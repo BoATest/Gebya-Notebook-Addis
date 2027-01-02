@@ -9,6 +9,7 @@ import crypto from "crypto";
 import { resolvePermissions } from "@workspace/db/schema/permission-defaults";
 import { sendTelegramTextMessage } from "../services/telegramBotService.js";
 import { verifyJwt } from "./auth.js";
+import { setAuthCookie } from "../lib/authCookie.js";
 import { getUserIdFromRequest, getBusinessForUser, ensureUser, findUserIdByPhone, generateJoinCode } from "./businessLegacyHelpers.js";
 
 // Mandatory: join codes are HMAC-bound to this key. A per-instance random fallback would make
@@ -100,6 +101,7 @@ router.post("/shops", async (req: Request, res: Response) => {
   const userRows = await requireDb().select({ phoneNumber: users.phoneNumber }).from(users).where(eq(users.id, userId)).limit(1);
   const permissions = resolvePermissions("owner", null);
   const authToken = signJwt(userId, "owner");
+  setAuthCookie(res, authToken);
 
   res.status(201).json({
     shop_id: biz.id,
@@ -112,8 +114,6 @@ router.post("/shops", async (req: Request, res: Response) => {
     phone_number: userRows[0]?.phoneNumber || "",
     role: "owner",
     permissions,
-    device_token: authToken,
-    auth_token: authToken,
     auth_error: null,
     device_status: "active",
     phone_required: !!phone_required,
@@ -265,6 +265,7 @@ router.post("/shops/join", async (req: Request, res: Response) => {
 
   const permissions = resolvePermissions(role, null);
   const authToken = signJwt(userId, "staff");
+  setAuthCookie(res, authToken);
   const phoneNormalized = phone ? normalizePhone(phone) : null;
 
   // Auto-approve device by default (default ON for fastest onboarding)
@@ -278,8 +279,6 @@ router.post("/shops/join", async (req: Request, res: Response) => {
     role,
     permissions,
     device_id: 1,
-    device_token: authToken,
-    auth_token: authToken,
     auth_error: null,
     device_status: deviceStatus,
     rejoined: false,

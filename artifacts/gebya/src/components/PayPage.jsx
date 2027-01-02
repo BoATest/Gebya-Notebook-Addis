@@ -16,6 +16,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { mapPayTokenResponse } from '../utils/payPageLink.js';
+import { getSyncApiBase } from '../utils/apiBase.js';
 
 const SENSITIVE_KEYS = ['tb', 'cbe_p', 'cbe_a', 'aw_p', 'bk_n', 'bk_a', 'cbe', 'awash', 'phone', 'tg'];
 const SS_PREFIX = 'gebya_pay_';
@@ -201,7 +202,7 @@ function PayPage() {
   useEffect(() => {
     if (!initialParams.token) return undefined;
     let cancelled = false;
-    const base = (import.meta.env.VITE_SYNC_API_URL || import.meta.env.VITE_API_BASE || '/api').replace(/\/$/, '');
+    const base = getSyncApiBase();
     (async () => {
       try {
         const res = await fetch(`${base}/pay?token=${encodeURIComponent(initialParams.token)}`, { cache: 'no-store' });

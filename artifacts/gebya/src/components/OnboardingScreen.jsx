@@ -4,7 +4,7 @@ import { LABELS } from '../labels';
 import { fireToast } from './Toast';
 import db, { setIdentity } from '../db';
 import { identityApi } from '../api/identity';
-import { setAuthToken } from '../utils/syncEngine';
+import { markSessionActive } from '../utils/syncEngine';
 import { usePermissionsStore } from '../stores/permissionsStore';
 import { resolvePermissions } from '../utils/permissions';
 
@@ -121,7 +121,6 @@ function OnboardingScreen({ onComplete }) {
         join_code: result.join_code,
         join_url: result.join_url,
         device_id: result.device_id,
-        device_token: result.device_token,
         staff_id: result.staff_id,
         display_name: result.display_name || name.trim(),
         phone_number: fullPhone,
@@ -141,10 +140,8 @@ function OnboardingScreen({ onComplete }) {
        await db.settings.put({ key: 'intro_seen', value: 'yes' });
        await db.settings.put({ key: 'shop_name', value: identity.shop_name });
        await db.settings.put({ key: 'shop_phone', value: fullPhone });
-       // Save JWT from backend so sync engine can authenticate
-      if (result.auth_token) {
-        await setAuthToken(result.auth_token);
-      }
+       // Session cookie was set by the response; remember local sign-in state.
+      await markSessionActive();
        onComplete({
          id: result.shop_id,
          shop_id: result.shop_id,

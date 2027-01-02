@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Check, AlertCircle, RefreshCw, Cloud, Clock } from 'lucide-react';
 import { useLang } from '../context/LangContext';
 import db from '../db';
+import { isSessionActive } from '../utils/syncEngine';
 
 const SYNC_CHECK_INTERVAL = 30000;
 const FIRST_SYNC_THRESHOLD = 60000;
@@ -54,13 +55,11 @@ export default function SyncStatusIndicator({ onSyncNow }) {
     setSyncState(prev => ({ ...prev, isSyncing: true, error: null }));
     
     try {
-      const token = await getCurrentUserToken();
-      
-      if (!token) {
+      if (!isSessionActive()) {
         setSyncState(prev => ({
           ...prev,
           isSyncing: false,
-          error: lang === 'am' ? 'የሂለው መረጃ ይስጠው አለህ። ከዚህ ማስተካከያ ይቀኝባታ።' : 'No auth token. Manual sync will not upload data.'
+          error: lang === 'am' ? 'ለማመሳሰል እባክዎ ይግቡ።' : 'Sign in to sync your data.'
         }));
         await new Promise(r => setTimeout(r, 2000));
         setSyncState(prev => ({ ...prev, isSyncing: false, error: null }));
@@ -77,9 +76,9 @@ export default function SyncStatusIndicator({ onSyncNow }) {
 
       const response = await fetch('/api/sync/push', {
         method: 'POST',
+        credentials: 'include',
         headers: { 
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({ 
           device_id: await getDeviceId(),
@@ -107,11 +106,6 @@ export default function SyncStatusIndicator({ onSyncNow }) {
   const getDeviceId = async () => {
     const ident = await db.identity.get('me');
     return ident?.device_id || 'unknown-device';
-  };
-
-  const getCurrentUserToken = async () => {
-    const ident = await db.identity.get('me');
-    return ident?.auth_token || null;
   };
 
   const formatTimeAgo = (timestamp) => {

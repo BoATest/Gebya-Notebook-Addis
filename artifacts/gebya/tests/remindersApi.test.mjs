@@ -1,6 +1,6 @@
 /**
  * Unit tests for api/reminders.js — frontend API client for reminders.
- * Mocks fetch + getAuthToken; no real network or IndexedDB needed.
+ * Mocks fetch; cookie credentials only, no real network or IndexedDB needed.
  *
  * Run: pnpm vitest run tests/remindersApi.test.mjs
  */
@@ -8,10 +8,6 @@
  * @vitest-environment node
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-
-vi.mock('../src/utils/syncEngine.js', () => ({
-  getAuthToken: vi.fn().mockResolvedValue('mock-jwt-token'),
-}));
 
 vi.stubEnv('VITE_API_BASE', 'http://localhost:3000');
 
@@ -49,7 +45,7 @@ describe('remindersApi.sendManualReminder', () => {
     expect(body).toEqual({ shopId: 'shop-1', balance: 500, dueDate: '2026-01-01', language: 'en' });
   });
 
-  it('includes Bearer auth token in headers', async () => {
+  it('sends cookies without a bearer Authorization header', async () => {
     mockFetch.mockResolvedValue({
       ok: true,
       text: () => Promise.resolve(JSON.stringify({ ok: true })),
@@ -60,7 +56,8 @@ describe('remindersApi.sendManualReminder', () => {
     });
 
     const [, options] = mockFetch.mock.calls[0];
-    expect(options.headers.Authorization).toBe('Bearer mock-jwt-token');
+    expect(options.credentials).toBe('include');
+    expect(options.headers.Authorization).toBeUndefined();
   });
 
   it('throws on HTTP error with status and error message', async () => {

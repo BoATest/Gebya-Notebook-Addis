@@ -1,10 +1,11 @@
 import db from '../db';
-import { getAuthToken } from './syncEngine';
+import { isSessionActive } from './syncEngine';
 import { getOrCreateCloudProofDeviceId } from './cloudProof';
 import { fireToast } from '../components/Toast';
 import { useLang } from '../context/LangContext';
+import { getApiBase } from './apiBase.js';
 
-const BASE = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/$/, '');
+const BASE = getApiBase();
 const BACKUP_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 const LAST_BACKUP_KEY = 'gebya_last_auto_backup_at';
 
@@ -34,8 +35,7 @@ export function useAutoBackup() {
 }
 
 export async function createCloudSnapshot() {
-  const token = await getAuthToken();
-  if (!token) return { ok: false, error: 'No auth token' };
+  if (!isSessionActive()) return { ok: false, error: 'Not signed in' };
 
   const deviceId = await getOrCreateCloudProofDeviceId();
   const tables = {};
@@ -62,7 +62,6 @@ export async function createCloudSnapshot() {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
     },
     credentials: 'include',
     body: JSON.stringify({
@@ -86,8 +85,7 @@ export async function checkAndAutoBackup({ silent = true } = {}) {
   try {
     // Only auto-backup when online AND authenticated
     if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
-    const token = await getAuthToken();
-    if (!token) return null;
+    if (!isSessionActive()) return null;
 
     const needsBackup = await shouldAutoBackup();
     if (!needsBackup) return null;

@@ -2,10 +2,10 @@ import { requireDb } from "@workspace/db";
 import { devices, businessMembers } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { verifyJwt } from "./auth.js";
+import { getSessionToken } from "../lib/authCookie.js";
 
 export function getUserIdFromRequest(req: any): number | null {
-  const authHeader = req.headers.authorization || "";
-  const token = authHeader.replace(/^Bearer\s+/i, "");
+  const token = getSessionToken(req);
   if (!token) return null;
   const decoded = verifyJwt(token);
   return decoded?.userId || null;
