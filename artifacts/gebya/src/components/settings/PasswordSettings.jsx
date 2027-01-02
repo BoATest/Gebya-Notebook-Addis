@@ -18,6 +18,8 @@ const COPY = {
     removeFailed: 'የይለፍ ቃል ማስወገድ አልተሳካም',
     heading: 'በይለፍ ቃል መግቢያ',
     blurb: 'በፍጥነት ለመግባት የይለፍ ቃል ያዘጋጁ፣ ወይም የOTP ኮዶችን ይጠቀሙ።',
+    signedOutTitle: 'በይለፍ ቃል ለመግባት መጀመሪያ ይግቡ።',
+    signedOutNote: 'ያለ መለያም ደብተርዎ በዚህ ስልክ ላይ ያለ ኢንተርኔት ይሰራል።',
     remove: 'የይለፍ ቃል አስወግድ',
     newPassword: 'አዲስ የይለፍ ቃል',
     placeholder: '6-32 ቁምፊዎች',
@@ -36,6 +38,8 @@ const COPY = {
     removeFailed: 'Failed to remove password',
     heading: 'PASSWORD LOGIN',
     blurb: 'Set a password for faster logins, or use OTP codes.',
+    signedOutTitle: 'Sign in to set a password for faster logins.',
+    signedOutNote: 'Your notebook keeps working offline on this phone without an account.',
     remove: 'Remove Password',
     newPassword: 'New Password',
     placeholder: '6-32 characters',
@@ -49,6 +53,12 @@ const COPY = {
 function PasswordSettings({ lang }) {
   const c = lang === 'am' ? COPY.am : COPY.en;
   const hasPassword = useAuthStore(s => s.hasPassword);
+  const authChecked = useAuthStore(s => s.checked);
+  const authUser = useAuthStore(s => s.user);
+  // U-4: a fresh, never-signed-in owner used to see an enabled-looking form
+  // whose submit button only ever toasted "Sign in required". Show a calm
+  // explanation instead of an account panel they cannot use yet.
+  const signedOut = authChecked && !authUser;
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [password, setPasswordValue] = useState('');
@@ -110,6 +120,17 @@ function PasswordSettings({ lang }) {
         </span>
       </div>
       <div className="px-4 py-3 space-y-3">
+        {signedOut ? (
+          <div role="status">
+            <p className="text-xs font-semibold" style={{ color: 'var(--color-text)' }}>
+              {c.signedOutTitle}
+            </p>
+            <p className="text-[11px] mt-1" style={{ color: 'var(--color-text-muted)' }}>
+              {c.signedOutNote}
+            </p>
+          </div>
+        ) : (
+          <>
         <div className="text-xs font-medium" style={{ color: 'var(--color-text-muted)' }}>
           {c.blurb}
         </div>
@@ -158,6 +179,8 @@ function PasswordSettings({ lang }) {
             >
               {loading ? c.saving : c.set}
             </button>
+          </>
+        )}
           </>
         )}
       </div>

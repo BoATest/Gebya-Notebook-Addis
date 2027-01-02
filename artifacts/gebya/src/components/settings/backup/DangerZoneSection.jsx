@@ -81,7 +81,9 @@ export default function DangerZoneSection({ totalEntries, totalCustomers, t, inc
         <div className="flex-1">
           <div className="font-bold text-red-600">{lang === 'am' ? 'መልሰው ጀምር' : 'Start over on this phone'}</div>
           <div className="text-xs text-gray-500 mt-0.5">
-            {lang === 'am' ? 'ሁሉንም ይሰርዛል — መልሶ ማግኘት አይቻልም' : 'Deletes everything — cannot be undone'}
+            {lang === 'am'
+              ? 'በዚህ ስልክ ላይ ያለውን ውሂብ ይሰርዛል፣ ፋይሎችን ያጸዳል እና ያስወጣል — መልሶ ማግኘት አይቻልም'
+              : 'Deletes data on this phone, clears offline files and signs you out'}
           </div>
         </div>
       </button>
@@ -93,8 +95,8 @@ export default function DangerZoneSection({ totalEntries, totalCustomers, t, inc
         open={showClearStep === 1}
         title={lang === 'am' ? 'በዚህ ስልክ መልሰው ይጀምሩ?' : 'Start over on this phone?'}
         message={lang === 'am'
-          ? `ይህ ${totalEntries} መዝገብ፣ ${totalCustomers} ደንበኞች ይሰረዛሉ። መልሶ ማግኘት አይቻልም።`
-          : `This will delete ${totalEntries} entries and ${totalCustomers} customer ledgers. Cannot be undone.`}
+          ? `በዚህ ስልክ ላይ ያሉት ${totalEntries} መዝገቦች እና ${totalCustomers} የደንበኞች ደብተሮች ይሰረዛሉ፣ ከመስመር ውጪ ያሉ የመተግበሪያ ፋይሎች ይጸዳሉ እና ከመለያዎ ይወጣሉ። ቀድሞ ያስቀመጡት የደመና ምትኬ አይሰረዝም። መልሶ ማግኘት አይቻልም።`
+          : `This will delete ${totalEntries} entries and ${totalCustomers} customer ledgers from this phone, clear offline app files, and sign you out. A cloud backup you saved earlier is not deleted. Cannot be undone.`}
         confirmLabel={lang === 'am' ? 'ቀጥል →' : 'Continue →'}
         cancelLabel={t.cancel}
         tone="danger"
@@ -105,7 +107,9 @@ export default function DangerZoneSection({ totalEntries, totalCustomers, t, inc
       <ConfirmDialog
         open={showClearStep === 2}
         title={lang === 'am' ? 'እርግጠኛ ነዎት?' : 'Are you sure?'}
-        message={lang === 'am' ? 'ይህ የመጨረሻ ማረጋገጫ ነው። ሁሉም ውሂብ ይሰረዛል።' : 'This is your last chance. All data will be permanently deleted.'}
+        message={lang === 'am'
+          ? 'ይህ የመጨረሻ ማረጋገጫ ነው። በዚህ ስልክ ላይ ያለው ውሂብ በቋሚነት ይሰርዛል። ቅጂ ከፈለጉ መጀመሪያ ምትኬ ያውርዱ።'
+          : 'This is your last chance. Data on this phone will be permanently deleted. Download a backup first if you need a copy.'}
         confirmLabel={lang === 'am' ? 'አዎ፣ አሁን ሰርዝ' : 'Yes, delete everything'}
         cancelLabel={lang === 'am' ? 'አይ፣ ይተወው' : 'No, keep my data'}
         tone="danger"

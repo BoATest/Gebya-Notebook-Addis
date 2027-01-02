@@ -190,6 +190,10 @@ export default function NotificationPreferences({ lang }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  // U-3: signed-out is NOT an error. A fresh offline owner has no account yet;
+  // showing a red "Could not load notification preferences" card (plus a
+  // "Sign in required" toast on mount) made the app look broken.
+  const [signedOut, setSignedOut] = useState(false);
 
   const [collapsedGroups, setCollapsedGroups] = useState({});
   const authChecked = useAuthStore((state) => state.checked);
@@ -201,11 +205,11 @@ export default function NotificationPreferences({ lang }) {
       setLoadError(false);
       const token = await resolveAuthToken(authTokenRef.current);
       if (!token) {
-        setLoadError(true);
-        fireToast(lang === 'am' ? 'መለያ ያስፈልጋል። ይግቡ።' : 'Sign in required to load preferences', 3000);
+        setSignedOut(true);
         return;
       }
 
+      setSignedOut(false);
       authTokenRef.current = token;
       const res = await fetch('/api/notifications/preferences', {
         headers: { Authorization: `Bearer ${token}` },
@@ -322,6 +326,29 @@ export default function NotificationPreferences({ lang }) {
         </div>
         <div className="card-body flex items-center justify-center py-8">
           <div className="w-5 h-5 border-2 border-t-transparent rounded-full animate-spin" style={{ borderColor: 'var(--color-primary)', borderTopColor: 'transparent' }} />
+        </div>
+      </div>
+    );
+  }
+
+  if (signedOut) {
+    return (
+      <div className="card">
+        <div className="card-header">
+          <span className="text-xs font-bold uppercase tracking-wide text-gray-500">
+            {lang === 'am' ? 'የማስጠንቂያ ምርጫ' : 'NOTIFICATION PREFERENCES'}
+          </span>
+        </div>
+        <div className="card-body py-6 text-center">
+          <Bell className="w-5 h-5 mx-auto mb-2" style={{ color: 'var(--color-text-soft)' }} aria-hidden="true" />
+          <p className="text-sm" style={{ color: 'var(--color-text)' }}>
+            {lang === 'am' ? 'ማስጠንቀቂያዎችን ለመቀበል ይግቡ' : 'Sign in to get alerts on this phone'}
+          </p>
+          <p className="text-xs mt-1" style={{ color: 'var(--color-text-muted)' }}>
+            {lang === 'am'
+              ? 'ያለ መለያም ደብተርዎን በዚህ ስልክ መጠቀም ይችላሉ።'
+              : 'Your notebook keeps working offline without an account.'}
+          </p>
         </div>
       </div>
     );
