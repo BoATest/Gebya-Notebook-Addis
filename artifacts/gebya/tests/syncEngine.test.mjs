@@ -27,6 +27,7 @@ const { mockDb, mockFetch, mockGetOrCreateCloudProofDeviceId, mockUseSyncStore }
         return { unsubscribe: vi.fn() };
       }),
     };
+    table.__hookCallbacks = hookCallbacks;
     return table;
   }
 
@@ -654,8 +655,7 @@ describe('SyncEngine._pushAll', () => {
     expect(mockDb.sync_outbox.bulkDelete).not.toHaveBeenCalled();
   });
 
-  it('handles 403 permission error', async () => {
-    vi.useFakeTimers();
+  it('handles 403 permission error without retrying', async () => {
     mockDb.sync_outbox.toArray.mockResolvedValue([
       { key: 'transactions:1', table: 'transactions', record_id: 1, created_at: 1 },
     ]);
@@ -668,13 +668,9 @@ describe('SyncEngine._pushAll', () => {
       json: () => Promise.resolve({ missing_permission: 'can_add_records' }),
     });
 
-    const promise = engine._pushAll();
-    promise.catch(() => {});
-    for (let i = 0; i < 4; i++) {
-      await vi.advanceTimersByTimeAsync(1000 * Math.pow(2, i));
-    }
-    await expect(promise).rejects.toThrow(/403/);
-    vi.useRealTimers();
+    await expect(engine._pushAll()).rejects.toThrow(/permission to record sales/i);
+    // A permission failure is non-retryable: no blind 4xx retry loop.
+    expect(mockFetch).toHaveBeenCalledTimes(1);
   }, 30000);
 
   it('stores business_id from response', async () => {
@@ -1073,5 +1069,260 @@ describe('markSessionActive auto-sync', () => {
     await new Promise(resolve => setTimeout(resolve, 10));
     
     expect(syncSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('SyncEngine retry scheduler and telemetry', () => {
+  let engine;
+  let handlers;
+  let telemetryState;
+  let infoSpy;
+  let errorSpy;
+
+  async function flushSyncWork() {
+    for (let i = 0; i < 40; i++) {
+      await Promise.resolve();
+      if (i === 20) await vi.advanceTimersByTimeAsync(0);
+    }
+  }
+
+  beforeEach(async () => {
+    vi.useRealTimers();
+    destroySyncEngine();
+    await clearSession();
+    vi.clearAllMocks();
+    telemetryState = null;
+    handlers = {};
+
+    Object.defineProperty(globalThis, 'navigator', {
+      value: { onLine: true },
+      writable: true,
+      configurable: true,
+    });
+    Object.defineProperty(globalThis, 'document', {
+      value: {
+        visibilityState: 'visible',
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      },
+      writable: true,
+      configurable: true,
+    });
+    Object.defineProperty(globalThis, 'window', {
+      value: {
+        addEventListener: vi.fn((name, cb) => { handlers[name] = cb; }),
+        removeEventListener: vi.fn(),
+        queueMicrotask: vi.fn(),
+      },
+      writable: true,
+      configurable: true,
+    });
+
+    mockDb.sync_outbox.count.mockResolvedValue(0);
+    mockDb.sync_outbox.toArray.mockResolvedValue([]);
+    mockDb.settings.get.mockImplementation(async (key) => {
+      if (key === 'gebya_sync_telemetry_v1') {
+        return telemetryState ? { key, value: telemetryState } : undefined;
+      }
+      if (key === 'gebya_business_id') return { value: 'biz-1' };
+      if (key === 'gebya_outbox_seeded_v1') return { value: true };
+      return undefined;
+    });
+    mockDb.settings.put.mockImplementation(async (row) => {
+      if (row.key === 'gebya_sync_telemetry_v1') {
+        telemetryState = row.value;
+        // Simulate Dexie running the settings update hook during the write.
+        const hook = mockDb.settings.__hookCallbacks?.updating;
+        if (hook) hook({ sync_version: 2 }, row.key, { sync_version: 1 }, null);
+      }
+    });
+
+    infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2027-01-02T10:00:00Z'));
+
+    const { initSyncEngine } = await import('../src/utils/syncEngine.js');
+    engine = await initSyncEngine();
+    await markSessionActive();
+    mockDb.sync_outbox.count.mockResolvedValue(2);
+    engine._random = () => 1;
+    engine._pullAll = vi.fn().mockResolvedValue(undefined);
+  });
+
+  afterEach(async () => {
+    infoSpy?.mockRestore();
+    errorSpy?.mockRestore();
+    destroySyncEngine();
+    await clearSession();
+    vi.useRealTimers();
+  });
+
+  it('does not let telemetry writes schedule another sync via settings hooks', async () => {
+    const hook = mockDb.settings.__hookCallbacks.updating;
+    expect(typeof hook).toBe('function');
+    engine._pushAll = vi.fn().mockRejectedValueOnce(new Error('Failed to fetch'));
+
+    await engine.sync();
+
+    expect(engine._pushDebounce).toBeNull();
+
+    // A user settings write outside the internal flag still schedules a push.
+    hook({ sync_version: 2 }, 'some_user_setting', { sync_version: 1 }, null);
+    expect(engine._pushDebounce).not.toBeNull();
+  });
+
+  it('backs off, records telemetry, retries, and resets after success', async () => {
+    engine._pushAll = vi.fn()
+      .mockRejectedValueOnce(new Error('Failed to fetch'))
+      .mockResolvedValueOnce(undefined);
+
+    await engine.sync();
+
+    expect(engine.status).toBe('error');
+    expect(engine._retryAttempt).toBe(1);
+    expect(engine._nextRetryAt).toBe(Date.now() + 1000);
+    expect(engine._retryTimer).not.toBeNull();
+    expect(engine.getState()).toMatchObject({
+      retryAttempt: 1,
+      nextRetryAt: Date.now() + 1000,
+      retryExhausted: false,
+    });
+    expect(telemetryState.totals).toMatchObject({
+      attempts: 1,
+      successes: 0,
+      failures: 1,
+      retries_scheduled: 1,
+    });
+    expect(telemetryState.recent.at(-1)).toMatchObject({
+      outcome: 'error',
+      queue_depth: 2,
+      retry_attempt: 0,
+      retry_scheduled_ms: 1000,
+      failure_reason: 'network',
+    });
+    expect(JSON.stringify(telemetryState)).not.toContain('test-token');
+
+    await vi.advanceTimersByTimeAsync(999);
+    expect(engine._pushAll).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await flushSyncWork();
+
+    expect(engine._pushAll).toHaveBeenCalledTimes(2);
+    expect(engine._pullAll).toHaveBeenCalledTimes(1);
+    expect(engine.status).toBe('idle');
+    expect(engine._retryAttempt).toBe(0);
+    expect(engine._nextRetryAt).toBe(0);
+    expect(engine._retryTimer).toBeNull();
+    expect(engine.getState()).toMatchObject({ retryAttempt: 0, nextRetryAt: 0 });
+    expect(telemetryState.totals).toMatchObject({ attempts: 2, successes: 1, failures: 1 });
+    expect(telemetryState.recent.at(-1)).toMatchObject({
+      outcome: 'success',
+      queue_depth: 2,
+      retry_attempt: 1,
+    });
+    expect(engine.lastSyncDurationMs).toBe(0);
+  });
+
+  it('increases jittered exponential delays and stops after the retry cap', async () => {
+    engine._random = () => 0.5;
+    engine._pushAll = vi.fn().mockRejectedValue(new Error('Network error'));
+
+    await engine.sync();
+    const expectedDelays = [750, 1500, 3000, 6000, 12000];
+
+    for (let i = 0; i < expectedDelays.length; i++) {
+      expect(engine._retryAttempt).toBe(i + 1);
+      expect(engine._retryTimer).not.toBeNull();
+      expect(engine._nextRetryAt - Date.now()).toBe(expectedDelays[i]);
+      await vi.advanceTimersByTimeAsync(expectedDelays[i]);
+      await flushSyncWork();
+    }
+
+    expect(engine._pushAll).toHaveBeenCalledTimes(6);
+    expect(engine._retryAttempt).toBe(5);
+    expect(engine._retryExhausted).toBe(true);
+    expect(engine._retryTimer).toBeNull();
+    expect(engine._nextRetryAt).toBe(0);
+    expect(engine.getState()).toMatchObject({ retryAttempt: 5, nextRetryAt: 0, retryExhausted: true });
+    expect(telemetryState.totals).toMatchObject({
+      attempts: 6,
+      failures: 6,
+      retries_scheduled: 5,
+      retries_exhausted: 1,
+    });
+    expect(engine.lastTelemetry).toMatchObject({
+      outcome: 'error',
+      retry_attempt: 5,
+      retry_scheduled_ms: null,
+      retry_exhausted: true,
+      failure_reason: 'network',
+    });
+  });
+
+  it('does not retry non-retryable client errors', async () => {
+    engine._pushAll = vi.fn().mockRejectedValue(
+      Object.assign(new Error('HTTP 400: Bad Request'), { status: 400 }),
+    );
+
+    await engine.sync();
+
+    expect(engine.status).toBe('error');
+    expect(engine._pushAll).toHaveBeenCalledTimes(1);
+    expect(engine._retryAttempt).toBe(0);
+    expect(engine._retryTimer).toBeNull();
+    expect(engine._nextRetryAt).toBe(0);
+    expect(telemetryState.recent.at(-1)).toMatchObject({
+      outcome: 'error',
+      failure_reason: 'client_error',
+      retry_attempt: 0,
+      retry_scheduled_ms: null,
+    });
+
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(engine._pushAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('pauses retries while offline and resumes immediately when online', async () => {
+    engine._pushAll = vi.fn()
+      .mockRejectedValueOnce(new Error('Failed to fetch'))
+      .mockResolvedValueOnce(undefined);
+
+    await engine.sync();
+    expect(engine._retryTimer).not.toBeNull();
+    expect(engine._retryAttempt).toBe(1);
+
+    handlers.offline();
+    await flushSyncWork();
+
+    expect(engine.online).toBe(false);
+    expect(engine.status).toBe('offline');
+    expect(engine._retryTimer).toBeNull();
+    expect(engine._nextRetryAt).toBe(0);
+    expect(engine._retryAttempt).toBe(1);
+    expect(telemetryState.recent.at(-1)).toMatchObject({
+      outcome: 'paused_offline',
+      retry_attempt: 1,
+      failure_reason: 'network',
+    });
+
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(engine._pushAll).toHaveBeenCalledTimes(1);
+    expect(engine._runScheduled('visibility')).toBe(false);
+    expect(engine._pullAll).not.toHaveBeenCalled();
+
+    handlers.online();
+    await flushSyncWork();
+
+    expect(engine.online).toBe(true);
+    expect(engine._pushAll).toHaveBeenCalledTimes(2);
+    expect(engine._pullAll).toHaveBeenCalledTimes(1);
+    expect(engine.status).toBe('idle');
+    expect(engine._retryAttempt).toBe(0);
+    expect(engine._retryTimer).toBeNull();
+    expect(telemetryState.recent.at(-1)).toMatchObject({
+      outcome: 'success',
+      retry_attempt: 1,
+    });
   });
 });

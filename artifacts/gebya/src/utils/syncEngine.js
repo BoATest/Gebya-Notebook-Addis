@@ -6,6 +6,17 @@ import { normalizePulledRow } from './moneyGuard.js';
 import { ensureFreshToken as _ensureFreshToken } from './authClient.js';
 import { useSyncStore } from '../stores/syncStore';
 import { getSyncApiBase } from './apiBase.js';
+import {
+  SYNC_RETRY_DEFAULTS,
+  computeBackoffDelay,
+  isRetryableSyncFailure,
+  syncFailureCategory,
+} from './syncRetry.js';
+import {
+  SYNC_TELEMETRY_KEY,
+  appendSyncTelemetry,
+  buildSyncTelemetryEvent,
+} from './syncTelemetry.js';
 
 const SYNC_API_BASE = getSyncApiBase();
 // Legacy bearer-token key. New sessions live only in the httpOnly cookie; the
@@ -45,11 +56,11 @@ const PULL_OVERLAP_MS = 60 * 1000;
 // Batch window for hook-triggered pushes.
 const PUSH_DEBOUNCE_MS = 500;
 
-// Retry constants for exponential backoff
-const MAX_RETRY_ATTEMPTS = 5;
-const BASE_RETRY_DELAY_MS = 1000; // 1 second
-const MAX_RETRY_DELAY_MS = 300000; // 5 minutes
-const RETRY_BACKOFF_MULTIPLIER = 2;
+// Retry constants for exponential backoff + equal jitter (see syncRetry.js).
+const MAX_RETRY_ATTEMPTS = SYNC_RETRY_DEFAULTS.maxAttempts;
+const BASE_RETRY_DELAY_MS = SYNC_RETRY_DEFAULTS.baseDelayMs;
+const MAX_RETRY_DELAY_MS = SYNC_RETRY_DEFAULTS.maxDelayMs;
+const RETRY_BACKOFF_MULTIPLIER = SYNC_RETRY_DEFAULTS.multiplier;
 
 // Maximum conflict resolution re-push rounds per sync before deferring to the
 // next scheduled cycle. Prevents an unbounded recursive push loop when two
@@ -149,6 +160,141 @@ class SyncEngine {
     this._wroteDuringSync = false;
     this._isCharging = true;
     this._batteryLevel = 1;
+    this._retryAttempt = 0;
+    this._retryTimer = null;
+    this._nextRetryAt = 0;
+    this._retryExhausted = false;
+    this._random = Math.random;
+    this.lastSyncDurationMs = null;
+    this.lastTelemetry = null;
+    this._suppressLocalWriteHooks = 0;
+  }
+
+  /** Write engine bookkeeping without scheduling another push cycle. */
+  async _putSettingInternal(row) {
+    this._suppressLocalWriteHooks = (this._suppressLocalWriteHooks || 0) + 1;
+    try {
+      await db.settings.put(row);
+    } finally {
+      this._suppressLocalWriteHooks = Math.max(0, (this._suppressLocalWriteHooks || 1) - 1);
+    }
+  }
+
+  /** Clear any pending scheduler retry and allow the next explicit trigger. */
+  _clearRetryTimer() {
+    if (this._retryTimer) {
+      clearTimeout(this._retryTimer);
+      this._retryTimer = null;
+    }
+    this._nextRetryAt = 0;
+  }
+
+  /**
+   * Schedule one bounded retry with exponential backoff + jitter. Attempts are
+   * only reset by a successful sync; while explicitly offline the timer is
+   * paused and the online event resumes immediately.
+   */
+  _scheduleRetry() {
+    if (this._retryTimer) return this._nextRetryAt - Date.now();
+    this._retryExhausted = false;
+    if (this.online === false) {
+      this._nextRetryAt = 0;
+      return null;
+    }
+    if (this._retryAttempt >= MAX_RETRY_ATTEMPTS) {
+      this._retryExhausted = true;
+      this._nextRetryAt = 0;
+      return null;
+    }
+    const delay = computeBackoffDelay(this._retryAttempt, {
+      baseMs: BASE_RETRY_DELAY_MS,
+      maxMs: MAX_RETRY_DELAY_MS,
+      multiplier: RETRY_BACKOFF_MULTIPLIER,
+      random: this._random,
+    });
+    this._retryAttempt += 1;
+    this._nextRetryAt = Date.now() + delay;
+    this._retryTimer = setTimeout(() => {
+      this._retryTimer = null;
+      this._nextRetryAt = 0;
+      if (this.online === false) return;
+      this.sync({ reason: 'retry' });
+    }, delay);
+    return delay;
+  }
+
+  /** Background triggers respect offline pause and the active backoff window. */
+  _runScheduled(reason = 'scheduled') {
+    if (this.online === false) return false;
+    if (this._nextRetryAt && Date.now() < this._nextRetryAt) return false;
+    this.sync({ reason });
+    return true;
+  }
+
+  async _recordTelemetry(input) {
+    const event = buildSyncTelemetryEvent(input);
+    this.lastTelemetry = event;
+    this.lastSyncDurationMs = event.latency_ms;
+    try {
+      const row = await db.settings.get(SYNC_TELEMETRY_KEY);
+      const next = appendSyncTelemetry(row?.value, event);
+      await this._putSettingInternal({ key: SYNC_TELEMETRY_KEY, value: next });
+    } catch { /* non-critical: telemetry must never block sync */ }
+    try {
+      if (typeof console !== 'undefined' && typeof console.info === 'function') {
+        console.info('[sync:telemetry]', JSON.stringify(event));
+      }
+    } catch { /* ignore logging failures */ }
+    return event;
+  }
+
+  async _finishSyncSuccess(startedAt, attemptAtStart) {
+    this._retryAttempt = 0;
+    this._retryExhausted = false;
+    this._clearRetryTimer();
+    await this._recordTelemetry({
+      outcome: 'success',
+      startedAt,
+      finishedAt: Date.now(),
+      queueDepth: this.pendingCount,
+      retryAttempt: attemptAtStart,
+    });
+  }
+
+  async _handleSyncFailure(err, startedAt, attemptAtStart, logLabel) {
+    const category = syncFailureCategory(err);
+    const isAuthFailure = category === 'auth' || category === 'permission';
+    if (isAuthFailure) {
+      this.status = 'unauthenticated';
+      this._clearRetryTimer();
+      await clearSession();
+      if (this._onAuthRequired) {
+        try { this._onAuthRequired(); } catch { /* listener error */ }
+      }
+    } else {
+      this.status = 'error';
+      this.error = err?.message || 'Sync failed';
+    }
+
+    await this._countPending();
+    let retryScheduledMs = null;
+    if (!isAuthFailure && isRetryableSyncFailure(err)) {
+      retryScheduledMs = this._scheduleRetry();
+    } else {
+      this._clearRetryTimer();
+    }
+
+    await this._recordTelemetry({
+      outcome: isAuthFailure ? 'unauthenticated' : 'error',
+      startedAt,
+      finishedAt: Date.now(),
+      queueDepth: this.pendingCount,
+      retryAttempt: attemptAtStart,
+      failureReason: category,
+      retryScheduledMs,
+      retryExhausted: this._retryExhausted === true && retryScheduledMs == null,
+    });
+    if (import.meta.env.DEV) console.error(`[sync${logLabel ? ` ${logLabel}` : ''}]`, err);
   }
 
   _notify() {
@@ -178,7 +324,7 @@ class SyncEngine {
       const day = new Date(now).toISOString().split('T')[0];
       const existing = await db.settings.get(`conflict_log_${day}`);
       const prev = existing?.value || { count: 0, events: [] };
-      await db.settings.put({
+      await this._putSettingInternal({
         key: `conflict_log_${day}`,
         value: {
           count: (prev.count || 0) + 1,
@@ -257,6 +403,10 @@ class SyncEngine {
       online: this.online,
       businessId: this.businessId,
       pendingCount: this.pendingCount,
+      retryAttempt: this._retryAttempt,
+      nextRetryAt: this._nextRetryAt,
+      retryExhausted: this._retryExhausted,
+      lastSyncDurationMs: this.lastSyncDurationMs,
     };
   }
 
@@ -315,7 +465,7 @@ class SyncEngine {
         this._isCharging = battery.charging;
         if (this._isCharging && this.pendingCount > 0 && this.status === 'idle') {
           // Start syncing when device starts charging
-          this.sync();
+          this._runScheduled('battery');
         }
       });
       
@@ -372,7 +522,7 @@ class SyncEngine {
           });
         }
       }
-      await db.settings.put({ key: OUTBOX_SEED_KEY, value: true });
+      await this._putSettingInternal({ key: OUTBOX_SEED_KEY, value: true });
     } catch { /* non-fatal: worst case the next hook write re-enqueues */ }
   }
 
@@ -386,7 +536,7 @@ class SyncEngine {
       const canAffordSync = appVisible || this._isCharging || this._batteryLevel > 0.2;
       
       if (canAffordSync) {
-        this.sync();
+        this._runScheduled('periodic');
       } else if (import.meta.env.DEV) {
         // eslint-disable-next-line no-console
         console.debug('[sync] skipping periodic sync (battery conservation):', Math.round(this._batteryLevel * 100) + '%');
@@ -395,8 +545,30 @@ class SyncEngine {
   }
 
   _setupOnlineListeners() {
-    const onOnline = () => { this.online = true; this.sync(); };
-    const onOffline = () => { this.online = false; this.status = 'offline'; this._notify(); };
+    const onOnline = () => {
+      this.online = true;
+      // Connectivity returned: bypass the backoff window for one immediate
+      // attempt, but do not reset the attempt count until that sync succeeds.
+      this._clearRetryTimer();
+      this.sync({ reason: 'online' });
+    };
+    const onOffline = () => {
+      this.online = false;
+      const hadRetry = Boolean(this._retryTimer) || this._nextRetryAt > 0;
+      this._clearRetryTimer();
+      this.status = 'offline';
+      this._notify();
+      if (hadRetry) {
+        this._recordTelemetry({
+          outcome: 'paused_offline',
+          startedAt: Date.now(),
+          finishedAt: Date.now(),
+          queueDepth: this.pendingCount,
+          retryAttempt: this._retryAttempt,
+          failureReason: 'network',
+        });
+      }
+    };
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
     this.unsubscribers.push(() => {
@@ -411,7 +583,7 @@ class SyncEngine {
     // reconnect or resume — no tap, no sign-in required.
     const onVisible = () => {
       if (document.visibilityState === 'visible' && this.pendingCount > 0) {
-        this.sync();
+        this._runScheduled('visibility');
       }
     };
     document.addEventListener('visibilitychange', onVisible);
@@ -472,12 +644,14 @@ class SyncEngine {
       const table = db[tableName];
       if (!table?.hook) return;
       const onCreate = (primKey, obj, trans) => {
+        if (this._suppressLocalWriteHooks) return;
         if (obj.sync_version === undefined || obj.sync_version === null) {
           obj.sync_version = 1;
         }
         this._schedulePush();
       };
       const onUpdate = (modifications, primKey, obj, trans) => {
+        if (this._suppressLocalWriteHooks) return;
         if (!modifications.sync_version) {
           const currentVersion = obj.sync_version || 1;
           modifications.sync_version = currentVersion + 1;
@@ -546,7 +720,10 @@ class SyncEngine {
   _schedulePush() {
     if (this._pulling) return;
     if (this._pushDebounce) clearTimeout(this._pushDebounce);
-    this._pushDebounce = setTimeout(() => this.sync(), PUSH_DEBOUNCE_MS);
+    this._pushDebounce = setTimeout(() => {
+      this._pushDebounce = null;
+      this._runScheduled('push');
+    }, PUSH_DEBOUNCE_MS);
   }
 
   async _countPending() {
@@ -562,7 +739,7 @@ class SyncEngine {
     }
   }
 
-  async sync() {
+  async sync({ reason = 'manual' } = {}) {
     if (!isSessionActive()) {
       this.status = 'unauthenticated';
       this._notify();
@@ -575,6 +752,9 @@ class SyncEngine {
     // let the fetch fail loudly so the real error is surfaced.
     if (this.status === 'syncing') return;
 
+    const startedAt = Date.now();
+    const attemptAtStart = this._retryAttempt;
+    this._clearRetryTimer();
     this.status = 'syncing';
     this.error = null;
     this._notify();
@@ -589,10 +769,11 @@ class SyncEngine {
       // Update lastSyncAt BEFORE recounting pending, otherwise the recount
       // uses the stale timestamp and the queue never appears to drain.
       this.lastSyncAt = Date.now();
-      await db.settings.put({ key: LAST_SYNC_AT_KEY, value: this.lastSyncAt });
-      await db.settings.put({ key: TABLE_LAST_SYNC_KEY, value: this.tableLastSync });
+      await this._putSettingInternal({ key: LAST_SYNC_AT_KEY, value: this.lastSyncAt });
+      await this._putSettingInternal({ key: TABLE_LAST_SYNC_KEY, value: this.tableLastSync });
       await this._countPending();
       this.status = 'idle';
+      await this._finishSyncSuccess(startedAt, attemptAtStart);
       // If records were written while this cycle was pushing, their debounced
       // sync was swallowed by the 'syncing' guard — schedule another now so
       // they never sit behind the next periodic tick.
@@ -608,17 +789,7 @@ class SyncEngine {
           .catch(() => {});
       }
     } catch (err) {
-      if (err.message?.includes('401') || err.message?.includes('403')) {
-        this.status = 'unauthenticated';
-        await clearSession();
-        if (this._onAuthRequired) {
-          try { this._onAuthRequired(); } catch { /* listener error */ }
-        }
-      } else {
-        this.status = 'error';
-        this.error = err.message || 'Sync failed';
-      }
-      if (import.meta.env.DEV) console.error('[sync]', err);
+      await this._handleSyncFailure(err, startedAt, attemptAtStart, reason);
     }
     this._notify();
   }
@@ -637,6 +808,9 @@ class SyncEngine {
 
     const previousLastSync = this.lastSyncAt;
     const previousTableLastSync = { ...this.tableLastSync };
+    const startedAt = Date.now();
+    const attemptAtStart = this._retryAttempt;
+    this._clearRetryTimer();
 
     this.lastSyncAt = 0;
     this.tableLastSync = {};
@@ -652,10 +826,11 @@ class SyncEngine {
       await this._pushAll();
       await this._pullAll();
       this.lastSyncAt = Date.now();
-      await db.settings.put({ key: LAST_SYNC_AT_KEY, value: this.lastSyncAt });
-      await db.settings.put({ key: TABLE_LAST_SYNC_KEY, value: this.tableLastSync });
+      await this._putSettingInternal({ key: LAST_SYNC_AT_KEY, value: this.lastSyncAt });
+      await this._putSettingInternal({ key: TABLE_LAST_SYNC_KEY, value: this.tableLastSync });
       await this._countPending();
       this.status = 'idle';
+      await this._finishSyncSuccess(startedAt, attemptAtStart);
       if (this._wroteDuringSync) {
         this._wroteDuringSync = false;
         this._schedulePush();
@@ -663,17 +838,7 @@ class SyncEngine {
     } catch (err) {
       this.lastSyncAt = previousLastSync;
       this.tableLastSync = previousTableLastSync;
-      if (err.message?.includes('401') || err.message?.includes('403')) {
-        this.status = 'unauthenticated';
-        await clearSession();
-        if (this._onAuthRequired) {
-          try { this._onAuthRequired(); } catch { /* listener error */ }
-        }
-      } else {
-        this.status = 'error';
-        this.error = err.message || 'Sync failed';
-      }
-      if (import.meta.env.DEV) console.error('[sync full]', err);
+      await this._handleSyncFailure(err, startedAt, attemptAtStart, 'full');
     }
     this._notify();
   }
@@ -775,7 +940,9 @@ class SyncEngine {
           friendly = errBody.error;
         }
       } catch { /* ignore */ }
-      throw new Error(friendly);
+      const pushErr = new Error(friendly);
+      pushErr.status = res.status;
+      throw pushErr;
     }
 
     const response = await readJsonResponse(res, 'Push');
@@ -843,7 +1010,7 @@ class SyncEngine {
     // Track business_id from server if returned
     if (response.business_id) {
       this.businessId = response.business_id;
-      await db.settings.put({ key: BUSINESS_ID_KEY, value: response.business_id });
+      await this._putSettingInternal({ key: BUSINESS_ID_KEY, value: response.business_id });
     }
 
     // Handle conflicts: re-pull and re-merge conflicting records
@@ -1014,13 +1181,17 @@ class SyncEngine {
             onAuthExpired: _refreshAuth,
           }
         );
-        if (!res.ok) throw new Error(`Pull failed: ${res.status}`);
+        if (!res.ok) {
+          const pullErr = new Error(`Pull failed: ${res.status}`);
+          pullErr.status = res.status;
+          throw pullErr;
+        }
         const { tables: serverTables, hasMore: pageHasMore, nextCursor, business_id } = await readJsonResponse(res, 'Pull');
         if (!serverTables) break;
 
         if (business_id) {
           this.businessId = business_id;
-          await db.settings.put({ key: BUSINESS_ID_KEY, value: business_id });
+          await this._putSettingInternal({ key: BUSINESS_ID_KEY, value: business_id });
         }
 
         const txScopes = [
@@ -1188,8 +1359,15 @@ class SyncEngine {
   destroy() {
     this.unsubscribers.forEach((fn) => fn());
     this.unsubscribers = [];
-    if (this._pushDebounce) clearTimeout(this._pushDebounce);
-    if (this.timer) clearInterval(this.timer);
+    if (this._pushDebounce) {
+      clearTimeout(this._pushDebounce);
+      this._pushDebounce = null;
+    }
+    this._clearRetryTimer();
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
   }
 }
 
@@ -1231,7 +1409,7 @@ export function initSwSyncListener() {
   const handleMessage = (event) => {
     if (event.data?.type === 'gebya-sync-trigger') {
       if (syncEngineInstance && syncEngineInstance.status !== 'syncing') {
-        syncEngineInstance.sync();
+        syncEngineInstance._runScheduled('sw');
       }
     }
   };

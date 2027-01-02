@@ -10,6 +10,7 @@
 - **Rate limits**: health/readiness probes are exempt from the global per-IP limiter. Auth and sync have their own caps (see README env table). A 429 spike from one IP may be a shared/NAT shop or a client retry loop; check whether the IP serves many devices before tightening caps.
 - **Backend errors**: when `SENTRY_DSN` is set, unhandled 500s are sent to Sentry as an envelope with `request_id`, method, scrubbed path, and exception type/message. Send failures are swallowed; missing `SENTRY_DSN` disables reporting with no effect on requests.
 - **Frontend**: Sentry is initialized from `VITE_SENTRY_DSN`, `VITE_SENTRY_ENVIRONMENT`, and `VITE_SENTRY_RELEASE` when configured. Source maps are uploaded during build when `SENTRY_SOURCE_MAPS=true`.
+- **Client sync telemetry**: each sync cycle emits a PII-free `[sync:telemetry]` console line and appends a rolling summary to IndexedDB `settings` key `gebya_sync_telemetry_v1` (queue depth, retry attempts, final failure category, latency). The merchant sync sheet shows pending records, last sync duration, retry attempts, and next retry. See [`sync-slo.md`](./sync-slo.md) for retry policy, SLO targets, and support checks.
 - **Uptime alerts**: `.github/workflows/uptime-check.yml` runs every 15 minutes (and on manual dispatch) against `vars.UPTIME_URL` or the production `/api/readyz` default. After 3 failed attempts it opens or comments on a GitHub issue labeled `uptime`; on recovery it comments and closes the open issue.
 
 ## Finding what happened
