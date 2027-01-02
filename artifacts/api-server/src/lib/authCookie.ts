@@ -48,8 +48,10 @@ export function getSessionToken(req: Request): string | null {
   }
   const authHeader = req.headers?.authorization || (req.headers as any)?.Authorization || "";
   const headerValue = Array.isArray(authHeader) ? authHeader[0] : authHeader;
-  const match = String(headerValue).match(/^Bearer\s+(.+)$/i);
-  return match?.[1] || null;
+  const raw = String(headerValue).trim();
+  if (raw.length < 7 || raw.slice(0, 7).toLowerCase() !== "bearer ") return null;
+  const token = raw.slice(7).trim();
+  return token || null;
 }
 
 /** Write the session cookie with a Max-Age matching the JWT expiry. */
@@ -68,6 +70,10 @@ export function setAuthCookie(res: Response, token: string): void {
 
   const attributes = getAuthCookieAttributes();
   const cookieOptions = maxAge !== undefined ? { ...attributes, maxAge } : attributes;
+  // Intentional: the signed session JWT lives only in an httpOnly, Secure
+  // (production), SameSite=Lax cookie so browser code cannot read or persist
+  // it. See docs/adr/0004-cookie-only-web-session.md.
+  // codeql[js/clear-text-storage-of-sensitive-data]
   res.cookie(getAuthCookieName(), token, cookieOptions);
 
   // Drop any legacy unprefixed cookie once the prefixed one is established.

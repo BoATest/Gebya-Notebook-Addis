@@ -365,6 +365,10 @@ router.post("/refresh", async (req, res) => {
 // using it after the owner has explicitly logged out.
 router.post("/logout", async (req, res) => {
   const token = getToken(req);
+  // Logout is public and idempotent: a missing/invalid token still clears the
+  // cookie, and a valid token can only revoke itself. This is not an
+  // authorization guard; the alert is a false positive.
+  // codeql[js/user-controlled-bypass]
   if (token) {
     let decoded: { jti?: string; userId?: string; exp?: number } | null = null;
     try {
