@@ -1,7 +1,7 @@
 import db from '../../../db';
 import { formatEthiopian } from '../../../utils/ethiopianCalendar';
 import { isSessionActive, destroySyncEngine } from '../../../utils/syncEngine';
-import { apiFetch } from '../../../utils/shared-ui.jsx';
+import { apiFetch } from '../../../utils/apiFetch.js';
 import { escapeCsv as csvCell } from '../../../utils/csv.js';
 import {
   validateBackupForRestore,

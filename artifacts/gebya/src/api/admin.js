@@ -1,4 +1,4 @@
-import { apiFetch } from '../utils/shared-ui.jsx';
+import { apiFetch } from '../utils/apiFetch.js';
 
 export function resetSmsQuota(businessId) {
   return apiFetch(`/admin/shops/${businessId}/reset-sms-quota`, { method: 'POST' });

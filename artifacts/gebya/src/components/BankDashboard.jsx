@@ -7,7 +7,7 @@
  */
 import { useState, useEffect, useCallback } from 'react';
 import { fmt } from '../utils/numformat';
-import { apiFetch } from '../utils/shared-ui.jsx';
+import { apiFetch } from '../utils/apiFetch.js';
 import { escapeCsv } from '../utils/csv.js';
 
 // --- CSV Export ---

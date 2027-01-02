@@ -678,7 +678,7 @@ function pageStyle() {
   return {
     minHeight: '100svh',
     background: 'var(--color-surface-soft)',
-    fontFamily: "'Inter', 'Noto Sans Ethiopic', system-ui, sans-serif",
+    fontFamily: "'Noto Sans Ethiopic', 'Aptos', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
     color: 'var(--color-text)',
     padding: 0,
   };

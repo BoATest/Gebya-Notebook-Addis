@@ -1,4 +1,4 @@
-import { apiFetch } from '../utils/shared-ui.jsx';
+import { apiFetch } from '../utils/apiFetch.js';
 
 export function listTickets({ businessId } = {}) {
   const qs = businessId ? `?business_id=${encodeURIComponent(businessId)}` : '';

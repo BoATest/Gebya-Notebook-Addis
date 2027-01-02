@@ -1,10 +1,15 @@
-import * as Sentry from "@sentry/react";
+type SentryModule = typeof import("@sentry/react");
 
 const dsn = import.meta.env.VITE_SENTRY_DSN;
 const environment = import.meta.env.VITE_SENTRY_ENVIRONMENT;
 const release = import.meta.env.VITE_SENTRY_RELEASE;
 
 let sentryEnabled = false;
+let sentryModule: SentryModule | null = null;
+let sentryInitPromise: Promise<void> | null = null;
+// Incremented on consent-off so an in-flight dynamic import from an earlier
+// attempt cannot re-enable reporting after the user disabled it.
+let sentryInitAttempt = 0;
 
 // User consent gate for error reporting. Gebya's privacy promise is
 // "nothing leaves your phone without opt-in": error reports (Sentry) are
@@ -30,31 +35,96 @@ export function setErrorReportingPreference(enabled: boolean) {
   }
   if (!enabled) {
     sentryEnabled = false;
+    sentryInitAttempt += 1;
+    sentryInitPromise = null;
+    const moduleToClose = sentryModule;
+    sentryModule = null;
     try {
-      void Sentry.close();
+      const closing = moduleToClose?.close();
+      if (closing && typeof closing.catch === 'function') {
+        void closing.catch(() => {});
+      }
     } catch {
       // ignore close errors
     }
+  } else {
+    // Re-arm reporting without a reload if the user turns it back on.
+    void initSentry();
   }
 }
 
-export function initSentry() {
-  if (!dsn || sentryEnabled) return;
+/**
+ * Load and initialize Sentry lazily. Nothing from @sentry/react is part of
+ * the merchant startup bundle; the chunk is only fetched when a DSN is
+ * configured and error reporting is enabled.
+ */
+export function initSentry(): Promise<void> | void {
+  if (!dsn || sentryEnabled || sentryInitPromise) return sentryInitPromise ?? undefined;
   if (!isErrorReportingEnabled()) return;
 
-  Sentry.init({
-    dsn,
-    environment,
-    release,
-    sendDefaultPii: false,
-  });
+  const attempt = ++sentryInitAttempt;
+  sentryInitPromise = import("@sentry/react")
+    .then((Sentry) => {
+      if (attempt !== sentryInitAttempt) return;
+      if (!isErrorReportingEnabled()) {
+        sentryInitPromise = null;
+        return;
+      }
 
-  sentryEnabled = true;
+      sentryModule = Sentry;
+      Sentry.init({
+        dsn,
+        environment,
+        release,
+        sendDefaultPii: false,
+      });
 
-  if (typeof window !== "undefined") {
-    window.__gebyaTestSentry = () => {
-      Sentry.captureException(new Error("Gebya Sentry test error"));
-    };
+      sentryEnabled = true;
+
+      if (typeof window !== "undefined") {
+        window.__gebyaTestSentry = () => {
+          Sentry.captureException(new Error("Gebya Sentry test error"));
+        };
+      }
+    })
+    .catch(() => {
+      // Do not retry a failed chunk load on every render; allow a later
+      // explicit toggle/reload to try again.
+      if (attempt === sentryInitAttempt) {
+        sentryInitPromise = null;
+        sentryModule = null;
+        sentryEnabled = false;
+      }
+    });
+
+  return sentryInitPromise;
+}
+
+/**
+ * Report a render/exception error through the lazy Sentry module. Used by
+ * ErrorBoundary so it never pulls the whole @sentry/react namespace into the
+ * startup bundle just to call captureException. No-op when reporting is off
+ * or no DSN initialized Sentry.
+ */
+export function reportException(
+  error: unknown,
+  captureContext?: Parameters<SentryModule["captureException"]>[1],
+) {
+  if (!isErrorReportingEnabled()) return;
+
+  const capture = () => {
+    if (!sentryEnabled || !sentryModule || !isErrorReportingEnabled()) return;
+    try {
+      sentryModule.captureException(error, captureContext);
+    } catch {
+      // never let reporting break the fallback UI
+    }
+  };
+
+  if (sentryEnabled) {
+    capture();
+  } else if (sentryInitPromise) {
+    void sentryInitPromise.then(capture);
   }
 }
 

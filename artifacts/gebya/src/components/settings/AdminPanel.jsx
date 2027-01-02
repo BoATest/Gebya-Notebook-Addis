@@ -1,9 +1,9 @@
 import { Suspense, lazy, useState } from 'react';
 import { useLang } from '../../context/LangContext';
-import AdminMetricsView from '../AdminMetricsView';
-import CrossShopCurationQueue from '../CrossShopCurationQueue';
 
 const AdminDashboard = lazy(() => import('../AdminDashboard.jsx'));
+const AdminMetricsView = lazy(() => import('../AdminMetricsView.jsx'));
+const CrossShopCurationQueue = lazy(() => import('../CrossShopCurationQueue.jsx'));
 const AdminShopDetail = lazy(() => import('../AdminShopDetail.jsx'));
 const OwnerActivityDashboard = lazy(() => import('../OwnerActivityDashboard.jsx'));
 const SupportPanel = lazy(() => import('../SupportPanel.jsx'));
@@ -151,7 +151,9 @@ function AdminSectionContent({
     <>
       {section === 'metrics' && (
         <div className="px-4 pb-3">
-          <AdminMetricsView shopId={shopId} />
+          <Suspense fallback={<AdminPanelFallback />}>
+            <AdminMetricsView shopId={shopId} />
+          </Suspense>
         </div>
       )}
       {section === 'analytics' && (
@@ -163,7 +165,9 @@ function AdminSectionContent({
       )}
       {section === 'curation' && (
         <div className="px-4 pb-3">
-          <CrossShopCurationQueue />
+          <Suspense fallback={<AdminPanelFallback />}>
+            <CrossShopCurationQueue />
+          </Suspense>
         </div>
       )}
       {section === 'activity' && (

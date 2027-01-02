@@ -3,7 +3,7 @@ import { useStaffStore } from '../../stores/staffStore';
 import { useTranslation } from '../../hooks/useTranslation';
 import { useShallow } from 'zustand/react/shallow';
 import { useLang } from '../../context/LangContext';
-import { apiFetch } from '../../utils/shared-ui.jsx';
+import { apiFetch } from '../../utils/apiFetch.js';
 import { fireToast } from '../Toast';
 import { fmt } from '../../utils/numformat';
 import ErrorState from '../ErrorState';
