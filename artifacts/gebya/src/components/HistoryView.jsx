@@ -434,7 +434,7 @@ function MonthBucketedDayList({ dayGroups, onEdit, expandedGroups, toggleGroup, 
               <div className="text-left">
                 <span className="font-black text-sm">{bucket.label}</span>
                 <div className="text-[11px] mt-0.5" style={{ opacity: 0.7 }}>
-                  {bucket.transactions.length} {t.entries}
+                  {bucket.transactions.length} {bucket.transactions.length === 1 ? 'entry' : t.entries}
                   {isCurrentMonth && (
                     <span style={{ marginLeft: 6 }}>
                       · {lang === 'am' ? 'አሁን' : 'current'}
@@ -532,7 +532,7 @@ function DayGroupList({ groups, onEdit, expandedGroups, toggleGroup, t, lang }) 
                   </span>
                 )}
                 <div className="text-xs mt-0.5" style={{ color: 'var(--color-text-soft)' }}>
-                  {group.transactions.length} {t.entries}
+                  {group.transactions.length} {group.transactions.length === 1 ? 'entry' : t.entries}
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -582,7 +582,7 @@ function WeekGroupList({ groups: allGroups, onEdit, expandedGroups, toggleGroup,
                   {isCurrentWeek ? t.thisWeek : `${formatEthiopian(group.weekStart)} – ${formatEthiopian(weekEnd.getTime())}`}
                 </span>
                 <div className="text-xs mt-0.5" style={{ color: 'var(--color-text-soft)' }}>
-                  {group.transactions.length} {t.entries}
+                  {group.transactions.length} {group.transactions.length === 1 ? 'entry' : t.entries}
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -663,7 +663,7 @@ function ActorAuditSummary({ rows, t }) {
               <div className="min-w-0">
                 <p className="text-sm font-black text-gray-900">{row.label}</p>
                 <p className="text-xs mt-1" style={{ color: 'var(--color-text-soft)' }}>
-                  {row.transactionCount} {t.entries} · {row.salesCount} sales · {row.itemsSold} items sold
+                  {row.transactionCount} {row.transactionCount === 1 ? 'entry' : t.entries} · {row.salesCount} {row.salesCount === 1 ? 'sale' : 'sales'} · {row.itemsSold} {row.itemsSold === 1 ? 'item' : 'items'} sold
                 </p>
               </div>
               <div className="text-right flex-shrink-0">

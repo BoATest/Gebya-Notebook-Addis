@@ -446,7 +446,8 @@ function CustomerDetail({
           transition: 'opacity 0.2s ease, padding 0.2s ease, height 0.2s ease',
         }}
       >
-        {/* Small avatar */}
+                {isBalanceCollapsed && (<>
+{/* Small avatar */}
         <div style={{
           width: 32, height: 32, borderRadius: '50%',
           background: '#1b4332', color: '#fff',
@@ -488,6 +489,7 @@ function CustomerDetail({
           }
           return null;
         })()}
+        </>)}
       </div>
       <div
         id="balanceBlock"
@@ -574,7 +576,7 @@ function CustomerDetail({
               }}>
                 <span>
                   <span style={{ fontWeight: 700, color: '#171a17' }}>{customer.transaction_count || 0}</span>{' '}
-                  {lang === 'am' ? 'መዝገብ' : 'entries'}
+                  {lang === 'am' ? 'መዝገብ' : (Number(customer.transaction_count) === 1 ? 'entry' : 'entries')}
                 </span>
                 {/* On-time % intentionally not shown in the shop-owner view.
                     Data + calculation remain available for admin/analytics. */}

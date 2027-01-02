@@ -21,7 +21,7 @@ export default function TrustCard({ totalEntries, todayCount, lastSavedSnapshot,
               {t.trustCardTitle || 'Your notebook stays on this phone'}
             </p>
             <p className="text-sm mt-1 font-sans" style={{ color: 'var(--color-text-muted)' }}>
-              {t.trustCardBody || 'Save your sales, close the app, and open again later. Your records stay here on this phone.'}
+              {t.trustCardBody || 'Save your sales here. They stay on this phone even when you close the app.'}
             </p>
             {totalEntries > 0 && (
               <div className="flex flex-wrap gap-2 mt-3">
@@ -44,9 +44,15 @@ export default function TrustCard({ totalEntries, todayCount, lastSavedSnapshot,
         </div>
       </div>
       <div className="px-4 py-3 flex items-center justify-between gap-3" style={{ background: 'var(--color-surface-soft)', borderTop: '1px solid var(--color-border-light)' }}>
-        <p className="text-xs font-medium font-sans" style={{ color: 'var(--color-text-muted)' }}>
-          {t.trustReopenHint || 'Close and reopen anytime — your records stay here.'}
-        </p>
+        {totalEntries > 0 ? (
+          <p className="text-xs font-medium font-sans" style={{ color: 'var(--color-text-muted)' }}>
+            {t.trustReopenHint || 'Close and reopen anytime — your records stay here.'}
+          </p>
+        ) : (
+          <span className="text-xs font-medium font-sans" style={{ color: 'var(--color-text-muted)' }}>
+            {t.trustEmptyHint || 'Start with your first sale — no account needed.'}
+          </span>
+        )}
         {totalEntries === 0 && (
           <button
             onClick={onStartSale}
