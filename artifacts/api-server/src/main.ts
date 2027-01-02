@@ -6,6 +6,7 @@ import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import router from "./routes/index.js";
 import { ensureSchema } from "./ensureSchema.js";
+import { resolveSchemaAutoMigrate } from "./schemaAutoMigrate.js";
 import { warmDb, requireDb } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { scrubUrl } from "./lib/secure.js";
@@ -200,14 +201,14 @@ app.use(requireActiveSession);
 // already records the bundled schema version this is a single SELECT — no DDL
 // runs on the request path. When the DB is behind:
 //   * GEBYA_SCHEMA_AUTOMIGRATE unset/true  → apply in the background, once per
-//     version (idempotent, non-blocking).
-//   * GEBYA_SCHEMA_AUTOMIGRATE=0|false|off → check only; log a warning and
-//     leave the schema untouched. Run `pnpm --filter api-server db:migrate`
-//     at deploy time instead.
+//     version (idempotent, non-blocking) in local/dev.
+//   * Production (VERCEL_ENV=production or NODE_ENV=production), or an explicit
+//     GEBYA_SCHEMA_AUTOMIGRATE=0|false|off|no → check only; log a warning and
+//     leave the schema untouched. Run `pnpm --filter @workspace/api-server
+//     db:migrate` at deploy time instead. Production defaults to check-only so a
+//     missing dashboard variable can never re-enable DDL on the request path.
 // Fire-and-forget either way: routes are never blocked by migration work.
-const schemaAutoMigrate = !["0", "false", "off"].includes(
-  String(process.env.GEBYA_SCHEMA_AUTOMIGRATE ?? "").trim().toLowerCase(),
-);
+const schemaAutoMigrate = resolveSchemaAutoMigrate();
 // Warm the DB connection pool before schema migration to reduce cold-start latency
 warmDb().catch(() => {});
 ensureSchema({ apply: schemaAutoMigrate }).catch(() => {});
