@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { currencyLabel } from '../utils/currency';
 import { Calendar, ChevronDown, ChevronUp, Pencil, Search, X } from 'lucide-react';
 import { useLang } from '../context/LangContext';
 import { formatEthiopian } from '../utils/ethiopianCalendar';
@@ -382,7 +383,7 @@ function TxRow({ tx, onEdit, t, lang }) {
             <div key={i} className="flex justify-between items-baseline text-xs">
               <span className="truncate min-w-0" style={{ color: 'var(--color-text)' }}>• {it.name}</span>
               <span className="font-semibold flex-shrink-0 ml-2" style={{ color: amountColor }}>
-                {fmt(it.amount || 0)} {lang === 'am' ? 'ብር' : 'birr'}
+                {fmt(it.amount || 0)} {currencyLabel(lang)}
               </span>
             </div>
           ))}
@@ -393,7 +394,7 @@ function TxRow({ tx, onEdit, t, lang }) {
             return (
               <div className="flex justify-between items-baseline text-[10px] pt-1 mt-1" style={{ borderTop: '1px dashed rgba(0,0,0,0.08)', color: 'var(--color-accent-amber)' }}>
                 <span>{delta > 0 ? (lang === 'am' ? 'ቀሪ' : 'Unaccounted') : (lang === 'am' ? 'በላይ' : 'Excess')}</span>
-                <span className="font-semibold">{fmt(Math.abs(delta))} {lang === 'am' ? 'ብር' : 'birr'}</span>
+                <span className="font-semibold">{fmt(Math.abs(delta))} {currencyLabel(lang)}</span>
               </div>
             );
           })()}
@@ -434,7 +435,7 @@ function MonthBucketedDayList({ dayGroups, onEdit, expandedGroups, toggleGroup, 
               <div className="text-left">
                 <span className="font-black text-sm">{bucket.label}</span>
                 <div className="text-[11px] mt-0.5" style={{ opacity: 0.7 }}>
-                  {bucket.transactions.length} {bucket.transactions.length === 1 ? 'entry' : t.entries}
+                  {bucket.transactions.length} {bucket.transactions.length === 1 ? t.entrySingular : t.entries}
                   {isCurrentMonth && (
                     <span style={{ marginLeft: 6 }}>
                       · {lang === 'am' ? 'አሁን' : 'current'}
@@ -532,7 +533,7 @@ function DayGroupList({ groups, onEdit, expandedGroups, toggleGroup, t, lang }) 
                   </span>
                 )}
                 <div className="text-xs mt-0.5" style={{ color: 'var(--color-text-soft)' }}>
-                  {group.transactions.length} {group.transactions.length === 1 ? 'entry' : t.entries}
+                  {group.transactions.length} {group.transactions.length === 1 ? t.entrySingular : t.entries}
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -582,7 +583,7 @@ function WeekGroupList({ groups: allGroups, onEdit, expandedGroups, toggleGroup,
                   {isCurrentWeek ? t.thisWeek : `${formatEthiopian(group.weekStart)} – ${formatEthiopian(weekEnd.getTime())}`}
                 </span>
                 <div className="text-xs mt-0.5" style={{ color: 'var(--color-text-soft)' }}>
-                  {group.transactions.length} {group.transactions.length === 1 ? 'entry' : t.entries}
+                  {group.transactions.length} {group.transactions.length === 1 ? t.entrySingular : t.entries}
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -647,9 +648,9 @@ function ActorAuditSummary({ rows, t }) {
   return (
     <div className="space-y-2">
       <div className="px-1">
-        <h3 className="text-sm font-black text-gray-800">Staff sales audit</h3>
+        <h3 className="text-sm font-black text-gray-800">{t.staffSalesAudit}</h3>
         <p className="text-xs mt-1" style={{ color: 'var(--color-text-soft)' }}>
-          Review sales, transaction count, and item volume by the person who entered each record.
+          {t.staffSalesAuditHint}
         </p>
       </div>
       <div className="space-y-2">
@@ -663,13 +664,13 @@ function ActorAuditSummary({ rows, t }) {
               <div className="min-w-0">
                 <p className="text-sm font-black text-gray-900">{row.label}</p>
                 <p className="text-xs mt-1" style={{ color: 'var(--color-text-soft)' }}>
-                  {row.transactionCount} {row.transactionCount === 1 ? 'entry' : t.entries} · {row.salesCount} {row.salesCount === 1 ? 'sale' : 'sales'} · {row.itemsSold} {row.itemsSold === 1 ? 'item' : 'items'} sold
+                  {row.transactionCount} {row.transactionCount === 1 ? t.entrySingular : t.entries} · {row.salesCount} {row.salesCount === 1 ? t.saleSingular : t.sales} · {row.itemsSold} {row.itemsSold === 1 ? t.itemSingular : t.itemsSuffix} {t.soldSuffix}
                 </p>
               </div>
               <div className="text-right flex-shrink-0">
                 <p className="text-sm font-black text-green-700">{fmt(row.salesAmount)} {t.birr}</p>
                 {row.expensesAmount > 0 && (
-                  <p className="text-xs text-red-500">Spent {fmt(row.expensesAmount)} {t.birr}</p>
+                  <p className="text-xs text-red-500">{t.spent} {fmt(row.expensesAmount)} {t.birr}</p>
                 )}
               </div>
             </div>

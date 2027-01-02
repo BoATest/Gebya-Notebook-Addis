@@ -2,6 +2,7 @@ import { useState, useEffect, lazy, Suspense } from 'react';
 import { useLang } from '../context/LangContext';
 import { apiFetch } from '../utils/apiFetch.js';
 import { fmt } from '../utils/numformat';
+import { formatCurrency } from '../utils/currency';
 import { resetSmsQuota, addShopNote, nudgeOwner, resendReminders } from '../api/admin.js';
 import { formatDays, formatDaysOverdue } from '../utils/durationFormat';
 import { ChevronLeft, Activity, AlertTriangle } from 'lucide-react';
@@ -219,9 +220,9 @@ export default function AdminShopDetail({ businessId, onBack, lang: propLang }) 
       {st && (
         <div className="grid grid-cols-3 gap-3">
           {[
-            { label: l === 'am' ? 'ሽያጭ' : 'Sales', value: fmt(st.totalSales) + ' ETB' },
-            { label: l === 'am' ? 'በሬደር' : 'Expenses', value: fmt(st.totalExpenses) + ' ETB' },
-            { label: l === 'am' ? 'የበለራ ብዬት' : 'Credit Outstanding', value: fmt(st.outstandingCredit) + ' ETB' },
+            { label: l === 'am' ? 'ሽያጭ' : 'Sales', value: formatCurrency(st.totalSales, l) },
+            { label: l === 'am' ? 'በሬደር' : 'Expenses', value: formatCurrency(st.totalExpenses, l) },
+            { label: l === 'am' ? 'የበለራ ብዬት' : 'Credit Outstanding', value: formatCurrency(st.outstandingCredit, l) },
             { label: l === 'am' ? 'ሁኔታ የሆነ' : 'Transactions', value: fmt(st.totalTransactions) },
             { label: l === 'am' ? 'ደንበሮች' : 'Customers', value: fmt(st.totalCustomers) },
             { label: l === 'am' ? 'ሰራተኞች' : 'Staff', value: `${fmt(st.activeStaff)}/${fmt(st.totalStaff)}` },
@@ -238,7 +239,7 @@ export default function AdminShopDetail({ businessId, onBack, lang: propLang }) 
       {st && st.overdueCustomers > 0 && (
         <div className="bg-white rounded-xl border p-3" style={{ borderColor: 'var(--color-danger-border)', background: 'var(--color-danger-bg)' }}>
           <div className="text-xs font-bold text-red-800">
-            {l === 'am' ? `${st.overdueCustomers} የቆየ ደንበር ይሁዳል ${fmt(st.totalOverdueExposure)} ብር` : `${st.overdueCustomers} customers overdue — ${fmt(st.totalOverdueExposure)} ETB exposure`}
+            {l === 'am' ? `${st.overdueCustomers} የቆየ ደንበር ይሁዳል ${formatCurrency(st.totalOverdueExposure, l)}` : `${st.overdueCustomers} customers overdue — ${formatCurrency(st.totalOverdueExposure, l)} exposure`}
           </div>
         </div>
       )}
@@ -273,7 +274,7 @@ export default function AdminShopDetail({ businessId, onBack, lang: propLang }) 
                       {c.avg_pay_days !== null && c.avg_pay_days !== undefined
                         ? (l === 'am' ? `አማካይ ክፍያ: ${formatDays(c.avg_pay_days, 'am')}` : `Avg pay: ${formatDays(c.avg_pay_days, 'en')}`)
                         : (l === 'am' ? 'ገና አልተከፈለም' : 'Nothing settled yet')}
-                      {' · '}{fmt(c.outstanding_birr)} ETB
+                      {' · '}{formatCurrency(c.outstanding_birr, l)}
                     </div>
                   </div>
                   <div className="text-right flex-shrink-0">

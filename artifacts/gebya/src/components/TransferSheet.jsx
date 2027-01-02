@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { currencyLabel } from '../utils/currency';
 import { X, Search, ArrowRightLeft } from 'lucide-react';
 import { fmt, fmtInput, parseInput } from '../utils/numformat';
 import { useLang } from '../context/LangContext';
@@ -117,7 +118,7 @@ export default function TransferSheet({
                   {sourceCustomer?.display_name || sourceCustomer?.name}
                 </p>
                 <p style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)' }}>
-                  {lang === 'am' ? 'የአሁን ዱቤ' : 'Current balance'}: {fmt(sourceBalance)} {lang === 'am' ? 'ብር' : 'birr'}
+                  {lang === 'am' ? 'የአሁን ዱቤ' : 'Current balance'}: {fmt(sourceBalance)} {currencyLabel(lang)}
                 </p>
               </div>
             </div>
@@ -212,7 +213,7 @@ export default function TransferSheet({
               borderRadius: 10, padding: '6px 12px', minHeight: 44,
             }}>
               <span style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--color-text-muted)' }}>
-                {lang === 'am' ? 'ብር' : 'birr'}
+                {currencyLabel(lang)}
               </span>
               <input
                 type="text"

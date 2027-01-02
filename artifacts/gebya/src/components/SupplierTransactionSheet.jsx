@@ -6,6 +6,7 @@
 // don't get reminders) and no multi-item breakdown (supplier purchases are
 // typically batched: "5 bags coffee = 5000 birr").
 import { useEffect, useMemo, useState } from 'react';
+import { currencyLabel } from '../utils/currency';
 import { ArrowLeft, Save, X, Camera } from 'lucide-react';
 import { fmt, fmtInput, parseInput } from '../utils/numformat';
 import { SUPPLIER_TRANSACTION_TYPES, isValidSupplierTransactionType } from '../utils/supplierLedger';
@@ -229,7 +230,7 @@ function SupplierTransactionSheet({
               {lang === 'am' ? 'አሁን ለመክፈል' : 'Currently owed'}
             </p>
             <p className="text-base font-bold truncate" style={{ color: 'var(--color-text)' }}>
-              {fmt(currentBalance)} {lang === 'am' ? 'ብር' : 'birr'}
+              {fmt(currentBalance)} {currencyLabel(lang)}
             </p>
           </div>
           <span className="flex-shrink-0" style={{ color: 'var(--color-text-soft)' }}>→</span>
@@ -238,7 +239,7 @@ function SupplierTransactionSheet({
               {lang === 'am' ? 'ከዚህ በኋላ' : 'After'}
             </p>
             <p className="text-base font-bold truncate" style={{ color: isPayment ? 'var(--color-success-text)' : 'var(--color-danger-text)' }}>
-              {fmt(updatedBalance)} {lang === 'am' ? 'ብር' : 'birr'}
+              {fmt(updatedBalance)} {currencyLabel(lang)}
             </p>
           </div>
         </div>
@@ -267,7 +268,7 @@ function SupplierTransactionSheet({
               className="absolute right-2 top-1/2 -translate-y-1/2 text-base sm:text-lg font-semibold"
               style={{ color: 'var(--color-text-soft)' }}
             >
-              {lang === 'am' ? 'ብር' : 'birr'}
+              {currencyLabel(lang)}
             </span>
           </div>
 

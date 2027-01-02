@@ -15,6 +15,8 @@
 // Output: structured objects ready for rendering.
 
 import { amountOf, isTransferPayment } from './reportSelectors.js';
+import { formatCurrency } from './currency.js';
+import { plural } from './plural.js';
 
 const DAY_MS = 86400000;
 
@@ -140,8 +142,8 @@ export function computeAttentionItems({
       severity: 'urgent',
       message: lang === 'am' ? 'ገንዘብ ገና አልተጠቀሰም' : 'Cash not counted yet',
       detail: lang === 'am'
-        ? `የሚጠበቅ: ${fmt(cashExpected)} ETB`
-        : `Expected: ${fmt(cashExpected)} ETB`,
+        ? `የሚጠበቅ: ${formatCurrency(cashExpected, lang)}`
+        : `Expected: ${formatCurrency(cashExpected, lang)}`,
       action: lang === 'am' ? 'ገንዘብ ቅጠል' : 'Count Cash',
       actionType: 'count_cash',
     });
@@ -154,7 +156,7 @@ export function computeAttentionItems({
       type: 'cash_mismatch',
       severity: 'urgent',
       message: lang === 'am' ? 'ገንዘብ አይዛመድም' : 'Cash does not match',
-      detail: `${fmt(Math.abs(cashVariance))} ETB ${direction}`,
+      detail: `${formatCurrency(Math.abs(cashVariance), lang)} ${direction}`,
       action: lang === 'am' ? '🔍 መመርመር' : 'Review',
       actionType: 'review',
     });
@@ -167,10 +169,10 @@ export function computeAttentionItems({
       severity: 'warning',
       message: lang === 'am'
         ? `${overdueCount} ደንበኛ ይሄዳቸዋል`
-        : `${overdueCount} customer${overdueCount !== 1 ? 's' : ''} owe you`,
+        : `${overdueCount} ${plural(overdueCount, 'customer')} ${plural(overdueCount, 'owes', 'owe')} you`,
       detail: lang === 'am'
-        ? `ጠቅላላ: ${fmt(overdueAmount)} ETB`
-        : `Total: ${fmt(overdueAmount)} ETB · Oldest: ${largestOverdueDays} days`,
+        ? `ጠቅላላ: ${formatCurrency(overdueAmount, lang)}`
+        : `Total: ${formatCurrency(overdueAmount, lang)} · Oldest: ${largestOverdueDays} days`,
       action: lang === 'am' ? 'ያስታውሱ' : 'Remind',
       actionType: 'overdue',
     });
@@ -197,8 +199,8 @@ export function computeAttentionItems({
       severity: 'warning',
       message: lang === 'am' ? 'ወጪ ከመደበኛው ከፍተኛ ነው' : 'Expenses are higher than usual',
       detail: lang === 'am'
-        ? `በአጠቃላይ ${fmt(avgExpenses)} ETB · ዛሬ ${fmt(expenses)} ETB`
-        : `Usually ${fmt(avgExpenses)} ETB · Today ${fmt(expenses)} ETB`,
+        ? `በአጠቃላይ ${formatCurrency(avgExpenses, lang)} · ዛሬ ${formatCurrency(expenses, lang)}`
+        : `Usually ${formatCurrency(avgExpenses, lang)} · Today ${formatCurrency(expenses, lang)}`,
       action: null,
       actionType: null,
     });
@@ -207,10 +209,6 @@ export function computeAttentionItems({
   return items;
 }
 
-// Helper: format number (inline to avoid circular dependency)
-function fmt(n) {
-  return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
 
 // ─── PERIOD VERDICT ──────────────────────────────────────────
 // "How was this period vs the last one?" — one plain sentence.
@@ -230,8 +228,8 @@ export function computePeriodVerdict({ current = null, previous = null, lang = '
     return {
       tone: 'positive',
       text: lang === 'am'
-        ? `${fmt(cur)} ETB ሽያጭ — ከቀዳሚ ጊዜ ጋር ለማነጻጸር አዲስ ነው`
-        : `${fmt(cur)} ETB in sales — nothing to compare with yet.`,
+        ? `${formatCurrency(cur, lang)} ሽያጭ — ከቀዳሚ ጊዜ ጋር ለማነጻጸር አዲስ ነው`
+        : `${formatCurrency(cur, lang)} in sales — nothing to compare with yet.`,
     };
   }
 
@@ -240,23 +238,23 @@ export function computePeriodVerdict({ current = null, previous = null, lang = '
     return {
       tone: 'positive',
       text: lang === 'am'
-        ? `${fmt(cur)} ETB — ከቀዳሚ ጊዜ ${pct}% ጨምሯል 📈`
-        : `${fmt(cur)} ETB — ${pct}% more than last period 📈`,
+        ? `${formatCurrency(cur, lang)} — ከቀዳሚ ጊዜ ${pct}% ጨምሯል 📈`
+        : `${formatCurrency(cur, lang)} — ${pct}% more than last period 📈`,
     };
   }
   if (pct < -10) {
     return {
       tone: 'warning',
       text: lang === 'am'
-        ? `${fmt(cur)} ETB — ከቀዳሚ ጊዜ ${Math.abs(pct)}% ቀንሷል 📉`
-        : `${fmt(cur)} ETB — ${Math.abs(pct)}% less than last period 📉`,
+        ? `${formatCurrency(cur, lang)} — ከቀዳሚ ጊዜ ${Math.abs(pct)}% ቀንሷል 📉`
+        : `${formatCurrency(cur, lang)} — ${Math.abs(pct)}% less than last period 📉`,
     };
   }
   return {
     tone: 'neutral',
     text: lang === 'am'
-      ? `${fmt(cur)} ETB — ከቀዳሚ ጊዜ ጋር ተመሳሳይ ነው`
-      : `${fmt(cur)} ETB — about the same as last period.`,
+      ? `${formatCurrency(cur, lang)} — ከቀዳሚ ጊዜ ጋር ተመሳሳይ ነው`
+      : `${formatCurrency(cur, lang)} — about the same as last period.`,
   };
 }
 
@@ -299,8 +297,8 @@ export function computeHeroStatus({
   if (cashMismatch) {
     return {
       sentence: lang === 'am'
-        ? `ገንዘብ አይዛመድም፦ ልዩነቱ ${fmt(Math.abs(cashVariance))} ETB`
-        : `Cash doesn\'t match — off by ${fmt(Math.abs(cashVariance))} ETB.`,
+        ? `ገንዘብ አይዛመድም፦ ልዩነቱ ${formatCurrency(Math.abs(cashVariance), lang)}`
+        : `Cash doesn\'t match — off by ${formatCurrency(Math.abs(cashVariance), lang)}.`,
       cta: lang === 'am' ? '📋 መረምር' : '📋 Review',
       actionType: 'review',
     };
@@ -318,7 +316,7 @@ export function computeHeroStatus({
     return {
       sentence: lang === 'am'
         ? `${overdueCount} ደንበኛ ዕዳ አለባቸው`
-        : `${overdueCount} customer${overdueCount !== 1 ? 's' : ''} still owe you.`,
+        : `${overdueCount} ${plural(overdueCount, 'customer')} ${plural(overdueCount, 'owes', 'owe')} you.`,
       cta: lang === 'am' ? '🔔 አስታውስ' : '🔔 Remind →',
       actionType: 'overdue',
     };
@@ -334,8 +332,8 @@ export function computeHeroStatus({
   }
   return {
     sentence: lang === 'am'
-      ? `ሁሉም ደህና ነው፦ ${salesCount} ሽያጮች፣ ${fmt(cashExpected)} ETB ጥሬ ገንዘብ`
-      : `All good — ${salesCount} sale${salesCount !== 1 ? 's' : ''}, ${fmt(cashExpected)} ETB cash.`,
+      ? `ሁሉም ደህና ነው፦ ${salesCount} ሽያጮች፣ ${formatCurrency(cashExpected, lang)} ጥሬ ገንዘብ`
+      : `All good — ${salesCount} ${plural(salesCount, 'sale')}, ${formatCurrency(cashExpected, lang)} cash.`,
     cta: lang === 'am' ? '📒 ዝርዝር ይመልከቱ' : '📒 View Details',
     actionType: 'view_details',
   };
@@ -366,9 +364,9 @@ export function computeTodayStory({
     if (salesCount === 0) {
       parts.push('ዛሬ ምንም ሽያጭ አልተከናወነም');
     } else if (salesCount <= 5) {
-      parts.push(`ዛሬ ${salesCount} ሽያጮች ተመዝግበዋል፣ ${fmt(totalSold)} ETB`);
+      parts.push(`ዛሬ ${salesCount} ሽያጮች ተመዝግበዋል፣ ${formatCurrency(totalSold, lang)}`);
     } else {
-      parts.push(`ዛሬ ${salesCount} ሽያጮች፣ ${fmt(totalSold)} ETB`);
+      parts.push(`ዛሬ ${salesCount} ሽያጮች፣ ${formatCurrency(totalSold, lang)}`);
     }
 
     if (staffSummary?.staff?.length > 0) {
@@ -377,17 +375,17 @@ export function computeTodayStory({
     }
 
     if (creditCollected > 0) {
-      parts.push(`${fmt(creditCollected)} ETB ዕዳ ተሰብስቧል`);
+      parts.push(`${formatCurrency(creditCollected, lang)} ዕዳ ተሰብስቧል`);
     }
 
     if (closingDone && !cashMismatch) {
       parts.push('ገንዘብ በትክክል ተጣጥሟል');
     } else if (closingDone && cashMismatch) {
-      parts.push(`ገንዘብ አልተጣጣመም፦ ልዩነቱ ${fmt(Math.abs(cashVariance))} ETB`);
+      parts.push(`ገንዘብ አልተጣጣመም፦ ልዩነቱ ${formatCurrency(Math.abs(cashVariance), lang)}`);
     }
 
     if (expenseCount > 0) {
-      parts.push(`${fmt(metrics.spentToday || 0)} ETB ወጪ ተደርጓል`);
+      parts.push(`${formatCurrency(metrics.spentToday || 0, lang)} ወጪ ተደርጓል`);
     }
 
     return parts.join('። ') + '።';
@@ -396,9 +394,9 @@ export function computeTodayStory({
   if (salesCount === 0) {
     parts.push('You opened but no sales were recorded today.');
   } else if (salesCount <= 5) {
-    parts.push(`You recorded ${salesCount} sale${salesCount !== 1 ? 's' : ''} worth ${fmt(totalSold)} ETB today.`);
+    parts.push(`You recorded ${salesCount} ${plural(salesCount, 'sale')} worth ${formatCurrency(totalSold, lang)} today.`);
   } else {
-    parts.push(`${salesCount} sale${salesCount !== 1 ? 's' : ''} today totalling ${fmt(totalSold)} ETB.`);
+    parts.push(`${salesCount} ${plural(salesCount, 'sale')} today totalling ${formatCurrency(totalSold, lang)}.`);
   }
 
   if (staffSummary?.staff?.length > 0) {
@@ -407,21 +405,21 @@ export function computeTodayStory({
   }
 
   if (creditCollected > 0) {
-    parts.push(`${fmt(creditCollected)} ETB in old debts was collected.`);
+    parts.push(`${formatCurrency(creditCollected, lang)} in old debts was collected.`);
   }
 
   if (closingDone && !cashMismatch) {
     parts.push('Cash balanced perfectly at closing.');
   } else if (closingDone && cashMismatch) {
-    parts.push(`Cash was off by ${fmt(Math.abs(cashVariance))} ETB at closing.`);
+    parts.push(`Cash was off by ${formatCurrency(Math.abs(cashVariance), lang)} at closing.`);
   }
 
   if (overdueCount > 0) {
-    parts.push(`${overdueCount} customer${overdueCount !== 1 ? 's' : ''} still owe ${fmt(overdueAmount)} ETB.`);
+    parts.push(`${overdueCount} ${plural(overdueCount, 'customer')} still ${plural(overdueCount, 'owes', 'owe')} ${formatCurrency(overdueAmount, lang)}.`);
   }
 
   if (expenseCount > 0) {
-    parts.push(`${fmt(metrics.spentToday || 0)} ETB in expenses.`);
+    parts.push(`${formatCurrency(metrics.spentToday || 0, lang)} in expenses.`);
   }
 
   return parts.join(' ') + (parts.length > 0 ? '' : 'A quiet day with nothing recorded.');
@@ -487,8 +485,8 @@ export function computeRecommendations({
     recs.push({
       tone: 'positive',
       text: lang === 'am'
-        ? `${topName} በብዛት ተሽጧል፦ ${fmt(topAmount)} ETB`
-        : `${topName} sold the most: ${fmt(topAmount)} ETB.`,
+        ? `${topName} በብዛት ተሽጧል፦ ${formatCurrency(topAmount, lang)}`
+        : `${topName} sold the most: ${formatCurrency(topAmount, lang)}.`,
     });
   }
 
@@ -498,8 +496,8 @@ export function computeRecommendations({
     recs.push({
       tone: 'neutral',
       text: lang === 'am'
-        ? `${top.name} ${top.sold} ETB ሸጠዋል — ከፍተኛ ሻጭ`
-        : `${top.name} sold ${fmt(top.sold)} ETB — top seller today.`,
+        ? `${top.name} ${formatCurrency(top.sold, lang)} ሸጠዋል — ከፍተኛ ሻጭ`
+        : `${top.name} sold ${formatCurrency(top.sold, lang)} — top seller today.`,
     });
   }
 
@@ -508,15 +506,15 @@ export function computeRecommendations({
     recs.push({
       tone: 'positive',
       text: lang === 'am'
-        ? `${fmt(creditCollected)} ETB ዕዳ ሰብስበሃል`
-        : `You collected ${fmt(creditCollected)} ETB in old debts. Good job!`,
+        ? `${formatCurrency(creditCollected, lang)} ዕዳ ሰብስበሃል`
+        : `You collected ${formatCurrency(creditCollected, lang)} in old debts. Good job!`,
     });
   } else if (overdueCount > 0) {
     recs.push({
       tone: 'warning',
       text: lang === 'am'
         ? `${overdueCount} ደንበኛ ዕዳ አለባቸው — ማስታወስ ያስፈልጋል`
-        : `${overdueCount} customer${overdueCount !== 1 ? 's' : ''} still owe — send reminders.`,
+        : `${overdueCount} ${plural(overdueCount, 'customer')} still ${plural(overdueCount, 'owes', 'owe')} — send reminders.`,
     });
   }
 

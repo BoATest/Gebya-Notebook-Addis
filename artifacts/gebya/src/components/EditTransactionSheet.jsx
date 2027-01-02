@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, Save, ChevronDown, ChevronUp, AlertTriangle, Pencil, Plus, Camera } from 'lucide-react';
 import { useLang } from '../context/LangContext';
+import { formatCurrency } from '../utils/currency';
 import PaymentTypeChips, { ALL_BANKS, ALL_WALLETS } from './PaymentTypeChips';
 import AddProviderButton from './AddProviderButton';
 import { getDueDateOptions, formatEthiopianTime } from '../utils/ethiopianCalendar';
@@ -655,7 +656,7 @@ function EditTransactionSheet({ transaction, enabledProviders, onAddProvider, on
                 )}
                 {partialReceivedAmount > 0 && partialReceivedAmount < sellingPrice && (
                   <p className="text-xs mt-1.5 font-semibold" style={{ color: 'var(--color-success-text)' }}>
-                    → {fmt(partialReceivedAmount)} {lang === 'am' ? 'ብር' : 'ETB'} {lang === 'am' ? 'በ' : 'via'} {receivedType === 'cash' ? (lang === 'am' ? 'ጥሬ' : 'cash') : (receivedProvider || receivedType)}
+                    → {formatCurrency(partialReceivedAmount, lang)} {lang === 'am' ? 'በ' : 'via'} {receivedType === 'cash' ? (lang === 'am' ? 'ጥሬ' : 'cash') : (receivedProvider || receivedType)}
                   </p>
                 )}
               </div>

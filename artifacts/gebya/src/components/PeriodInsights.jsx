@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { fmt } from '../utils/numformat';
+import { formatCurrency } from '../utils/currency';
 
 // PeriodInsights — "How was this period?" for Week / Month / Custom views.
 //
@@ -82,7 +82,7 @@ export default function PeriodInsights({
                 color: d.total < 0 ? 'var(--color-danger)' : d.total === 0 ? 'var(--color-text-soft)' : 'var(--color-success)',
                 flexShrink: 0,
               }}>
-                {fmt(d.total)} ETB
+                {formatCurrency(d.total, lang)}
               </span>
             </div>
           ))}
@@ -116,7 +116,7 @@ export default function PeriodInsights({
                 {item.name}
               </p>
               <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--color-text-muted)', flexShrink: 0 }}>
-                {fmt(item.revenue)} ETB
+                {formatCurrency(item.revenue, lang)}
               </span>
             </div>
           ))}

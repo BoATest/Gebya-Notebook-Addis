@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Search, X, Download, ChevronRight, SlidersHorizontal, ArrowUpDown, Eye, EyeOff, Plus, AlertTriangle } from 'lucide-react';
 import { fmt } from '../utils/numformat';
+import { formatCurrency } from '../utils/currency';
 import { useLang } from '../context/LangContext';
 import { daysAgoLabel } from '../utils/reminders';
 import SortSheet from './SortSheet';
@@ -73,7 +74,7 @@ function CustomerRow({ customer, onSelect, t }) {
 }
 
 export default function CustomerList({ customers = [], metrics, onSelectCustomer, onAddCustomer, onRemind, onDownloadClick }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [sortBy, setSortBy] = useState('overdue');
@@ -158,8 +159,7 @@ export default function CustomerList({ customers = [], metrics, onSelectCustomer
           <div className="min-w-0">
             <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>{t.totalOwedToMe}</p>
             <p className="text-3xl font-extrabold leading-tight" style={{ color: 'var(--color-text)' }}>
-              {showAmounts ? fmt(totalOwed) : '••••••'}
-              <span className="text-base font-semibold ml-1">ETB</span>
+              {showAmounts ? formatCurrency(totalOwed, lang) : '••••••'}
             </p>
             <p className="text-xs mt-1" style={{ color: 'var(--color-text-muted)' }}>
               {t.creditCustomersLine.replace('{count}', String(allCount)).replace('{overdue}', String(overdueCount))}
@@ -267,7 +267,7 @@ export default function CustomerList({ customers = [], metrics, onSelectCustomer
             >
               <span className="flex items-center gap-2 text-sm font-semibold" style={{ color: 'var(--color-danger)' }}>
                 <AlertTriangle className="w-4 h-4" />
-                {overdueCount} · {fmt(overdueAmount)} ETB
+                {overdueCount} · {formatCurrency(overdueAmount, lang)}
               </span>
               <button
                 onClick={onRemind}

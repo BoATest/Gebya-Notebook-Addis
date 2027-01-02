@@ -1,13 +1,13 @@
 import { X } from 'lucide-react';
 import { useLang } from '../context/LangContext';
-import { fmt } from '../utils/numformat';
+import { formatCurrency } from '../utils/currency';
 
 /**
  * Tapping the neutral hero card opens this overview (spec §3).
  * Shows the factual credit metrics already computed for the page.
  */
 export default function CreditOverviewSheet({ open, onClose, metrics }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   if (!open || !metrics) return null;
 
   const m = metrics;
@@ -16,13 +16,13 @@ export default function CreditOverviewSheet({ open, onClose, metrics }) {
     : '—';
 
   const rows = [
-    { label: t.totalOwedToMe, value: `${fmt(m.totalOwed)} ETB` },
-    { label: t.overdueFilter, value: `${fmt(m.overdueAmount)} ETB · ${m.overdueCount}` },
+    { label: t.totalOwedToMe, value: formatCurrency(m.totalOwed, lang) },
+    { label: t.overdueFilter, value: `${formatCurrency(m.overdueAmount, lang)} · ${m.overdueCount}` },
     {
       label: 'On-time rate',
       value: m.onTimeRate != null ? `${m.onTimeRate}%` : '—',
     },
-    { label: 'Collected this month', value: `${fmt(m.monthlyCollected)} ETB` },
+    { label: 'Collected this month', value: formatCurrency(m.monthlyCollected, lang) },
     { label: 'vs last month', value: delta },
     { label: 'Streak', value: `${m.streak || 0}d` },
     { label: 'Top customer', value: m.topCustomer?.display_name || '—' },

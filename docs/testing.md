@@ -10,6 +10,15 @@ Gebya's Playwright suite runs against a locally built frontend (`pnpm build` + V
 - Keep specs self-contained: reset `GebyaDB` and localStorage, mock any API dependency, and avoid timing sleeps where an assertion can be used.
 - Start new specs from `tests/e2e-helpers.ts` (`startFreshOwner`, `openSettings`, `navTab`, `readStore`).
 
+## Localization checks
+
+Copy and currency changes are covered by `pnpm run lint:i18n`,
+`tests/currency.test.mjs`, `node --test tests/shopStory.test.mjs`, and the
+English-mode leak test `tests/i18n-english-mode.spec.ts`. `tests/customer-ledger.spec.ts`
+asserts the canonical spaced currency wording after list reload and customer
+detail navigation. See `docs/localization.md` for the terminology table,
+pluralization rules, inventory status, and translation review checklist.
+
 ## Curated pull-request gate
 
 `.github/workflows/ci.yml` runs the curated core set on every pull request:

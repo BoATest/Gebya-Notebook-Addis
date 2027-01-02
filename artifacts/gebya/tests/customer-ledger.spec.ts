@@ -36,18 +36,18 @@ test('customer ledger stays trustworthy after reload', async ({ page }) => {
   await page.getByRole('button', { name: 'Save Payment', exact: true }).click();
   await closeSheetWhenGone(page, 'Save Payment');
 
-  await expect(page.getByText('170.00birr')).toBeVisible();
+  await expect(page.getByText('170.00 birr')).toBeVisible();
   await expect(page.getByText('Cash')).toBeVisible();
   await expect(page.getByText('Payment received')).toBeVisible();
   await expect(page.getByText('Credit given')).toBeVisible();
 
   await page.reload({ waitUntil: 'domcontentloaded' });
   await navTab(page, 'Credit').click();
-  await expect(page.getByText('170.00ETB')).toBeVisible();
+  await expect(page.getByText('170.00 birr')).toBeVisible();
   await page.getByRole('button', { name: /almaz/i }).click();
 
   await expect(page.getByText('Almaz', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('170.00birr')).toBeVisible();
+  await expect(page.getByText('170.00 birr')).toBeVisible();
   await expect(page.getByText('Sugar')).toBeVisible();
   await expect(page.getByText('Cash')).toBeVisible();
   await expect(page.getByText('Payment received')).toBeVisible();

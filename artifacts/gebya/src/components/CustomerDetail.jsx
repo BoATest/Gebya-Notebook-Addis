@@ -23,6 +23,8 @@ import {
   ArrowLeft, Archive, ArchiveRestore, CalendarClock, CreditCard, MessageSquare, MoreVertical, Pencil, Phone, Wallet, Search, Send, X, ArrowRightLeft, SlidersHorizontal,
 } from 'lucide-react';
 import { fmt } from '../utils/numformat';
+import { currencyLabel, formatCurrency } from '../utils/currency';
+import { plural } from '../utils/plural';
 import { formatDays, formatDaysOverdue } from '../utils/durationFormat';
 import { toTelUrl, isValidEthiopianPhone } from '../utils/phoneNumber';
 import { formatEthiopian } from '../utils/ethiopianCalendar';
@@ -471,7 +473,7 @@ function CustomerDetail({
             color: isSettled ? '#2e6a47' : '#a0402a',
             margin: 0,
           }}>
-            {fmt(balance)} <span style={{ fontSize: '0.65rem', fontWeight: 600, color: '#8b9086' }}>{lang === 'am' ? 'ብር' : 'birr'}</span>
+            {fmt(balance)} <span style={{ fontSize: '0.65rem', fontWeight: 600, color: '#8b9086' }}>{currencyLabel(lang)}</span>
           </p>
         </div>
         {/* Contextual date/status chip — keeps the key "when" visible on scroll */}
@@ -526,7 +528,7 @@ function CustomerDetail({
                 textOverflow: 'ellipsis',
                 transition: 'all 0.3s ease',
               }}>
-                {fmt(balance)} <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#8b9086' }}>{lang === 'am' ? 'ብር' : 'birr'}</span>
+                {fmt(balance)} <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#8b9086' }}>{currencyLabel(lang)}</span>
               </p>
             </div>
 
@@ -564,9 +566,9 @@ function CustomerDetail({
                   letterSpacing: '-0.02em',
                   transition: 'all 0.3s ease',
                 }}>
-                  {fmt(balance)}
-                  <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#8b9086', marginLeft: 4 }}>
-                    {lang === 'am' ? 'ብር' : 'birr'}
+                  {fmt(balance)}{' '}
+                  <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#8b9086' }}>
+                    {currencyLabel(lang)}
                   </span>
                 </p>
               </div>
@@ -576,7 +578,7 @@ function CustomerDetail({
               }}>
                 <span>
                   <span style={{ fontWeight: 700, color: '#171a17' }}>{customer.transaction_count || 0}</span>{' '}
-                  {lang === 'am' ? 'መዝገብ' : (Number(customer.transaction_count) === 1 ? 'entry' : 'entries')}
+                  {lang === 'am' ? 'መዝገብ' : plural(Number(customer.transaction_count), 'entry', 'entries')}
                 </span>
                 {/* On-time % intentionally not shown in the shop-owner view.
                     Data + calculation remain available for admin/analytics. */}
@@ -1319,8 +1321,8 @@ function CustomerDetail({
             }}>
               <p style={{ fontSize: '0.82rem', fontWeight: 600, margin: 0, color: '#171a17' }}>
                 {lang === 'am'
-                  ? `"${customer.display_name}" አርክስ?${hasBalance ? ` ይህ ደንበኛ ${fmt(balance)} ብር ዕዳ አለበት።` : ''}`
-                  : `Archive "${customer.display_name}"?${hasBalance ? ` This customer has ${fmt(balance)} birr outstanding.` : ''}`}
+                  ? `"${customer.display_name}" አርክስ?${hasBalance ? ` ይህ ደንበኛ ${formatCurrency(balance, lang)} ዕዳ አለበት።` : ''}`
+                  : `Archive "${customer.display_name}"?${hasBalance ? ` This customer has ${formatCurrency(balance, lang)} outstanding.` : ''}`}
               </p>
               <p style={{ fontSize: '0.72rem', color: '#5b6158', margin: 0 }}>
                 {lang === 'am'

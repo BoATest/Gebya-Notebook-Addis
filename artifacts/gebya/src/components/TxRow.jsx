@@ -3,6 +3,7 @@ import { Pencil, Trash2, MoreVertical, ChevronUp, ChevronDown } from 'lucide-rea
 import PhotoAttachment from './PhotoAttachment';
 import { usePermissionsStore } from '../stores/permissionsStore';
 import { formatEthiopianTime } from '../utils/ethiopianCalendar';
+import { currencyLabel } from '../utils/currency';
 
 export default function TxRow({ tx, onTap, onEdit, onDelete, t, lang, fmt }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -33,7 +34,7 @@ export default function TxRow({ tx, onTap, onEdit, onDelete, t, lang, fmt }) {
       <div className="flex items-center gap-2">
         <button onClick={onTap} className="flex-1 min-w-0 text-left flex items-baseline gap-2 press-scale">
           <span className="font-bold text-sm flex-shrink-0" style={{ color: amountColor }}>
-            {isCredit && '↻ '}{sign}{fmt(tx.amount || 0)} {lang === 'am' ? 'ብር' : 'birr'}
+            {isCredit && '↻ '}{sign}{fmt(tx.amount || 0)} {currencyLabel(lang)}
           </span>
           {hasDiscount && !isCredit && !isExpense && (
             <span className="text-[9px] font-bold flex-shrink-0 px-1 py-[2px] rounded-sm"
@@ -93,7 +94,7 @@ export default function TxRow({ tx, onTap, onEdit, onDelete, t, lang, fmt }) {
             <div key={i} className="flex justify-between items-baseline text-xs">
               <span className="truncate min-w-0" style={{ color: 'var(--color-text)' }}>• {it.name}</span>
               <span className="font-semibold flex-shrink-0 ml-2" style={{ color: amountColor }}>
-                {fmt(it.amount || 0)} {lang === 'am' ? 'ብር' : 'birr'}
+                {fmt(it.amount || 0)} {currencyLabel(lang)}
               </span>
             </div>
           ))}
@@ -106,7 +107,7 @@ export default function TxRow({ tx, onTap, onEdit, onDelete, t, lang, fmt }) {
               return (
                 <div className="flex justify-between items-baseline text-[10px] pt-1 mt-1" style={{ borderTop: '1px dashed rgba(0,0,0,0.08)', color: 'var(--color-accent-amber)' }}>
                   <span>{lang === 'am' ? 'ቅናሽ' : 'Discount'}</span>
-                  <span className="font-semibold">−{fmt(tx.discount)} {lang === 'am' ? 'ብር' : 'birr'}</span>
+                  <span className="font-semibold">−{fmt(tx.discount)} {currencyLabel(lang)}</span>
                 </div>
               );
             }
@@ -114,7 +115,7 @@ export default function TxRow({ tx, onTap, onEdit, onDelete, t, lang, fmt }) {
             return (
               <div className="flex justify-between items-baseline text-[10px] pt-1 mt-1" style={{ borderTop: '1px dashed rgba(0,0,0,0.08)', color: 'var(--color-accent-amber)' }}>
                 <span>{delta > 0 ? (lang === 'am' ? 'ቀሪ' : 'Unaccounted') : (lang === 'am' ? 'በላይ' : 'Excess')}</span>
-                <span className="font-semibold">{fmt(Math.abs(delta))} {lang === 'am' ? 'ብር' : 'birr'}</span>
+                <span className="font-semibold">{fmt(Math.abs(delta))} {currencyLabel(lang)}</span>
               </div>
             );
           })()}

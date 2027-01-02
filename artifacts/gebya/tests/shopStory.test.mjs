@@ -185,3 +185,23 @@ describe('computeCreditSummary / computeStaffSummary basics', () => {
     assert.equal(computeStaffSummary([]), null);
   });
 });
+
+describe('story localization terminology and pluralization', () => {
+  it('uses birr in English and ብር in Amharic', () => {
+    const en = computePeriodVerdict({ current: { totalSold: 1200 }, previous: null, lang: 'en' });
+    const am = computePeriodVerdict({ current: { totalSold: 1200 }, previous: null, lang: 'am' });
+    assert.match(en.text, /1,200\.00 birr/);
+    assert.match(am.text, /1,200\.00 ብር/);
+    assert.doesNotMatch(en.text, /ETB/);
+  });
+
+  it('inflects overdue customer verbs for singular and plural', () => {
+    const one = computeAttentionItems({ closingDone: true, overdueCount: 1, overdueAmount: 300, lang: 'en' });
+    const two = computeAttentionItems({ closingDone: true, overdueCount: 2, overdueAmount: 600, lang: 'en' });
+    const overdueOne = one.find((item) => item.type === 'overdue_customers');
+    const overdueTwo = two.find((item) => item.type === 'overdue_customers');
+    assert.match(overdueOne.message, /^1 customer owes you$/);
+    assert.match(overdueOne.detail, /300\.00 birr/);
+    assert.match(overdueTwo.message, /^2 customers owe you$/);
+  });
+});

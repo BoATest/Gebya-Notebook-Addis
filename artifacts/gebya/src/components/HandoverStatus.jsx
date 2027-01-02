@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getAllSettlements } from '../db';
-import { fmt } from '../utils/numformat';
+import { formatCurrency } from '../utils/currency';
 
 // HandoverStatus — owner's at-a-glance list of who has handed over today.
 //
@@ -109,7 +109,7 @@ export default function HandoverStatus({
             </div>
             {reported != null && reported > 0 && (
               <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--color-success)', flexShrink: 0 }}>
-                {fmt(reported)} ETB
+                {formatCurrency(reported, lang)}
               </span>
             )}
           </div>

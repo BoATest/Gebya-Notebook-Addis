@@ -7,7 +7,7 @@ import { useLang } from '../context/LangContext';
 import { apiFetch } from '../utils/apiFetch.js';
 
 function fmt(n) { return n == null ? '0' : Number(n).toLocaleString('en-US'); }
-function fmtBirr(n) { return `${fmt(n)} ETB`; }
+function fmtBirr(n) { return `${fmt(n)} birr`; }
 function pct(a, b) { return !b ? '0%' : `${Math.round((a / b) * 100)}%`; }
 
 function Section({ title, subtitle, children }) {

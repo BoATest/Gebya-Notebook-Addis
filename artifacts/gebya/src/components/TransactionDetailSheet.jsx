@@ -12,6 +12,7 @@
 //   onDelete      — (tx) => void — delete the transaction
 
 import { useEffect, useState } from 'react';
+import { currencyLabel } from '../utils/currency';
 import { X, Pencil, Trash2, Calendar, User, Wallet, ChevronDown, ChevronUp, Image } from 'lucide-react';
 import { fmt } from '../utils/numformat';
 import { formatEthiopian, formatEthiopianTime } from '../utils/ethiopianCalendar';
@@ -125,7 +126,7 @@ function TransactionDetailSheet({ transaction, type = 'customer', lang: langProp
               {sign}{fmt(tx.amount || 0)}
             </p>
             <p style={{ fontSize: '0.75rem', color: 'var(--color-text-soft)', marginTop: 4 }}>
-              {currentLang === 'am' ? 'ብር' : 'birr'}
+              {currencyLabel(currentLang)}
             </p>
             <div style={{
               display: 'inline-flex', alignItems: 'center', gap: 5,

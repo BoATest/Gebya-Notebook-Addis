@@ -12,6 +12,7 @@
 // to enter cost prices. Net = Sales − Spent. Advanced profit calcs can come later.
 
 import { useState } from 'react';
+import { currencyLabel } from '../utils/currency';
 import { Eye, EyeOff, ChevronDown, ChevronUp } from 'lucide-react';
 import { useLang } from '../context/LangContext';
 import { usePrivacy } from '../context/PrivacyContext';
@@ -75,7 +76,7 @@ function ProfitCard({ transactions, yesterdayNet, compact = false }) {
           {lang === 'am' ? 'ዛሬ · ቀሪ' : 'TODAY · BALANCE'}
         </span>
         <span className="text-base font-bold flex-shrink-0" style={{ color: netColor }}>
-          {display} {hidden ? '' : (lang === 'am' ? 'ብር' : 'birr')}
+          {display} {hidden ? '' : currencyLabel(lang)}
         </span>
         {trend && !hidden && (
           <span className="text-[11px] font-semibold flex-shrink-0" style={{ color: trend.color }}>
@@ -169,7 +170,7 @@ function ProfitCard({ transactions, yesterdayNet, compact = false }) {
         </span>
         {!hidden && (
           <span className="text-base font-semibold" style={{ color: netColor }}>
-            {lang === 'am' ? 'ብር' : 'birr'}
+            {currencyLabel(lang)}
           </span>
         )}
       </div>

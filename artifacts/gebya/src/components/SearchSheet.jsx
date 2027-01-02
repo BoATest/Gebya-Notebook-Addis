@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { Search, X, Clock } from 'lucide-react';
 import { useLang } from '../context/LangContext';
+import { currencyLabel, formatCurrency } from '../utils/currency';
 import { fmt } from '../utils/numformat';
 
 const EXAMPLE_PROMPTS = [
@@ -99,7 +100,7 @@ export default function SearchSheet({
           id: `cat-${item.id}`,
           type: 'item',
           label: item.name,
-          subtitle: item.default_price ? `${fmt(item.default_price)} ETB` : '',
+          subtitle: item.default_price ? formatCurrency(item.default_price, lang) : '',
           icon: '📦',
         });
       }
@@ -340,7 +341,7 @@ export default function SearchSheet({
                       )}
                       {r.balance != null && (
                         <p style={{ fontSize: 12, fontWeight: 700, color: r.balance > 0 ? 'var(--color-accent-amber)' : 'var(--color-text-soft)' }}>
-                          {fmt(r.balance)} {lang === 'am' ? 'ብር' : 'ETB'}
+                          {fmt(r.balance)} {currencyLabel(lang)}
                         </p>
                       )}
                     </div>

@@ -1,4 +1,4 @@
-import { fmt } from '../utils/numformat';
+import { formatCurrency } from '../utils/currency';
 
 // MoneyFlowBar — "Where is my money?" at a glance.
 //
@@ -34,8 +34,8 @@ export default function MoneyFlowBar({ cash = 0, digital = 0, owed = 0, lang = '
   return (
     <div style={{ marginTop: 2 }} role="img" aria-label={
       lang === 'am'
-        ? `ጥሬ ${fmt(cash)}፣ ዲጂታል ${fmt(digital)}፣ ዱቤ ${fmt(owed)} ETB`
-        : `Cash ${fmt(cash)}, Digital ${fmt(digital)}, Owed ${fmt(owed)} ETB`
+        ? `ጥሬ ${formatCurrency(cash, lang)}፣ ዲጂታል ${formatCurrency(digital, lang)}፣ ዱቤ ${formatCurrency(owed, lang)}`
+        : `Cash ${formatCurrency(cash, lang)}, Digital ${formatCurrency(digital, lang)}, Owed ${formatCurrency(owed, lang)}`
     }>
       {/* The proportion strip */}
       <div style={{
@@ -75,7 +75,7 @@ export default function MoneyFlowBar({ cash = 0, digital = 0, owed = 0, lang = '
                   {labels[s.key].toUpperCase()}
                 </p>
                 <p style={{ fontSize: 11, fontWeight: 800, color: 'var(--color-text)' }}>
-                  {fmt(values[s.key])} ETB
+                  {formatCurrency(values[s.key], lang)}
                 </p>
               </div>
             </div>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { formatCurrency } from '../../utils/currency';
 import { User, Shield, CheckCircle, AlertCircle, FileText, Package, ChevronDown, Camera, X } from 'lucide-react';
 import { saveSettlement, updateSettlement } from '../../db';
 import { generateSettlementId, loadSettlementFromLocalStorage, saveSettlementDraft, clearSettlementDraft, createReconciliationEntry, getStaffTransactions } from '../../utils/settlementSelectors';
@@ -53,6 +54,7 @@ export default function SettlementSheet({ staff, existingSettlement, lang = 'en'
   const recLog = existingSettlement?.reconciliation_log || [];
 
   const t = (en, am) => lang === 'am' ? am : en;
+  const money = (value) => formatCurrency(value, lang);
 
   useEffect(() => {
     if (existingSettlement) {
@@ -323,7 +325,7 @@ export default function SettlementSheet({ staff, existingSettlement, lang = 'en'
           {[
             { label: t('Cash', 'ጥሬ'), value: fmt(expected.expectedCash), color: C.text },
             { label: t('Transfer', 'ዝውውር'), value: fmt(expected.expectedTransfer), color: C.text },
-            { label: t('Total', 'ጠቅላላ'), value: `${fmt(expected.expectedTotal)} ETB`, color: C.green, bold: true },
+            { label: t('Total', 'ጠቅላላ'), value: money(expected.expectedTotal), color: C.green, bold: true },
           ].map((col, i) => (
             <div key={i} style={{ textAlign: i === 2 ? 'right' : 'left' }}>
               <span style={{ fontSize: 9, fontWeight: 700, color: C.textFaint, textTransform: 'uppercase', letterSpacing: '0.3px' }}>{col.label}</span>
@@ -348,7 +350,7 @@ export default function SettlementSheet({ staff, existingSettlement, lang = 'en'
               </span>
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 13, fontWeight: 900, color: C.amber }}>{fmt(itemBreakdown.totalAmount)} ETB</span>
+              <span style={{ fontSize: 13, fontWeight: 900, color: C.amber }}>{formatCurrency(itemBreakdown.totalAmount, lang)}</span>
               <ChevronDown className="w-4 h-4" style={{ color: C.textMuted, transform: itemsExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
             </span>
           </button>
@@ -381,7 +383,7 @@ export default function SettlementSheet({ staff, existingSettlement, lang = 'en'
                   {itemBreakdown.simpleSales > 0 && ` · ${itemBreakdown.simpleSales} ${t('simple sale(s) without item details', 'ሽያጭ ያለ ዝርዝር')}`}
                 </span>
                 <span style={{ fontSize: 10, fontWeight: 800, color: C.textMuted }}>
-                  {t('of', 'ከ')} {fmt(itemBreakdown.salesTotal)} ETB {t('sales total', 'ከሽያጭ ድምር')}
+                  {t('of', 'ከ')} {formatCurrency(itemBreakdown.salesTotal, lang)} {t('sales total', 'ከሽያጭ ድምር')}
                 </span>
               </div>
             </div>
@@ -409,7 +411,7 @@ export default function SettlementSheet({ staff, existingSettlement, lang = 'en'
           <div style={{ borderTop: `1px solid ${C.blueBorder}`, paddingTop: 8 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: 10, fontWeight: 700, color: C.blue }}>{t('Total reported', 'ጠቅላላ ያስረከበው')}</span>
-              <span style={{ fontSize: 16, fontWeight: 950, color: C.text }}>{fmt(staffTotal)} ETB</span>
+              <span style={{ fontSize: 16, fontWeight: 950, color: C.text }}>{formatCurrency(staffTotal, lang)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
               <span style={{ fontSize: 10, color: C.blue }}>{t('vs Expected', 'ከሚጠበቀው ጋር')}</span>
@@ -419,7 +421,7 @@ export default function SettlementSheet({ staff, existingSettlement, lang = 'en'
               }}>
                 {staffTotal === expected.expectedTotal
                   ? `${t('Matched', 'ተመጣጣኚ')} ✓`
-                  : `${staffTotal >= expected.expectedTotal ? '+' : ''}${fmt(staffTotal - expected.expectedTotal)} ETB`}
+                  : `${staffTotal >= expected.expectedTotal ? '+' : ''}${formatCurrency(staffTotal - expected.expectedTotal, lang)}`}
               </span>
             </div>
             {existingSettlement?.staff_note && (
@@ -582,7 +584,7 @@ export default function SettlementSheet({ staff, existingSettlement, lang = 'en'
           }}>
             {totalVariance === 0
               ? (lang === 'am' ? 'ተመጣጣኚ' : 'Balanced')
-              : `${totalVariance >= 0 ? '+' : ''}${fmt(totalVariance)} ETB`
+              : `${totalVariance >= 0 ? '+' : ''}${formatCurrency(totalVariance, lang)}`
             }
           </p>
           {totalVariance !== 0 && (
