@@ -8,7 +8,7 @@
     "build": "vite build --config vite.config.ts",
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint:i18n": "node scripts/check-i18n-chars.mjs",
+    "lint:i18n": "node scripts/check-i18n-chars.mjs && node scripts/check-inline-i18n.mjs",
     "i18n:progress": "node scripts/i18n-progress.mjs",
     "check:orphans": "node scripts/find-orphans.mjs",
     "test:permissions": "vitest run tests/permissions-store.spec.ts",

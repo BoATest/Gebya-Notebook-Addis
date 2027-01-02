@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useMemo, useEffect } from 'react';
 import { EN, AM, EN_OVERRIDES, AM_OVERRIDES } from "./dictionaries.js";
+import { setCalendarLang } from "../utils/ethiopianCalendar.js";
 
 // WARNING: NATIVE-SPEAKER VERIFICATION REQUIRED
 // All Amharic (AM) strings in dictionaries.js were machine-translated and have NOT been
@@ -30,6 +31,9 @@ export function LangProvider({ children }) {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.body.dataset.lang = lang;
+    // Keep date/time formatting (Ethiopian calendar & clock) in the same
+    // language as the UI so English mode never shows Ethiopic month names.
+    setCalendarLang(lang);
     try {
       localStorage.setItem('gebya_lang', lang);
     } catch {

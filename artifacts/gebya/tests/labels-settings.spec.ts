@@ -78,7 +78,7 @@ describe('labels module contract (R2.1 pilot: settings.*)', () => {
     expect(r.addRecurring).toEqual({ en: 'Add recurring expenses', am: 'ወርሃዊ ወጪ ይመዝግቡ' });
     expect(r.ctaAdd).toEqual({ en: 'Add ›', am: 'ያስገቡ ›' });
     expect(r.ctaSetup).toEqual({ en: 'Setup ›', am: 'ያዋቅሩ ›' });
-    expect(r.ctaRecord).toEqual({ en: 'ይመዝግቡ ›', am: 'ይመዝግቡ ›' }); // wrong-ish EN — byte-identical by contract
+    expect(r.ctaRecord).toEqual({ en: 'Add ›', am: 'ይመዝግቡ ›' }); // P1 I-1: EN no longer leaks the Amharic CTA
     expect(r.allSetUp).toEqual({ en: 'All set up', am: 'ሁሉም ተዋቅሯል' });
     expect(r.details).toEqual({ en: 'Details', am: 'ተጨማሪ' });
     expect(r.shopFallback).toEqual({ en: 'Shop', am: 'ሱቅ' });
