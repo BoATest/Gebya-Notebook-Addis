@@ -196,17 +196,21 @@ app.get("/readyz", readyzHandler);
 app.use(requireActiveSession);
 
 // ---- ROUTES ----
-// Bring the live DB schema in line with the code (idempotent, once per container)
-// so e.g. createShop's INSERTs against `businesses` don't fail on stale columns.
-//
-// Fire-and-forget: the 690 ALTER statements can take >60s on cold start, which
-// exceeds Vercel's serverless timeout and blocks ALL routes. Instead, kick off
-// the migration in the background and let routes proceed immediately. If a
-// route hits a missing table before migration finishes, the error is transient
-// and the next request will succeed.
+// Schema convergence is versioned (see ensureSchema.ts, R-4/A-3). On a DB that
+// already records the bundled schema version this is a single SELECT — no DDL
+// runs on the request path. When the DB is behind:
+//   * GEBYA_SCHEMA_AUTOMIGRATE unset/true  → apply in the background, once per
+//     version (idempotent, non-blocking).
+//   * GEBYA_SCHEMA_AUTOMIGRATE=0|false|off → check only; log a warning and
+//     leave the schema untouched. Run `pnpm --filter api-server db:migrate`
+//     at deploy time instead.
+// Fire-and-forget either way: routes are never blocked by migration work.
+const schemaAutoMigrate = !["0", "false", "off"].includes(
+  String(process.env.GEBYA_SCHEMA_AUTOMIGRATE ?? "").trim().toLowerCase(),
+);
 // Warm the DB connection pool before schema migration to reduce cold-start latency
 warmDb().catch(() => {});
-ensureSchema().catch(() => {});
+ensureSchema({ apply: schemaAutoMigrate }).catch(() => {});
 
 app.use("/", router);
 app.use("/api", router);
