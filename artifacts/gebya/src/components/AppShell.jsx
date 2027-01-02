@@ -12,7 +12,6 @@ import AppHeader from './AppHeader';
 import TodayTab from './TodayTab';
 import CreditTab from './CreditTab';
 import HistoryTab from './HistoryTab';
-import AppActionBar from './AppActionBar';
 import AppBottomNav from './AppBottomNav';
 import SideNav from './SideNav';
 import DeleteConfirmDialog from './DeleteConfirmDialog';
@@ -243,8 +242,6 @@ export default function AppShell() {
   const setShowShareModal = useAppStore(s => s.setShowShareModal);
   const shareText = useAppStore(s => s.shareText);
   const setShareText = useAppStore(s => s.setShareText);
-  const pressedBtn = useAppStore(s => s.pressedBtn);
-  const setPressedBtn = useAppStore(s => s.setPressedBtn);
   const transferTarget = useAppStore(s => s.transferTarget);
   const setTransferTarget = useAppStore(s => s.setTransferTarget);
   const pendingTelegramCount = useAppStore(s => s.pendingTelegramCount);
@@ -2413,39 +2410,6 @@ export default function AppShell() {
           </ErrorBoundary>
         )}
       </main>
-
-      {!showForm && !showCustomerForm && !customerEditTarget && !customerTransactionModal && !customerTransactionEditTarget && !showSupplierForm && !supplierEditTarget && !supplierTransactionModal && !supplierTransactionEditTarget && (
-        <AppActionBar
-          activeTab={activeTab}
-          selectedCustomer={selectedCustomer}
-          selectedSupplier={selectedSupplier}
-          creditView={creditView}
-          customerSummaries={customerSummaries}
-          onCreditTap={() => {
-            setActiveTab('credit');
-            if (!customerSummaries || customerSummaries.length === 0) {
-              setShowCustomerForm(true);
-            }
-          }}
-          onSimpleSaleTap={() => setShowForm('sale')}
-          onExpenseTap={() => setShowForm('expense')}
-          onAddCustomer={() => setShowCustomerForm(true)}
-          onAddSupplier={() => setShowSupplierForm(true)}
-          onAddCredit={() => setCustomerTransactionModal({
-            mode: CUSTOMER_TRANSACTION_TYPES.CREDIT_ADD,
-            customerId: selectedCustomer?.id,
-          })}
-          onRecordPayment={() => setCustomerTransactionModal({
-            mode: CUSTOMER_TRANSACTION_TYPES.PAYMENT,
-            customerId: selectedCustomer?.id,
-          })}
-          pressedBtn={pressedBtn}
-          onPointerDown={(type) => setPressedBtn(type)}
-          onPointerUp={() => setPressedBtn(null)}
-          onPointerLeave={() => setPressedBtn(null)}
-          onPointerCancel={() => setPressedBtn(null)}
-        />
-      )}
 
       <div className="lg:hidden">
       <AppBottomNav

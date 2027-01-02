@@ -1,6 +1,6 @@
 import { formatEthiopianTime } from '../utils/ethiopianCalendar';
 
-export default function TrustCard({ totalEntries, todayCount, lastSavedSnapshot, onStartSale, t }) {
+export default function TrustCard({ totalEntries, todayCount, lastSavedSnapshot, t }) {
   const savedLabel = lastSavedSnapshot?.label || '';
   const savedAt = lastSavedSnapshot?.created_at
     ? formatEthiopianTime(lastSavedSnapshot.created_at)
@@ -43,7 +43,7 @@ export default function TrustCard({ totalEntries, todayCount, lastSavedSnapshot,
           </div>
         </div>
       </div>
-      <div className="px-4 py-3 flex items-center justify-between gap-3" style={{ background: 'var(--color-surface-soft)', borderTop: '1px solid var(--color-border-light)' }}>
+      <div className="px-4 py-3" style={{ background: 'var(--color-surface-soft)', borderTop: '1px solid var(--color-border-light)' }}>
         {totalEntries > 0 ? (
           <p className="text-xs font-medium font-sans" style={{ color: 'var(--color-text-muted)' }}>
             {t.trustReopenHint || 'Close and reopen anytime — your records stay here.'}
@@ -52,15 +52,6 @@ export default function TrustCard({ totalEntries, todayCount, lastSavedSnapshot,
           <span className="text-xs font-medium font-sans" style={{ color: 'var(--color-text-muted)' }}>
             {t.trustEmptyHint || 'Start with your first sale — no account needed.'}
           </span>
-        )}
-        {totalEntries === 0 && (
-          <button
-            onClick={onStartSale}
-            className="flex-shrink-0 px-3 py-2 text-xs font-black text-white min-h-[40px] press-scale"
-            style={{ background: 'var(--color-primary)', borderRadius: 'var(--radius-sm)' }}
-          >
-            {t.trustCardAction || 'Record your first sale'}
-          </button>
         )}
       </div>
     </div>

@@ -75,8 +75,6 @@ export const useAppStore = create((set, get) => ({
   setShareText: (v) => set({ shareText: v }),
 
   // ─── Quick-action button press animation ───
-  pressedBtn: null,
-  setPressedBtn: (v) => set({ pressedBtn: v }),
 
   // ─── Toast ───
   toasts: [],

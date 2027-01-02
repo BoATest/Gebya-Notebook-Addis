@@ -222,7 +222,16 @@ test('design regression smoke protects core merchant surfaces', async ({ page },
   // expand it to reach the trust line it now hides by default.
   await page.getByRole('button', { name: 'Show details' }).click();
   await expect(page.getByText('Saved on this phone only.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Record a Sale' })).toBeVisible();
+  // One primary New Sale surface: the inline workspace. No duplicate sticky
+  // "New Sale" button and no extra "Record a Sale" / "Record your first sale" CTA.
+  await expect(page.getByRole('heading', { name: 'New Sale' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /save & next/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Record a Sale' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Record your first sale' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'New Sale' })).toHaveCount(0);
+  const moreEntries = page.getByRole('group', { name: 'More entries' });
+  await expect(moreEntries.getByRole('button', { name: 'Expense', exact: true })).toBeVisible();
+  await expect(moreEntries.getByRole('button', { name: 'Credit', exact: true })).toBeVisible();
   await expect(page.locator('nav').getByRole('button', { name: 'Today' })).toBeVisible();
   await expect(page.locator('nav').getByRole('button', { name: 'Report' })).toBeVisible();
   await expect(page.locator('nav').getByRole('button', { name: 'More' })).toBeVisible();

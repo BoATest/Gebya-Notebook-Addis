@@ -1,15 +1,16 @@
 import { Suspense } from 'react';
-import { Share2 } from 'lucide-react';
+import { Minus, RotateCw, Share2 } from 'lucide-react';
 import { useLang } from '../context/LangContext';
 import { useAppStore } from '../stores/appStore';
 import ProfitCard from './ProfitCard';
 import TxRow from './TxRow';
 import TrustCard from './TrustCard';
 import { PanelFallback } from './Fallbacks';
-import { DailySuggestions, LearningInsights, SaleWorkspace } from '../utils/lazyImports';
+import { LearningInsights, SaleWorkspace } from '../utils/lazyImports';
 import RunningTotalPill from './RunningTotalPill';
 import { computeStaffTodayTotals, computeTodayTotalsByStaff } from '../utils/staffTodayTotals';
 import { fmt } from '../utils/numformat';
+import { usePermissionsStore } from '../stores/permissionsStore';
 
 export default function TodayTab({
   transactions,
@@ -37,8 +38,11 @@ export default function TodayTab({
   const todaySales = todaysSales;
   const { lang, t } = useLang();
   const setShowForm = useAppStore(s => s.setShowForm);
+  const setActiveTab = useAppStore(s => s.setActiveTab);
+  const setShowCustomerForm = useAppStore(s => s.setShowCustomerForm);
   const setEditTarget = useAppStore(s => s.setEditTarget);
   const setDeleteTarget = useAppStore(s => s.setDeleteTarget);
+  const canAddRecords = usePermissionsStore(s => s.hasPermission('can_add_records'));
 
   // Phase 8c: live running totals
   const isStaffActor = activeStaffMemberId != null
@@ -88,9 +92,9 @@ export default function TodayTab({
         </div>
       ) : null}
 
-      {/* Unified Sale Workspace — inline capture strip (zero-tap simple sales).
-          Grows in place via "+ Add details"; full-screen variant opens from
-          the action bar's "+ New Sale" button. */}
+      {/* The inline New Sale workspace is the one primary sale action on the
+          Today tab in both empty and populated states. It grows in place via
+          "+ Add details" instead of duplicating a sticky "New Sale" CTA. */}
       <Suspense fallback={<PanelFallback label={t.loading} />}>
         <SaleWorkspace
           variant="inline"
@@ -110,9 +114,35 @@ export default function TodayTab({
         />
       </Suspense>
 
-      <Suspense fallback={<PanelFallback label={t.loading} />}>
-        <DailySuggestions todayTransactions={todayTransactions} onAction={(type) => setShowForm(type)} />
-      </Suspense>
+      {/* Secondary in-page actions keep Expense and Credit reachable without
+          a sticky bar that duplicates the primary sale form. */}
+      <div className="flex gap-2" role="group" aria-label={lang === 'am' ? 'ተጨማሪ ምዝገቦች' : 'More entries'}>
+        {canAddRecords && (
+          <button
+            type="button"
+            onClick={() => setShowForm('expense')}
+            aria-label={t.expenseButton}
+            className="flex-1 min-w-0 min-h-[44px] px-3 py-2 flex items-center justify-center gap-1.5 press-scale"
+            style={{ background: 'var(--color-bg-white)', border: '1.5px solid var(--color-danger)', borderRadius: 'var(--radius-md)' }}
+          >
+            <Minus className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--color-danger)', strokeWidth: 2.5 }} aria-hidden="true" />
+            <span className="font-bold text-xs sm:text-sm truncate" style={{ color: 'var(--color-danger)' }}>{t.expenseButton}</span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('credit');
+            if (!customers || customers.length === 0) setShowCustomerForm(true);
+          }}
+          aria-label={t.creditButton}
+          className="flex-1 min-w-0 min-h-[44px] px-3 py-2 flex items-center justify-center gap-1.5 press-scale"
+          style={{ background: 'var(--color-bg-white)', border: '1.5px solid var(--color-info)', borderRadius: 'var(--radius-md)' }}
+        >
+          <RotateCw className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--color-info)', strokeWidth: 2.5 }} aria-hidden="true" />
+          <span className="font-bold text-xs sm:text-sm truncate" style={{ color: 'var(--color-info)' }}>{t.creditButton}</span>
+        </button>
+      </div>
 
       <Suspense fallback={null}>
         <LearningInsights />
@@ -139,7 +169,6 @@ export default function TodayTab({
                 totalEntries={0}
                 todayCount={0}
                 lastSavedSnapshot={lastSavedSnapshot}
-                onStartSale={() => setShowForm('sale')}
                 t={t}
               />
             )}

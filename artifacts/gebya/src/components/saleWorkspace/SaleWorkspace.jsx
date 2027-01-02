@@ -818,9 +818,9 @@ export default function SaleWorkspace({
       {/* Inline strip header — title · camera · recent sales */}
       {isInline && (
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'var(--color-text-muted)' }}>
+          <h2 className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'var(--color-text-muted)' }}>
             {t.newSaleBtn}
-          </span>
+          </h2>
           <div className="flex items-center gap-0.5">
             <button
               onClick={() => setShowCamera(true)}
