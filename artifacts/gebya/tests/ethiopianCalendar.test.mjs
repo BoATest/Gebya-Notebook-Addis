@@ -8,6 +8,8 @@ import {
   formatEthiopianShort,
   getDueDateOptions,
   getCreditStatus,
+  setCalendarLang,
+  getCalendarLang,
 } from '../src/utils/ethiopianCalendar.js';
 
 describe('ethiopianCalendar', () => {
@@ -129,5 +131,49 @@ describe('ethiopianCalendar', () => {
       const options = getDueDateOptions();
       expect(options[1].label).toMatch(/^ነገ/);
     });
+  });
+});
+
+describe('ethiopianCalendar — language awareness (P1 I-1..I-4)', () => {
+  it('English mode uses transliterated month names, never Ethiopic script', () => {
+    expect(formatEthiopian(new Date(2024, 8, 11), 'en')).toBe('1 Meskerem 2017');
+    expect(formatEthiopianShort(new Date(2024, 8, 11), 'en')).toBe('1 Meskerem');
+    const eth = /[\u1200-\u137F]/;
+    for (const ts of [new Date(2024, 0, 15, 3, 45).getTime(), new Date(2024, 0, 15, 19, 0).getTime()]) {
+      expect(formatEthiopian(ts, 'en')).not.toMatch(eth);
+      expect(formatEthiopianTime(ts, 'en')).not.toMatch(eth);
+      expect(formatEthiopianShort(ts, 'en')).not.toMatch(eth);
+    }
+  });
+
+  it('English clock uses lowercase English day-parts', () => {
+    expect(formatEthiopianTime(new Date(2024, 0, 15, 3, 45).getTime(), 'en')).toBe('9:45 night');
+    expect(formatEthiopianTime(new Date(2024, 0, 15, 8, 30).getTime(), 'en')).toBe('2:30 morning');
+    expect(formatEthiopianTime(new Date(2024, 0, 15, 14, 15).getTime(), 'en')).toBe('8:15 afternoon');
+    expect(formatEthiopianTime(new Date(2024, 0, 15, 19, 0).getTime(), 'en')).toBe('1:00 evening');
+  });
+
+  it('due-date options follow the language', () => {
+    const en = getDueDateOptions('en');
+    expect(en[0].label).toMatch(/^Today /);
+    expect(en[1].label).toMatch(/^Tomorrow /);
+    expect(en[2].label).toMatch(/^Next week /);
+    expect(en[0].display).not.toMatch(/[\u1200-\u137F]/);
+    const am = getDueDateOptions('am');
+    expect(am[0].label).toMatch(/^ዛሬ/);
+  });
+
+  it('setCalendarLang switches the default used by argument-less callers', () => {
+    const before = getCalendarLang();
+    try {
+      setCalendarLang('en');
+      expect(getCalendarLang()).toBe('en');
+      expect(formatEthiopian(new Date(2024, 8, 11))).toBe('1 Meskerem 2017');
+      expect(formatEthiopianTime(new Date(2024, 0, 15, 3, 45).getTime())).toBe('9:45 night');
+      setCalendarLang('am');
+      expect(formatEthiopian(new Date(2024, 8, 11))).toBe('1 መስከረም 2017');
+    } finally {
+      setCalendarLang(before);
+    }
   });
 });

@@ -15,7 +15,7 @@ export const settings = {
     ctaSetup: { en: 'Setup ›', am: 'ያዋቅሩ ›' },
     // ZERO TERM DECISIONS: the EN side of the recurring CTA is the Amharic
     // verb — shipped that way inline; fixed in the post-R2.1 labels PR only.
-    ctaRecord: { en: 'ይመዝግቡ ›', am: 'ይመዝግቡ ›' },
+    ctaRecord: { en: 'Add ›', am: 'ይመዝግቡ ›' },
     allSetUp: { en: 'All set up', am: 'ሁሉም ተዋቅሯል' },
     details: { en: 'Details', am: 'ተጨማሪ' },
     shopFallback: { en: 'Shop', am: 'ሱቅ' },
