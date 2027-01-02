@@ -217,7 +217,7 @@ test('design regression smoke protects core merchant surfaces', async ({ page },
 
   await expect(page.getByText('Recording as')).toBeVisible();
   await expect(page.getByText('Design Smoke Shop').first()).toBeVisible();
-  await expect(page.getByText(/TODAY\s+.*NET/i)).toBeVisible();
+  await expect(page.getByText(/TODAY\s+.*BALANCE/i)).toBeVisible();
   // The scoreboard renders in compact one-line form (SaleWorkspace v1);
   // expand it to reach the trust line it now hides by default.
   await page.getByRole('button', { name: 'Show details' }).click();

@@ -294,7 +294,7 @@ function SupplierDetail({
             fontSize: '0.65rem', fontWeight: 800,
             color: 'var(--color-text-soft)', letterSpacing: '0.12em', textTransform: 'uppercase',
           }}>
-            {lang === 'am' ? 'መዝገብ' : 'History'} · {historyRows.length} {lang === 'am' ? 'መዝገብ' : 'entries'}
+            {lang === 'am' ? 'መዝገብ' : 'History'} · {historyRows.length} {lang === 'am' ? 'መዝገብ' : (historyRows.length === 1 ? 'entry' : 'entries')}
           </h3>
         </div>
 
@@ -345,7 +345,7 @@ function SupplierDetail({
                       <span>📅 {txDate}</span>
                       {sameDayCount > 1 && (
                         <span style={{ color: 'var(--color-text-soft)', fontWeight: 600, textTransform: 'none', letterSpacing: 0 }}>
-                          {sameDayCount} {lang === 'am' ? 'መዝገብ' : 'entries'}
+                          {sameDayCount} {lang === 'am' ? 'መዝገብ' : (sameDayCount === 1 ? 'entry' : 'entries')}
                         </span>
                       )}
                     </div>

@@ -72,7 +72,7 @@ function ProfitCard({ transactions, yesterdayNet, compact = false }) {
         }}
       >
         <span className="text-[10px] font-bold uppercase tracking-widest flex-shrink-0" style={{ color: 'var(--color-text-muted)' }}>
-          {lang === 'am' ? 'ዛሬ · ቀሪ' : 'TODAY · NET'}
+          {lang === 'am' ? 'ዛሬ · ቀሪ' : 'TODAY · BALANCE'}
         </span>
         <span className="text-base font-bold flex-shrink-0" style={{ color: netColor }}>
           {display} {hidden ? '' : (lang === 'am' ? 'ብር' : 'birr')}
@@ -117,7 +117,7 @@ function ProfitCard({ transactions, yesterdayNet, compact = false }) {
       {/* Eyebrow + privacy toggle */}
       <div className="flex items-center justify-between mb-1.5">
         <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'var(--color-text-muted)' }}>
-          {lang === 'am' ? 'ዛሬ · ቀሪ' : 'TODAY · NET'}
+          {lang === 'am' ? 'ዛሬ · ቀሪ' : 'TODAY · BALANCE'}
           <span className="ml-2 font-normal normal-case tracking-normal" style={{ color: 'var(--color-text-soft)' }}>
             {getCurrentEthiopianDate()} · {todayDateShort}
           </span>

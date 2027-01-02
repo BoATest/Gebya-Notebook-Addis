@@ -81,7 +81,7 @@ async function seedMobileProofData(page) {
     db.close();
   }, { firstPhoto: photoA, secondPhoto: photoB });
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.getByText(/mobile proof shop/i)).toBeVisible();
+  await expect(page.getByText(/mobile proof shop/i).first()).toBeVisible();
 }
 
 async function expectNoHorizontalOverflow(page) {

@@ -134,7 +134,7 @@ async function startOwnerAndOpenActivity(page: Page) {
   await page.getByRole('button', { name: /shop owner/i }).click();
   await page.getByPlaceholder(/enter your name/i).fill('Activity Shop');
   await page.getByRole('button', { name: /^\s*start\s*$/i }).click();
-  await expect(page.getByText(/owner tigist|activity shop/i)).toBeVisible();
+  await expect(page.getByText(/owner tigist|activity shop/i).first()).toBeVisible();
   await setTestAuthToken(page);
   await page.locator('nav').getByRole('button', { name: /staff/i }).click();
   // Fix: the Activity tab is rendered with role="tab" (StaffPage ownerTabs),

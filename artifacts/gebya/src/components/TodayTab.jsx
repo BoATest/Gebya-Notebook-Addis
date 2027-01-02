@@ -122,8 +122,8 @@ export default function TodayTab({
       <div>
         <div className="flex items-center justify-between pb-1.5">
           <h3 className="text-[11px] font-bold uppercase tracking-widest text-gray-500 font-sans">
-            {lang === 'am' ? 'ምዝገባዎች' : 'ENTRIES'}
-            <span className="ml-2 text-[11px] font-semibold text-gray-400 tracking-normal normal-case">{todayTransactions.length}</span>
+            {lang === 'am' ? 'ምዝገባዎች' : 'ENTRIES'}{' '}
+            <span className="ml-1 text-[11px] font-semibold text-gray-400 tracking-normal normal-case">· {todayTransactions.length}</span>
           </h3>
           <button onClick={onShareReport} className="p-1.5 press-scale" aria-label={lang === 'am' ? 'አጋራ' : 'Share'}>
             <Share2 className="w-4 h-4 text-gray-400" />

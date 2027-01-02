@@ -35,7 +35,11 @@ export default function BusinessSelector({ shopProfile, currentBusinessId }) {
     window.location.reload();
   };
 
-  if (!businesses || businesses.length < 2) return null;
+  // U-15: render the shop name even with a single business so the header's
+  // only <h1> always has an accessible name (it used to be empty).
+  if (!businesses || businesses.length < 2) {
+    return <span className="truncate">{shopProfile?.name || ''}</span>;
+  }
 
   return (
     <div ref={ref} style={{ position: 'relative' }}>
