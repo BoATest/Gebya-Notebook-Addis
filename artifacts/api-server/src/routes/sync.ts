@@ -3,7 +3,7 @@ import { requireDb, customerBalanceExpression } from "@workspace/db";
 import {
   transactions, customers, customerTransactions, catalogEntries,
   suppliers, supplierTransactions, staffMembers, settings, analytics,
-  devices, businessMembers, auditLog, notifications, settlements,
+  devices, businessMembers, auditLog, notifications, settlements, syncReplayKeys,
 } from "@workspace/db/schema";
 import { eq, and, gt, inArray, asc, sql } from "drizzle-orm";
 import { verifyJwt } from "./auth.js";
@@ -34,7 +34,7 @@ export async function pushTable(
   mapper: (row: any) => any, localIdCol: any, deviceIdCol: any,
   syncVersionCol: any, updatedAtCol: any, businessId: number, actorStaffMemberId: number | null,
   tx?: any
-): Promise<{ count: number; conflicts: ConflictRecord[]; mutations: MutationRecord[]; truncated: number }> {
+): Promise<{ count: number; replayed: number; conflicts: ConflictRecord[]; mutations: MutationRecord[]; truncated: number }> {
   // Truncation is now REPORTED, never silent (C1): the client must know when
   // rows were dropped so it can re-push them — silent drops corrupt the ledger.
   const incomingCount = (rows || []).length;
@@ -44,6 +44,7 @@ export async function pushTable(
     console.warn(`[sync] TRUNCATED push for ${key}: ${truncated}/${incomingCount} rows dropped (limit ${MAX_ROWS_PER_TABLE_PUSH}) device=${deviceId}`);
   }
   let count = 0;
+  let replayed = 0;
   const conflicts: ConflictRecord[] = [];
   const mutations: MutationRecord[] = [];
   const CHUNK_SIZE = 100;
@@ -57,6 +58,7 @@ export async function pushTable(
       const chunkConflicts: ConflictRecord[] = [];
       const chunkMutations: MutationRecord[] = [];
       let chunkCount = 0;
+      let chunkReplayed = 0;
       const d = tx || innerTx;
 
       for (const row of chunk) {
@@ -69,10 +71,45 @@ export async function pushTable(
         // by businessId so a device linked to multiple shops cannot collide with
         // or overwrite another shop's local_id sequence.
         data.businessId = businessId;
+
+        // Idempotent replay protection: claim the client's stable replay key in
+        // this same transaction before applying anything. A retry whose first
+        // response was lost presents the same key and is acknowledged without
+        // inserting/updating a row or emitting duplicate audit/notification
+        // events.
+        const replayKey = typeof row?.replay_key === "string"
+          && row.replay_key.trim().length > 0
+          && row.replay_key.length <= 128
+          ? row.replay_key
+          : null;
+        if (replayKey && syncReplayKeys) {
+          const claimed = await d.insert(syncReplayKeys)
+            .values({
+              businessId,
+              deviceId,
+              replayKey,
+              tableName: key,
+              localId: data.localId ?? null,
+            })
+            .onConflictDoNothing({
+              target: [syncReplayKeys.businessId, syncReplayKeys.deviceId, syncReplayKeys.replayKey],
+            })
+            .returning({ id: syncReplayKeys.id });
+          if (!Array.isArray(claimed) || claimed.length === 0) {
+            chunkCount++;
+            chunkReplayed++;
+            continue;
+          }
+        }
+
         const incomingVersion = data.syncVersion || 1;
         const incomingUpdatedAt = data.updatedAt || 0;
+        // Use the row's origin device (provenance), not the requesting device.
+        // A pulled row edited on a second phone keeps the first phone's
+        // device_id/local_id pair; the update must target that server row.
+        const originDeviceId = data.deviceId || deviceId;
         const rowScope = () => and(
-          eq(deviceIdCol, deviceId),
+          eq(deviceIdCol, originDeviceId),
           eq(localIdCol, data.localId),
           eq(table.businessId, businessId),
         );
@@ -88,7 +125,10 @@ export async function pushTable(
           const storedUpdatedAt = stored.updatedAt || 0;
           const incomingActive = typeof data.active === "boolean" ? data.active : null;
           const storedActive = typeof stored.active === "boolean" ? stored.active : true;
-          const isSoftDelete = incomingActive === false && storedActive === true;
+          const incomingDeletedAt = data.deletedAt ?? null;
+          const storedDeletedAt = stored.deletedAt ?? null;
+          const isSoftDelete = (incomingActive === false && storedActive === true)
+            || (incomingDeletedAt != null && storedDeletedAt == null);
 
           const isSettlementReconcile = key === "settlements" && data.status === "reconciled" && stored.status !== "reconciled";
           const reconcileNote = isSettlementReconcile && data.reconciliationNote ? data.reconciliationNote : null;
@@ -109,15 +149,16 @@ export async function pushTable(
         }
       }
 
-      return { count: chunkCount, conflicts: chunkConflicts, mutations: chunkMutations };
+      return { count: chunkCount, replayed: chunkReplayed, conflicts: chunkConflicts, mutations: chunkMutations };
     });
 
     count += chunkResult.count;
+    replayed += chunkResult.replayed;
     conflicts.push(...chunkResult.conflicts);
     mutations.push(...chunkResult.mutations);
   }
 
-  return { count, conflicts, mutations, truncated };
+  return { count, replayed, conflicts, mutations, truncated };
 }
 
 router.post("/push",
@@ -152,7 +193,7 @@ router.post("/push",
   const businessId = await getBusinessForUser(userId, requestedBizId);
   if (!businessId) return res.status(403).json({ error: "No business associated with this account" });
 
-  const results: Record<string, { count: number; conflicts: number; truncated?: number }> = {};
+  const results: Record<string, { count: number; conflicts: number; replayed?: number; truncated?: number }> = {};
   const allConflicts: ConflictRecord[] = [];
 
   await requireDb().transaction(async (tx) => {
@@ -326,6 +367,9 @@ router.post("/push",
       // Report every table result — including truncated-only pushes (C1: no silent drops).
       if (result.count > 0 || result.conflicts.length > 0 || result.truncated > 0) {
         results[key] = { count: result.count, conflicts: result.conflicts.length };
+        if (result.replayed > 0) {
+          results[key].replayed = result.replayed;
+        }
         if (result.truncated > 0) {
           results[key].truncated = result.truncated;
         }
@@ -362,7 +406,7 @@ router.post("/push",
     }
   });
 
-  return res.json({ ok: true, device_id, business_id: businessId, results, conflicts: allConflicts.length > 0 ? allConflicts.map((c) => ({ table: c.table, localId: c.localId, serverVersion: c.serverRecord.syncVersion, serverUpdatedAt: c.serverRecord.updatedAt })) : undefined });
+  return res.json({ ok: true, device_id, business_id: businessId, results, conflicts: allConflicts.length > 0 ? allConflicts.map((c) => ({ table: c.table, localId: c.localId, deviceId: c.serverRecord.deviceId, serverVersion: c.serverRecord.syncVersion, serverUpdatedAt: c.serverRecord.updatedAt })) : undefined });
 });
 
 router.get("/pull",

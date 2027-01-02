@@ -76,6 +76,7 @@ export function mapTx(body: any) {
 export function mapCustomer(body: any) {
   return {
     localId: body.id, deviceId: body.device_id, transactionId: body.transaction_id,
+    ...(typeof body.active === "boolean" ? { active: body.active } : {}),
     displayName: body.display_name, note: body.note, phoneNumber: body.phone_number,
     telegramUsername: body.telegram_username, telegramChatId: body.telegram_chat_id,
     telegramNotifyEnabled: body.telegram_notify_enabled, telegramLinkToken: body.telegram_link_token,
@@ -131,7 +132,11 @@ export function mapSupplier(body: any) {
   return {
     localId: body.id, deviceId: body.device_id, transactionId: body.transaction_id,
     displayName: body.display_name, phoneNumber: body.phone_number, note: body.note,
-    active: body.active, createdAt: body.created_at, updatedAt: body.updated_at,
+    active: body.active,
+    ...(body.deleted_at !== undefined || body.deletedAt !== undefined
+      ? { deletedAt: body.deleted_at ?? body.deletedAt ?? null }
+      : {}),
+    createdAt: body.created_at, updatedAt: body.updated_at,
     schemaVersion: body.schema_version || 1, syncVersion: body.sync_version || 1,
   };
 }
@@ -141,6 +146,9 @@ export function mapSupplierTx(body: any) {
     supplierId: body.supplier_id, type: body.type, catalogEntryId: body.catalog_entry_id,
     itemName: body.item_name, itemKind: body.item_kind, quantity: body.quantity,
     amount: body.amount, note: body.note, createdAt: body.created_at, updatedAt: body.updated_at,
+    ...(body.deleted_at !== undefined || body.deletedAt !== undefined
+      ? { deletedAt: body.deleted_at ?? body.deletedAt ?? null }
+      : {}),
     actorRole: body.actor_role, actorStaffMemberId: body.actor_staff_member_id,
     actorNameSnapshot: body.actor_name_snapshot, schemaVersion: body.schema_version || 1, syncVersion: body.sync_version || 1,
   };

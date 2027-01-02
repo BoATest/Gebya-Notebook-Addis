@@ -319,7 +319,7 @@ describe('SyncEngine outbox enqueue', () => {
     mockDb.sync_outbox.count.mockResolvedValue(3);
     engine._enqueueOutbox('transactions', 7);
     expect(mockDb.sync_outbox.put).toHaveBeenCalledWith({
-      key: 'transactions:7', table: 'transactions', record_id: 7, created_at: expect.any(Number),
+      key: 'transactions:7', table: 'transactions', record_id: 7, created_at: expect.any(Number), replay_key: expect.any(String),
     });
     await vi.waitFor(() => expect(engine.pendingCount).toBe(3));
   });

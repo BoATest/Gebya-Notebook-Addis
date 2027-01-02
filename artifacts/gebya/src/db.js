@@ -637,6 +637,15 @@ db.version(28).upgrade(async (tx) => {
   }
 });
 
+// Version 29: durable conflict audit trail for the offline sync queue.
+// When two devices edit or delete the same row, the policy is explicit
+// (version + updated_at last-write-wins, with a pending local edit winning
+// until it is pushed). Before either version replaces the other we persist a
+// snapshot here so the losing edit is never silently lost and can be reviewed.
+db.version(29).stores({
+  sync_conflicts: '++id, table, record_id, resolved_at, [table+record_id]',
+});
+
 db.on('ready', async () => {
   const privacySetting = await db.settings.get('privacy_mode');
   if (!privacySetting) {
